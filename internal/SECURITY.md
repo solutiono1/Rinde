@@ -36,7 +36,8 @@ review happens. This is a precondition for mainnet, not a someday-maybe.
 5. To sign: Wallet Core calls KMS to unwrap the DEK (KMS never returns the
    master key itself), decrypts the key material in memory, signs, then
    discards the decrypted material. The unwrapped key exists in memory only
-   for the duration of the signing call.
+   for the duration of the signing call. **This step is gated by §2.3's
+   PIN/biometric check, not by the session cookie alone.**
 6. **Access control on the unwrap/sign path is the whole security model** —
    this must require a valid, fresh user session token, must be rate-limited
    per account, and must be logged (who/what triggered a sign, not what was
@@ -60,7 +61,42 @@ Two paths, not yet decided (flag to user before committing engineering time):
   dependency. **Recommended default if/when this becomes a funded
   priority — not committed yet, needs explicit user sign-off.**
 
-### 2.3 Hard separation rules (non-negotiable, apply from day one)
+### 2.3 Transaction-level authorization gate (PIN/biometric)
+
+**This is a second, distinct factor from login — not the same thing twice.**
+Login (Google OAuth or email+password, see §5) proves "this is your
+account" and gets you into the app. It does **not** by itself authorize
+Wallet Core to sign anything. At the moment the wallet is generated during
+onboarding, the user sets up one of:
+
+- **Device biometric (preferred when available)** — a WebAuthn credential
+  bound to the device (fingerprint/FaceID). Never leaves the device; Rinde
+  only ever receives a signed assertion, never the biometric data itself.
+- **PIN (fallback for devices without a biometric sensor)** — hashed with
+  Argon2id server-side, same as the password path. Raw PIN is never stored,
+  never logged.
+
+Every money-moving action (Send, Leash grant, Pledge lock, Arrive credit
+confirmation) requires a fresh pass through this gate before Wallet Core's
+unwrap/sign path (§2.1 step 5) is invoked — it is a hard precondition on the
+signing call, not a UI-only speed bump. This directly reduces the blast
+radius of a compromised session cookie alone: an attacker with a stolen
+session still can't move funds without also passing the device-bound
+biometric or the PIN.
+
+### 2.4 Post-quantum signatures (ML-DSA, Protocol 30) — locked decision
+
+Adopted for a reason specific to being custodial, not as a generic feature:
+a non-custodial wallet's broken signature scheme compromises one user; our
+KMS signs on behalf of *every* account, making it a much bigger single
+target. `StellarAdapter` should support ML-DSA (post-quantum signature
+verification, live since Protocol 30 "Bell") as a near-term Wallet Core
+item — cheap to build in while the account model is still being designed,
+expensive to retrofit after accounts already exist on a classical scheme.
+Not MVP-blocking, but don't let it slip indefinitely either (see
+`ROADMAP.md`).
+
+### 2.5 Hard separation rules (non-negotiable, apply from day one)
 
 - Testnet KMS key ring/project is **never** the same as the mainnet one.
 - No developer, including the project owner, should need direct access to
@@ -102,15 +138,37 @@ Two paths, not yet decided (flag to user before committing engineering time):
   caution the Stellar ecosystem docs themselves flag for any asset
   integration).
 
-## 5. Auth & session
+## 5. Auth & session (locked — 2026-12-13)
 
-- Passkey (WebAuthn) preferred, password fallback. No crypto-native
-  "sign a message with your wallet" auth, since there's no external wallet
-  to sign with by design.
-- Session tokens short-lived, refresh via a secure flow; "sign out
-  everywhere" available in Settings (see `UX.md` §10).
-- Rate limiting and anomaly detection on the sign-in and signing paths —
-  this is the highest-value target for an attacker in a custodial system.
+**Two sign-up/login paths, both converging to one self-issued session
+cookie.** No crypto-native "sign a message with your wallet" auth, since
+there's no external wallet to sign with by design (§1).
+
+1. **Email + password.** Argon2id-hashed password in Postgres, email
+   verification on signup.
+2. **Google OAuth 2.0.** Standard code flow: redirect to Google's consent
+   screen → callback with a code → our API exchanges it for tokens at
+   Google's token endpoint → verify the ID token → upsert the user record.
+3. **Either path converges here — we issue the session ourselves.** There
+   is no external cookie source; Google's own cookies are irrelevant to us.
+   Recommended mechanism: **Auth.js (NextAuth v5)**, which has Cloudflare
+   Workers/edge-runtime support and ships both a Google provider and a
+   Credentials (email/password) provider, instead of hand-rolling OAuth and
+   session management separately. It sets the session as a cookie —
+   `HttpOnly`, `Secure`, `SameSite=Lax`, scoped to our real domain (not
+   `localhost` — Google OAuth redirect URIs need a real domain anyway, see
+   `ARCHITECTURE.md`/`ROADMAP.md` prerequisites) — short-lived with
+   rotation/refresh.
+4. **This session cookie authenticates the app (`you're logged in`) — it
+   does NOT by itself authorize signing.** That's a separate, harder gate —
+   see §2.3's PIN/biometric requirement. A stolen session cookie alone
+   cannot move funds.
+5. "Sign out everywhere" (`UX.md` §10) needs a real revocation path: either
+   a server-side session table we can invalidate rows in, or a short-lived
+   JWT + refresh-token pair where we revoke the refresh token on request.
+6. Rate limiting and anomaly detection on sign-in, the PIN/biometric gate,
+   and the signing path — this is the highest-value target for an attacker
+   in a custodial system.
 
 ## 6. Regulatory posture (track honestly, don't assume away)
 
@@ -143,3 +201,7 @@ Two paths, not yet decided (flag to user before committing engineering time):
       precondition for mainnet, track as a real roadmap item in `PLAN.md`.
 - [ ] Incident response runbook (who gets paged, key rotation steps) —
       write once there's a production system to actually respond for.
+- [ ] Build ML-DSA post-quantum signing into `StellarAdapter` (§2.4) — not
+      MVP-blocking, don't let it slip indefinitely.
+- [ ] If/when private-balance demand shows up: pursue a Gloam integration,
+      not an in-house ZK build — see `CONTEXT.md` §9.5.

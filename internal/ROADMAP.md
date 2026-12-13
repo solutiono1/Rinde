@@ -19,6 +19,12 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done
 - [ ] Decide KMS provider (AWS KMS / GCP KMS / Vault)
 - [ ] Decide first Arrive corridor confirmed as Solana (recommended, not
       yet explicitly re-confirmed by user after this doc batch)
+- [ ] Register a Google Cloud OAuth client (needs a real domain for
+      redirect URIs — blocks Google sign-in work)
+- [ ] Pick + set up an email provider (Resend/Postmark/SendGrid) with a
+      verified sending domain
+- [ ] Pick a managed Postgres provider (Supabase/Neon) and a Cloudflare
+      account for hosting
 - [ ] Scaffold Stellar project skeleton on a new feature branch, deployed
       to testnet with nothing but the default example running
 
@@ -28,6 +34,13 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done
 - [ ] `StellarAdapter`: key generation via KMS envelope encryption
       (`SECURITY.md` §2.1), address derivation, balance read, transfer build/
       sign/broadcast
+- [ ] `StellarAdapter`: ML-DSA post-quantum signature support
+      (`SECURITY.md` §2.4) — not MVP-blocking, don't let it slip
+- [ ] Auth: Google OAuth + email/password via Auth.js (NextAuth v5),
+      self-issued session cookie (`SECURITY.md` §5)
+- [ ] Wallet PIN/biometric setup flow (WebAuthn + Argon2id PIN fallback),
+      wired as a hard precondition on Wallet Core's sign call (`SECURITY.md`
+      §2.3) — not just a UI confirm dialog
 - [ ] Account creation flow wired to Wallet Core (no seed phrase shown)
 - [ ] `rinde-send` contract + muxed sub-address resolution
 - [ ] `rinde-leash` contract wrapping `stellar token approve`

@@ -167,6 +167,44 @@ per prior research).
   facts are folded into `ARCHITECTURE.md` and `PLAN.md` so this file doesn't
   need to repeat every URL.
 
+## 9.5. LOCKED — Auth, PIN/biometric authorization, privacy posture, post-quantum (2026-12-13 follow-up)
+
+Four more decisions locked in the same session as the custody pivot (§6),
+answered together because they came as one follow-up batch:
+
+- **Auth: two sign-up/login paths — Google OAuth and email+password.** Both
+  converge to one session-cookie issuance step on our own backend (see
+  `SECURITY.md` §5 for the full mechanism). No crypto-native "sign with your
+  wallet" auth — consistent with §6, there's no external wallet to sign with.
+- **A separate transaction-level authorization gate, distinct from login.**
+  At the moment the wallet is generated (onboarding), the user sets a PIN or
+  registers a device biometric (WebAuthn fingerprint/FaceID). Login gets you
+  into the app; this gate is required before Wallet Core will actually sign
+  anything. Two factors doing two different jobs, not one factor twice. See
+  `SECURITY.md` §2.4 and `UX.md` §2.
+- **Privacy (hidden balances/ZK, Gloam's lane): not building it ourselves.**
+  Rinde's thesis is productive, not private — building a confidential-
+  payments layer would mean re-building a friend's live product in a lane
+  already confirmed non-overlapping (§11 open items). If real user demand
+  for private balances shows up later, **partner/integrate Gloam's SDK**
+  rather than build our own ZK stack. Not an MVP item either way.
+- **Post-quantum signatures (ML-DSA, Protocol 30): yes, adopt this —
+  separately from the privacy question, and for a specific reason.** Because
+  Rinde is custodial, our KMS signs on behalf of every account at once — a
+  bigger single target than any one non-custodial wallet. ML-DSA on the
+  `StellarAdapter` is a direct mitigation for that custodial risk profile,
+  not a cosmetic feature, and it's also a real Innovation-score/marketing
+  angle ("quantum-safe custodial wallet"). Cheap to build in now, expensive
+  to retrofit later — track as a near-term Wallet Core item, not MVP-blocking.
+- **Onramp/offramp scope clarified:** the `ChainAdapter`/Arrive flow is a
+  crypto→Stellar onramp (Solana/Arbitrum → Stellar), in MVP scope for one
+  corridor. Symmetric crypto outbound (Stellar → another chain) is NOT yet
+  scoped — a real possible addition, not assumed, needs an explicit decision
+  before building. **Fiat on/offramp (bank/card rails) is a fully separate,
+  licensed-partner integration** (SEP-24 anchor or a MoonPay/Transak-style
+  provider) — stays Phase 2, same precondition status as mainnet custody
+  itself (needs its own compliance review).
+
 ## 10. Standing workflow rules (do not violate these)
 
 - **Never push directly to `main`.** Work on feature branches

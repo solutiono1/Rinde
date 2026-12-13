@@ -190,6 +190,40 @@ Key tables (not exhaustive — refine during build):
   whichever the hosting choice makes native, to avoid a second cloud
   relationship for MVP).
 
+## 6.5 Auth/session layer (locked — 2026-12-13)
+
+Sits in front of the API in §1's diagram: Google OAuth + email/password,
+both converging to one self-issued session cookie (Auth.js/NextAuth v5
+recommended — edge-runtime compatible, ships both providers). Full detail,
+including why the session cookie is a separate concern from the PIN/
+biometric signing gate, lives in `SECURITY.md` §5 and §2.3 — don't duplicate
+it here, just note it's a real component of the system, not an
+afterthought.
+
+## 6.6 External integrations (what we actually depend on)
+
+| Category | Provider (MVP pick) |
+|---|---|
+| Custody KMS | AWS KMS or GCP KMS |
+| Productive asset | BENJI (Franklin Templeton, Stellar) |
+| Price oracles | Reflector + RedStone (SEP-40) |
+| DEX aggregator — Solana | Jupiter |
+| DEX aggregator — EVM | 1inch / 0x / Odos |
+| Bridge | Circle CCTP (primary), Axelar/LayerZero (fallback) |
+| Stellar RPC | A Soroban RPC provider |
+| Auth — Google | Google Cloud OAuth client |
+| Email | Resend / Postmark / SendGrid |
+| WebAuthn/biometric | SimpleWebAuthn (library) |
+| Hosting/edge | Cloudflare Workers |
+| DB | Supabase or Neon (managed Postgres) |
+| Monitoring | Sentry or similar |
+
+Deliberately not needed for MVP: a fiat on/offramp partner (MoonPay/Transak
+or a SEP-24 anchor — Phase 2, see `PRD.md` §5), an MPC/TSS wallet-infra
+provider (Turnkey/Fireblocks/Privy/Dfns — production custody upgrade, see
+`SECURITY.md` §2.2), Gloam (only if private-balance demand materializes —
+see `CONTEXT.md` §9.5).
+
 ## 7. Open architecture decisions (flag, don't silently decide)
 
 - [ ] Final KMS provider choice (AWS vs GCP vs Vault) — depends on hosting.
@@ -199,3 +233,6 @@ Key tables (not exhaustive — refine during build):
       MVP simplicity — fewer contracts to audit-review.
 - [ ] Borrow-against-asset spend path's contract design (fast-follow, not
       MVP — don't block MVP build on designing this now).
+- [ ] Whether a symmetric crypto-outbound offramp (Stellar → another chain)
+      is in scope alongside the inbound Arrive flow — not yet decided, see
+      `CONTEXT.md` §9.5.

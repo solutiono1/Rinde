@@ -34,23 +34,30 @@ comes once this flow map is approved.
 
 ## 2. Onboarding (the critical path — this has to feel like Cash App, not MetaMask)
 
-1. **Sign up** — email + passkey/WebAuthn or email + password (decide one at
-   build time; recommendation: passkey-first with password fallback, no
-   crypto-specific step here at all).
+1. **Sign up** — two paths: **Google OAuth** or **email + password** (no
+   crypto-specific step here at all — see `SECURITY.md` §5 for the auth
+   mechanism).
 2. **Choose your handle** — `@handle` claim screen (SNS-style identity from
    `PRD.md` §4). Real-time availability check.
-3. **Account created** — behind the scenes, Wallet Core provisions the
+3. **Set up your wallet PIN/biometric** — a **separate** step from sign-up,
+   required before the wallet exists. Device biometric (fingerprint/FaceID
+   via WebAuthn) if the device supports it, otherwise a numeric PIN. Frame
+   it to the user plainly: "this confirms it's really you every time you
+   move money" — it's not the account login, it's the money-movement lock
+   (see `SECURITY.md` §2.3). No skipping this step — wallet generation in
+   step 4 depends on it existing.
+4. **Account created** — behind the scenes, Wallet Core provisions the
    account's key material (KMS-wrapped) and derives the Stellar address via
    `StellarAdapter`. **The user sees none of this as a "wallet setup" step —
    it's just "your account is ready."**
-4. **Fund your account** (first action, not a forced step) — three visible
+5. **Fund your account** (first action, not a forced step) — three visible
    options:
    - "Receive from a friend" → show `@handle` / QR to share.
    - "Add money" → deposit addresses for Solana/Arbitrum (Arrive flow) once
      that's live; clearly marked if still testnet-only.
    - "Skip for now" → land on an empty-state Home screen with a clear CTA,
      never a dead end.
-5. **(Optional, phase 2) Light KYC** — only if/when required by custody
+6. **(Optional, phase 2) Light KYC** — only if/when required by custody
    compliance review (see `SECURITY.md` regulatory posture). Not in MVP.
 
 ## 3. Home / Dashboard (the screen a returning user lands on)
@@ -72,7 +79,10 @@ comes once this flow map is approved.
 2. Enter amount + optional note.
 3. Confirm — show what's actually happening under the hood in one line
    ("this may briefly convert from your productive balance") without
-   demanding the user understand Soroban.
+   demanding the user understand Soroban. **This confirm step is where the
+   PIN/biometric gate fires** (`SECURITY.md` §2.3) — every money-moving
+   confirm screen in this doc (Send, Leash, Pledge, Arrive crediting) does
+   the same, not repeated per section below.
 4. Success screen with tx reference (link to explorer for power users).
 
 ## 5. Split
@@ -128,8 +138,12 @@ comes once this flow map is approved.
 
 ## 10. Security & Settings
 
-- Passkey/password management, session list ("sign out everywhere"),
-  notification preferences.
+- Login management (Google-linked or email/password), session list ("sign
+  out everywhere"), notification preferences.
+- **Wallet PIN/biometric management** — change PIN, re-register biometric,
+  explicitly separate from login settings above (see `SECURITY.md` §2.3) —
+  don't let the UI blur these into one "security" toggle, the user should
+  understand they're two different locks.
 - **Plain-language custody explainer** — what "Rinde holds your keys"
   actually means, written honestly (not buried legal text) — this matters
   for trust in a custodial product.
