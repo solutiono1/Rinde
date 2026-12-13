@@ -1,0 +1,102 @@
+# Rinde — Roadmap / TODO
+
+Status: **Draft v1 — 2026-12-13.** Actionable checklist derived from
+`PLAN.md`. Keep this file current as the single "what's actually done vs
+not" tracker — update it at the end of every work session, not just at
+milestones, so a new agent picking this up (see `HANDOFF.md`) never has to
+guess state from chat history.
+
+Legend: `[ ]` not started · `[~]` in progress · `[x]` done
+
+## Now / Phase 0 — Prep
+
+- [x] Lock product/architecture/custody decisions (`CONTEXT.md`)
+- [x] Create GitHub repo `solutiono1/rinde`
+- [x] Attach repo to session, set git identity, create `/internal` docs
+      (this batch: CONTEXT, PRD, ARCHITECTURE, UX, SECURITY, PLAN, ROADMAP,
+      DEV_TOOLS, HANDOFF, root AGENTS.md/CLAUDE.md/README.md)
+- [ ] User review + approval of this PR
+- [ ] Decide KMS provider (AWS KMS / GCP KMS / Vault)
+- [ ] Decide first Arrive corridor confirmed as Solana (recommended, not
+      yet explicitly re-confirmed by user after this doc batch)
+- [ ] Scaffold Stellar project skeleton on a new feature branch, deployed
+      to testnet with nothing but the default example running
+
+## Phase 1 — Wallet Core + Soroban core modes
+
+- [ ] `ChainAdapter` interface defined in code
+- [ ] `StellarAdapter`: key generation via KMS envelope encryption
+      (`SECURITY.md` §2.1), address derivation, balance read, transfer build/
+      sign/broadcast
+- [ ] Account creation flow wired to Wallet Core (no seed phrase shown)
+- [ ] `rinde-send` contract + muxed sub-address resolution
+- [ ] `rinde-leash` contract wrapping `stellar token approve`
+- [ ] `rinde-pledge` escrow contract (witness/deadline/keeper-slash)
+- [ ] `rinde-split` mechanism (off-chain record + Send calls, per `PLAN.md`
+      §Phase 1.5 recommendation — confirm this doesn't need its own contract
+      before building one)
+- [ ] Indexer: `queryEvents` polling job → read-cache tables
+- [ ] Screens: Landing, Onboarding (signup → handle → funded/skippable),
+      Home (empty + funded state), Send, Leash, Pledge, Split
+- [ ] Every screen above wired to real testnet contract calls, zero mocked
+      balances/activity
+
+## Phase 2 — Liquidation / arrival router
+
+- [ ] `SolanaAdapter`: deposit address derivation, incoming-transfer watch
+- [ ] DEX aggregator integration on Solana with slippage limit
+- [ ] Circle CCTP Solana→Stellar bridge call
+- [ ] `arrival_jobs` state machine (idempotent/resumable) + its Postgres
+      table
+- [ ] Auto-route arrived funds into `rinde-productive-balance`
+- [ ] Arrival tracker screen with real status states
+- [ ] End-to-end test: real testnet Solana transfer → arrives as spendable
+      Stellar balance
+- [ ] Second corridor: `EVMAdapter` (Arbitrum/Robinhood Chain) + its DEX
+      aggregator + bridge, reusing the same state machine/UI
+- [ ] End-to-end test for second corridor
+
+## Phase 3 — Productive balance
+
+- [ ] `rinde-productive-balance` contract: auto-route idle credits into
+      BENJI
+- [ ] Instant-redeem-at-spend logic (redeem exactly what a spend needs)
+- [ ] Home screen "yielding" indicator reflects real BENJI position, not a
+      static label
+- [ ] `productive_balance_snapshots` table populated on a schedule, feeding
+      the "% balance held productively" metric (`PRD.md` §7)
+- [ ] (Fast-follow, explicitly not MVP-blocking) borrow-against-asset spend
+      path design doc
+
+## Phase 4 — Submission polish
+
+- [ ] README: what it does, who it's for, how to run, real contract
+      IDs/tx hashes
+- [ ] Honest "Limitations" section (unaudited, which corridors live vs
+      architecture-only, testnet only, borrow-against-asset not shipped)
+- [ ] AGENTS.md run instructions kept in sync with actual setup steps
+- [ ] Final testnet deploy freeze; every README claim independently
+      verified on-chain before submitting
+- [ ] (Optional) demo video
+- [ ] Submit on DoraHacks before 2026-12-29 21:00 UTC
+
+## Phase 5 — Post-hackathon / business continuation
+
+- [ ] Mainnet readiness: KMS→MPC/TSS decision, legal review of custodial
+      money-transmission exposure, conservative launch caps
+- [ ] Developer/Agent portal: usage dashboard, webhook reliability, SDK
+      publish to npm (`DEV_TOOLS.md`)
+- [ ] Re-check DoraHacks Builds tab + gloam.trade competitive posture
+- [ ] Stellar Community Fund / SDF grant application
+
+## Dev tooling track (runs alongside the phases above, see `DEV_TOOLS.md`)
+
+- [ ] Public REST API v0 (read balance, create Send/Leash, webhook
+      subscription) — minimal surface for hackathon, not full dashboard
+- [ ] Rinde MCP server v0 (agent tools: check_balance, send_payment,
+      create_leash) — ties directly into the hackathon's "AI Agents" tag
+      and is a real Innovation-score lever, not just nice-to-have
+- [ ] TS SDK wrapping the REST API (mirrors FLOAT's own developer-facing
+      pattern)
+- [ ] CLI — explicitly deprioritized vs API/MCP unless time allows
+      (`DEV_TOOLS.md` §4)

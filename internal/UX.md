@@ -1,0 +1,154 @@
+# Rinde — UX Flow & Screen Map
+
+Status: **Draft v1 — 2026-12-13.** Read `PRD.md` and `ARCHITECTURE.md` first.
+This is the shape of every screen, not final visual design — design detail
+comes once this flow map is approved.
+
+## 0. Design principles
+
+- **Feels like a fintech app, not a crypto app.** No seed phrases, no gas
+  prompts, no "connect wallet" button, no chain-picker as the first thing a
+  user sees.
+- **Chain detail is available, never required.** Power users can drill into
+  "which chain is this on," everyone else never needs to know.
+- **Every balance screen answers "is my money working right now?"** — the
+  productive-balance state is always visible, not buried in a settings page.
+- **Honesty in the UI mirrors honesty in the README** — if something is
+  testnet-only or a fast-follow feature, the UI says so instead of pretending.
+
+## 1. Landing page (unauthenticated, marketing)
+
+- **Hero:** one sentence — "Your money, any chain, always yielding." CTA:
+  "Get started" / "Create your Rinde account."
+- **How it works strip:** 3-4 steps — Sign up → money arrives from anywhere →
+  it works for you (BENJI) → spend normally, it's still yours.
+- **Trust section:** what Rinde is (custodial wallet, what that means in
+  plain language), security posture summary (link to a plain-language
+  security page, not raw `SECURITY.md`), testnet/mainnet status disclosure.
+- **Supported chains strip:** Stellar (live), Solana / Arbitrum / Robinhood
+  Chain (arrival support — label honestly as "receive from" vs "live on").
+- **Footer:** legal (ToS/Privacy — placeholder until real legal review),
+  links to public repo (hackathon requirement), docs/API for developers.
+- **Secondary CTA for developers/agents:** "Build with Rinde" → developer
+  portal (see `DEV_TOOLS.md`).
+
+## 2. Onboarding (the critical path — this has to feel like Cash App, not MetaMask)
+
+1. **Sign up** — email + passkey/WebAuthn or email + password (decide one at
+   build time; recommendation: passkey-first with password fallback, no
+   crypto-specific step here at all).
+2. **Choose your handle** — `@handle` claim screen (SNS-style identity from
+   `PRD.md` §4). Real-time availability check.
+3. **Account created** — behind the scenes, Wallet Core provisions the
+   account's key material (KMS-wrapped) and derives the Stellar address via
+   `StellarAdapter`. **The user sees none of this as a "wallet setup" step —
+   it's just "your account is ready."**
+4. **Fund your account** (first action, not a forced step) — three visible
+   options:
+   - "Receive from a friend" → show `@handle` / QR to share.
+   - "Add money" → deposit addresses for Solana/Arbitrum (Arrive flow) once
+     that's live; clearly marked if still testnet-only.
+   - "Skip for now" → land on an empty-state Home screen with a clear CTA,
+     never a dead end.
+5. **(Optional, phase 2) Light KYC** — only if/when required by custody
+   compliance review (see `SECURITY.md` regulatory posture). Not in MVP.
+
+## 3. Home / Dashboard (the screen a returning user lands on)
+
+- **Balance headline** — total balance, with an explicit "yielding" badge/
+  indicator (this is the thesis made visible: not just a number, but a
+  statement that the number is working).
+- **Quick actions row** — Send, Split, Leash, Pledge, Add money.
+- **Activity feed** — recent sends/receives/splits/leash-usage/pledge
+  events, each backed by a real on-chain event (never a row with no tx
+  behind it — FLOAT's "no mocks" discipline extended to the UI).
+- **Productive balance detail (expandable)** — how much is in BENJI, current
+  yield rate if available, plain-language explainer link ("why is my money
+  in a fund?").
+
+## 4. Send
+
+1. Enter `@handle` or scan QR.
+2. Enter amount + optional note.
+3. Confirm — show what's actually happening under the hood in one line
+   ("this may briefly convert from your productive balance") without
+   demanding the user understand Soroban.
+4. Success screen with tx reference (link to explorer for power users).
+
+## 5. Split
+
+1. Create a split — amount, description, add participants by handle.
+2. Each participant gets a notification with their share and a one-tap
+   settle button (settles from their own Rinde balance — no manual entry).
+3. Split detail screen — who's paid, who hasn't, nudge/remind action.
+
+## 6. Leash (capped, revocable spending allowance)
+
+1. "Give someone (or an agent/API key) a spending allowance."
+2. Set: recipient (handle, or a developer/agent API key — see
+   `DEV_TOOLS.md`), cap amount, expiry, optional merchant/purpose label.
+3. Confirm — this calls `stellar token approve` under the hood via
+   `rinde-leash`; UI shows "they can spend up to $X until [date], you can
+   revoke any time."
+4. Active leashes list — usage-to-date bar, one-tap revoke.
+
+## 7. Pledge (locked funds + witness + deadline)
+
+1. "Lock funds against a goal."
+2. Set: amount, goal description, witness (a handle who confirms
+   success/failure), deadline.
+3. Confirm — funds move into the `rinde-pledge` escrow contract.
+4. Pending pledges list — status (awaiting witness / resolved / expired →
+   auto-slashed after grace period), with the keeper-slash behavior
+   explained plainly if it ever triggers.
+
+## 8. Arrive (cross-chain deposit flow)
+
+1. "Add money from another chain."
+2. Pick source chain (Solana live first; Arbitrum/Robinhood Chain labeled
+   per actual build status — never overstate what's live).
+3. Show the deposit address (per-account, per-chain, from `ChainAdapter`) +
+   a plain warning: "only send [supported assets] on [this chain] to this
+   address."
+4. **Arrival tracker screen** — while the liquidation/bridge router (see
+   `ARCHITECTURE.md` §4) works, show real status states (detected → 
+   converting → bridging → credited), not a spinner with no information —
+   this builds trust in exactly the invisible-but-honest way the product
+   needs.
+5. Success — funds appear in Home balance, already routed into productive
+   balance.
+
+## 9. Wallet / Chains detail (for the user who does want to drill in)
+
+- List of chain addresses Rinde manages for this account (Stellar now,
+  others as they ship) — read-only detail, not a "manage your own keys"
+  screen, since this is custodial by design (see `CONTEXT.md` §6).
+- Export/statement option for the power user who wants proof of on-chain
+  activity (links to Stellar explorer with real tx hashes).
+
+## 10. Security & Settings
+
+- Passkey/password management, session list ("sign out everywhere"),
+  notification preferences.
+- **Plain-language custody explainer** — what "Rinde holds your keys"
+  actually means, written honestly (not buried legal text) — this matters
+  for trust in a custodial product.
+- Handle management (change handle, if allowed).
+
+## 11. Developer / Agent portal (secondary surface, not primary nav for MVP)
+
+- API key creation + scoping (ties into Leash — an API key *is* a Leash
+  grant under the hood, see `DEV_TOOLS.md`).
+- Docs links (REST API reference, MCP server connection info, SDK).
+- Usage dashboard (calls made, volume) — phase 2, not MVP-critical.
+
+## 12. Screen build priority (maps to `PLAN.md` phases)
+
+1. Landing → Onboarding → Home (empty state) — must exist before anything
+   else is demoable.
+2. Send, Leash, Pledge, Split screens — core product.
+3. Arrive flow + arrival tracker — the hard, high-value piece.
+4. Security/Settings, Wallet detail — needed for a trustworthy demo, lower
+   build complexity.
+5. Developer/Agent portal — can be minimal (even just API-key creation +
+   static docs) for hackathon submission; full dashboard is post-hackathon.
