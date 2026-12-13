@@ -137,7 +137,7 @@ comes once this flow map is approved.
 3. Same tracker-screen pattern (redeeming from productive balance →
    converting → bridging → confirmed on destination chain).
 
-**Add/withdraw cash (fiat, via Transak/MoonPay sandbox):**
+**Add/withdraw cash (fiat, via MoonPay sandbox, locked 2026-12-13):**
 1. "Add cash" or "Cash out" from Home.
 2. Standard partner-hosted flow (bank/card on their side) — Rinde shows
    this is running against sandbox credentials during the hackathon build,

@@ -65,14 +65,20 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done
 - [ ] Arrival tracker screen with real status states
 - [ ] End-to-end test: real testnet Solana transfer → arrives as spendable
       Stellar balance
-- [ ] `EVMAdapter` chain-by-chain rollout on the same codebase: Robinhood
-      Chain first, then Arbitrum, Ethereum, Base, Polygon, Avalanche
+- [ ] `EVMAdapter` chain-by-chain rollout on the same codebase, order
+      finalized 2026-12-13 by validated real traffic: Robinhood Chain
+      first (highest tokenized-stock traffic), then Ethereum, Base,
+      Arbitrum, Polygon, Avalanche
 - [ ] End-to-end test per EVM chain added
 - [ ] Symmetric offramp: Stellar → source chain, reusing each adapter's
       transfer path
-- [ ] Fiat on/offramp: Transak or MoonPay integration against
+- [ ] Fiat on/offramp: **MoonPay** integration (locked 2026-12-13) against
       sandbox/staging credentials, full flow both directions
 - [ ] End-to-end test: fiat sandbox → Rinde balance → BENJI, and reverse
+- [ ] (New, testnet-only dev tool) **Rinde Faucet:** pick a chain +
+      stablecoin, get an instant test balance — removes dependency on
+      external per-chain testnet faucets during demos; needs a mock
+      BENJI-equivalent contract too since BENJI has no public testnet
 
 ## Phase 3 — Productive balance
 
@@ -101,7 +107,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done
 
 ## Phase 5 — Post-hackathon / business continuation
 
-- [ ] Mainnet readiness: swap Transak/MoonPay sandbox for live
+- [ ] Mainnet readiness: swap MoonPay sandbox for live
       credentials, legal review of custodial + fiat-partner exposure,
       conservative launch caps
 - [ ] Developer/Agent portal: usage dashboard, webhook reliability, SDK

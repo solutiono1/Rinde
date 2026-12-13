@@ -71,9 +71,9 @@ day one, to carry value in from any chain and make it productive.
   one `EVMAdapter` codebase, see `CONTEXT.md` §6) into Stellar.
 - **Offramp (outbound), symmetric to Arrive:** Stellar → another chain —
   in scope for the hackathon submission, not architecture-only.
-- **Fiat on/offramp** — a real, complete flow against a partner's
-  sandbox/staging mode (Transak or MoonPay, pick one — see
-  `CONTEXT.md` §7). Live production credentials are a post-hackathon swap
+- **Fiat on/offramp** — a real, complete flow against **MoonPay's**
+  sandbox/staging mode (locked 2026-12-13 — see `CONTEXT.md` §7). Live
+  production credentials are a post-hackathon swap
   once partner compliance approval lands; the flow itself ships now.
 - Handle-based identity (SNS-style; `@handle` instead of a raw address).
 - Testnet deployment with real contract IDs/tx hashes for judge
@@ -127,6 +127,6 @@ FLOAT's own disciplined "Limitations" pattern):**
 | Custodial wallet = real regulatory surface | Testnet-only for hackathon; legal review required before any real-money mainnet custody rollout — see `SECURITY.md` |
 | Liquidation router touches many chains' DEX liquidity at once (Solana + 5-6 EVM chains) | `EVMAdapter` is one codebase across the EVM family, but still prove Solana→Stellar end-to-end first, then roll chain-by-chain rather than all at once |
 | BENJI / Soroban tooling (Smart Account Kit, MPP) is young/unaudited-adjacent | Conservative caps at launch, explicit "Limitations" section, no claims beyond what's verified |
-| Fiat partner (Transak/MoonPay) live approval is outside our control/timeline | Build and demo the full flow against sandbox mode for the hackathon; swap to live credentials once approved, don't block the MVP on it |
+| Fiat partner (MoonPay) live approval is outside our control/timeline | Build and demo the full flow against sandbox mode for the hackathon; swap to live credentials once approved, don't block the MVP on it |
 | Turnkey (MPC/TSS) is a new vendor dependency, not something we control the uptime/roadmap of | Real SDK integration, but keep the KMS envelope-encryption design documented as a fallback path if Turnkey integration hits a wall |
 | "We're first" overclaiming | Validated competitor research exists (`CONTEXT.md` §9.6: Tria, TopNod, Prism, Tokeshare) — state the narrow, defensible claim, not a broad one |

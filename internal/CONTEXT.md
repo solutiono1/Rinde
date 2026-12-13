@@ -112,6 +112,19 @@ Web3.
   Arbitrum, Robinhood Chain (an Arbitrum Orbit L2, same tooling), Ethereum
   mainnet, Base, Polygon, Avalanche. Adding more EVM chains after the first
   one works is config + testing, not new adapter engineering.
+  **Rollout order, finalized 2026-12-13 by validated real-world traffic
+  (not narrative fit):** Solana (1st corridor) → **Robinhood Chain (2nd —
+  not by raw stablecoin supply, which is still young since its mainnet only
+  launched July 2026, but because it's the single highest-traffic chain
+  specifically for tokenized stocks, which is exactly our Arrive use case)**
+  → Ethereum (by far the largest by both stablecoin supply, ~46% of global
+  supply/~$41.6B native USDC, and RWA value) → Base (~$4.3-5.1B USDC,
+  Coinbase-backed, cheap L2) → Arbitrum (~$2.8B USDC, shares Orbit tooling
+  with Robinhood Chain) → Polygon (~$1.6B USDC, but notably hosts BENJI
+  itself + Hamilton Lane and other institutional RWA issuers, so its real
+  relevance exceeds its raw stablecoin number) → Avalanche (smallest of the
+  family, ~$1.4B total stablecoin supply, mostly institutional pilot
+  activity — last in queue).
 - **"Custodial" does not mean "we casually store raw private keys in
   Postgres."** **Locked 2026-12-13: MPC/TSS custody via Turnkey ships with
   the hackathon MVP itself, not deferred to "production later."** Turnkey
@@ -151,10 +164,13 @@ for the hackathon submission itself**, not left as architecture-only.
 submission**, not deferred to "Phase 2" as originally planned. Real
 compliance approval for *live* money is genuinely slow and out of this
 session's control, so the hackathon build targets a real, complete,
-end-to-end flow against a fiat partner's **sandbox/staging** mode (Transak
-or MoonPay — pick one) rather than live production credentials. This keeps
-the MVP fully working and demoable without being blocked by a partner's
-approval timeline; swap to live credentials post-hackathon once approved.
+end-to-end flow against **MoonPay's sandbox/staging mode** (final pick,
+locked 2026-12-13 — superseding the earlier "Transak or MoonPay" open
+item) rather than live production credentials. Sandbox mode is the full
+flow (same API, UI, webhooks) with fake money instead of real money — it
+is not a reduced feature, and onramping stays a core, first-class part of
+the neobank flow, same tier as Send. Swap to live credentials post-
+hackathon once MoonPay's compliance review clears.
 
 **Stablecoins — the backbone, stated explicitly:** **USDC is the primary
 settlement currency everywhere** — Send/Split/Leash/Pledge, every
@@ -162,6 +178,42 @@ liquidation leg of Arrive, BENJI's own funding/redemption currency, and the
 fiat on/offramp settlement currency. **EURC** is the secondary stablecoin
 (same Circle/SEP-41 story). **USDT0** (LayerZero-wrapped) is a later
 addition, Stellar-mainnet-only.
+
+**Stablecoin landscape per chain — validated 2026-12-13 (sources
+conflict ±10-30% by date/methodology; treat as directional, not exact):**
+Ethereum ~46% of global stablecoin supply (~$41.6B native USDC alone),
+Solana ~$7.45B USDC, Base ~$4.3-5.1B USDC, Arbitrum ~$2.8B USDC, Polygon
+~$1.6B USDC, Avalanche smallest of the family (~$1.4B total stablecoin
+supply). **USDC.e is NOT a Circle product** — it's a third-party bridged
+token with its own contract address per chain, not fungible with native
+USDC; the liquidation router and every `ChainAdapter` must target native
+USDC contract addresses only, never USDC.e. **USDG** (Paxos, consortium
+incl. Robinhood + Kraken) concentrates on X Layer/Robinhood Chain/Solana —
+worth a later look as a secondary settlement option specifically on
+Robinhood Chain given Robinhood's own stake in it. PYUSD, USDGLO
+considered and explicitly left out of MVP scope — PYUSD is shrinking
+(~$2.88B, down from ~$4.2B peak) and USDGLO's reported market cap is too
+small and too inconsistent across sources (anywhere from ~$535K to ~$1.3M)
+to build around. Rinde deliberately uses only **payment-grade, flat-peg
+stables** (USDC/EURC), never a yield-bearing/rebasing stablecoin (USDe,
+sDAI, USDY, etc.) — mixing a rebasing stable with BENJI's own yield would
+make the "1 balance unit = $1 at spend" guarantee incoherent. Yield comes
+from BENJI alone, never from the settlement currency.
+Sources: [DefiLlama](https://defillama.com/stablecoin/global-dollar),
+[CoinLaw](https://coinlaw.io/stablecoin-market-share-by-chain-statistics/),
+[Circle — USDC.e vs native](https://www.circle.com/blog/understanding-usdc-on-avalanche-vs.-usdc.e).
+
+**"Rinde Faucet" — proposed testnet-only dev feature (2026-12-13, not yet
+built).** A screen where a user picks a chain + stablecoin and gets an
+instant small test balance credited into their Rinde wallet, instead of
+hunting each chain's own external testnet faucet (Circle's, Solana devnet,
+etc.) during a demo. Hard-gated to testnet environments only, never
+reachable on mainnet. Implementation: call existing public faucet APIs
+where they exist; deploy our own mock ERC-20 test stable where they don't.
+**Open gap, flagged honestly:** BENJI itself is a real regulated fund with
+no public testnet version — a mock BENJI-equivalent contract (same
+interface, fake backing) is likely needed for a testnet demo of the
+productive-balance layer; not yet designed.
 
 **Testnet vs. mainnet — locked 2026-12-13: testnet for the hackathon
 submission.** The rules accept either; testnet avoids real-money regulatory
@@ -233,8 +285,8 @@ answered together because they came as one follow-up batch:
   corridor. Symmetric crypto outbound (Stellar → another chain) is NOT yet
   scoped — a real possible addition, not assumed, needs an explicit decision
   before building. **Fiat on/offramp (bank/card rails) is a fully separate,
-  licensed-partner integration** (SEP-24 anchor or a MoonPay/Transak-style
-  provider) — stays Phase 2, same precondition status as mainnet custody
+  licensed-partner integration** (MoonPay, locked §7) — stays Phase 2, same
+  precondition status as mainnet custody
   itself (needs its own compliance review).
 
 ## 9.6. Competitive landscape — validated research (2026-12-13, real sources)
@@ -316,8 +368,10 @@ standing instruction to validate every research claim, not assert it.
 - [ ] Multi-chain liquidation router scoping detail (chain-by-chain DEX
       aggregator choice, bridge choice per corridor, now across Solana + the
       full EVM family in §6) — see `PLAN.md` §Phase 2.
-- [ ] Fiat on/offramp partner pick: Transak vs. MoonPay (sandbox mode for
-      hackathon, both are real candidates — pick one before building).
+- [x] Fiat on/offramp partner picked: **MoonPay** (sandbox mode for
+      hackathon) — locked 2026-12-13.
+- [x] EVM chain rollout order finalized by validated real traffic data —
+      see §6 above.
 - [ ] Re-check DoraHacks "Builds" tab after 2026-12-14 for real competing
       submissions.
 - [ ] Watch gloam.trade, Tria, and TopNod for any pivot toward this lane

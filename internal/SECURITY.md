@@ -172,8 +172,9 @@ there's no external wallet to sign with by design (§1).
 
 - MVP/hackathon: **testnet-only**, labeled everywhere, no real custody of
   real-value funds.
-- **Fiat on/offramp (Transak/MoonPay) is built for real in the hackathon
-  MVP, but against sandbox/staging credentials only** (`CONTEXT.md` §7) —
+- **Fiat on/offramp (MoonPay, locked 2026-12-13) is built for real in the
+  hackathon MVP, but against sandbox/staging credentials only**
+  (`CONTEXT.md` §7) —
   live production credentials are gated by that partner's own compliance
   approval, which is outside this project's control/timeline. Don't
   represent the sandbox flow as live-money-capable in the README.
@@ -200,8 +201,8 @@ there's no external wallet to sign with by design (§1).
 
 - [x] Custody path decided: **Turnkey, ships with the hackathon MVP**
       (§2.1) — KMS (AWS/GCP) kept only as the documented fallback (§2.2).
-- [ ] Fiat partner final pick: Transak vs. MoonPay (sandbox mode for the
-      hackathon either way) — see `ARCHITECTURE.md` §7.
+- [x] Fiat partner final pick: **MoonPay** (sandbox mode for the
+      hackathon) — locked 2026-12-13, see `ARCHITECTURE.md` §7.
 - [ ] Legal review scheduling for custodial money-transmission exposure
       AND the fiat on/offramp partner relationship — precondition for
       mainnet/live credentials, track as a real roadmap item in `PLAN.md`.

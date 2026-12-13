@@ -68,12 +68,16 @@ sandboxed partner flow. **Full scope, all in this phase, per the
 6. Arrival tracker screen (`UX.md` §8) with real status states, not a bare
    spinner.
 7. **Once Solana corridor is proven end-to-end:** roll out the `EVMAdapter`
-   chain-by-chain — Robinhood Chain first (direct stocks narrative), then
-   Arbitrum, Ethereum, Base, Polygon, Avalanche — each is config + testing
+   chain-by-chain, **order finalized 2026-12-13 by validated real traffic,
+   not narrative fit** — Robinhood Chain first (highest-traffic chain for
+   tokenized stocks specifically, our exact Arrive use case), then Ethereum
+   (largest by stablecoin supply and RWA value by far), then Base, then
+   Arbitrum, then Polygon (hosts BENJI itself), then Avalanche last
+   (smallest stablecoin supply of the family) — each is config + testing
    on the same adapter codebase, not new engineering per chain.
 8. **Symmetric offramp:** reuse each adapter's transfer/sign/broadcast path
    for Stellar → source-chain withdrawals, not just inbound Arrive.
-9. **Fiat on/offramp:** integrate Transak or MoonPay (pick one) against
+9. **Fiat on/offramp:** integrate **MoonPay** (locked 2026-12-13) against
    **sandbox/staging credentials** — a real, complete flow (fiat → Rinde
    balance → BENJI, and the reverse), not a mocked screen. Live credentials
    are a post-hackathon swap once partner approval lands (`SECURITY.md` §6).
@@ -104,7 +108,7 @@ sandboxed partner flow. **Full scope, all in this phase, per the
 
 ## Phase 5 — Post-hackathon (not scored, but real business continuation)
 
-1. Mainnet readiness review: swap Transak/MoonPay sandbox for live
+1. Mainnet readiness review: swap MoonPay sandbox for live
    credentials once approved, legal review of custodial money-transmission
    AND fiat-partner exposure (`SECURITY.md` §6), conservative caps.
 2. Developer/Agent portal depth (`DEV_TOOLS.md`) — API usage dashboard,

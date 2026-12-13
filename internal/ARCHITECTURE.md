@@ -76,9 +76,16 @@ interface ChainAdapter {
 - **`EVMAdapter`** — one codebase, parameterized by chain config (RPC URL,
   chain ID, token addresses) — covers the full EVM family locked
   2026-12-13: **Arbitrum, Robinhood Chain, Ethereum mainnet, Base, Polygon,
-  Avalanche.** Robinhood Chain ships first within this family (direct tie
-  to the tokenized-stocks narrative); the rest are config + testing once it
-  works, not new adapter engineering — see `PLAN.md` Phase 2.
+  Avalanche.** Rollout order finalized 2026-12-13 by validated real-world
+  traffic, not narrative fit: **Robinhood Chain first within this family**
+  (highest-traffic chain specifically for tokenized stocks — the exact
+  Arrive use case, even though its general stablecoin liquidity is still
+  young post-mainnet), then **Ethereum** (largest by both stablecoin supply
+  and RWA value by far), then **Base**, then **Arbitrum**, then **Polygon**
+  (notably hosts BENJI itself despite a smaller raw USDC figure), then
+  **Avalanche** last (smallest stablecoin supply of the family). Each
+  chain after the first is config + testing once the pattern works, not
+  new adapter engineering — see `PLAN.md` Phase 2.
 - **Offramp is symmetric** — each adapter's `buildTransfer`/`sign`/
   `broadcast` path also serves Stellar → source-chain withdrawals, not just
   inbound Arrive. In scope for the hackathon submission (`CONTEXT.md` §7).
@@ -211,7 +218,7 @@ scope lock) — none deferred to "later" unless marked.**
 | Category | Provider (MVP pick) |
 |---|---|
 | Custody (MPC/TSS) | **Turnkey** |
-| Fiat on/offramp | **Transak or MoonPay** (sandbox/staging mode) — pick one |
+| Fiat on/offramp | **MoonPay** (sandbox/staging mode) — locked 2026-12-13 |
 | Productive asset | BENJI (Franklin Templeton, Stellar) |
 | Price oracles | Reflector + RedStone (SEP-40) |
 | DEX aggregator — Solana | Jupiter |
@@ -233,7 +240,8 @@ left in "later" status after this scope expansion.
 ## 7. Open architecture decisions (flag, don't silently decide)
 
 - [x] Custody provider: **Turnkey** (MPC/TSS), locked for MVP — see §2.3.
-- [ ] Fiat partner final pick: Transak vs. MoonPay (both sandbox-viable).
+- [x] Fiat partner final pick: **MoonPay**, locked 2026-12-13 — see §6.6.
+- [x] EVM chain rollout order finalized by validated real traffic — see §2.1.
 - [ ] Whether `rinde-arrival-receiver` needs to be its own on-chain contract
       or whether crediting happens purely in the off-chain router + existing
       `rinde-productive-balance` contract call. Lean toward the latter for
