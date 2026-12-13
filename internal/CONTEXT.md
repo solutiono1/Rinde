@@ -150,6 +150,34 @@ LayerZero as alternates). What lands on Stellar is dollars, which go
 productive (into BENJI). Rinde never touches securities custody on the source
 chain beyond the instant of liquidation — no broker-dealer exposure.
 
+**Why liquidate-first, explicitly tied to §4's rejected "Option B":** this
+is not an afterthought — it's the direct, deliberate alternative to the
+"custody-and-mint" model already rejected in §4 (lock a real tokenized
+stock in a vault on its native chain, mint an IOU representing it on
+Stellar). Carrying the *stock itself* across chains, in any form, makes
+Rinde a de facto custodian/re-issuer of a security — broker-dealer/
+exchange-level regulatory exposure. Liquidating to cash *before* anything
+crosses a bridge means Rinde only ever custodies cash and stablecoins
+across chains, never a security — we capture the stock's *economic
+value* as capital for Stellar's RWA/money-market ecosystem (via BENJI)
+without ever taking on the legal shape of holding the RWA itself. This is
+the precise distinction to use with judges/investors/partners: Rinde
+feeds Stellar's RWA ecosystem with *capital*, not with other chains' RWA
+tokens.
+
+**How users earn (plain explanation, 2026-12-13):** fully automatic, no
+"invest" button, no staking, no lockup. The moment cash lands in a user's
+Rinde balance (fiat, bridged crypto, or liquidated stock — any of the
+three Arrive doors), it's auto-routed into BENJI. BENJI pays a real yield
+that moves with short-term interest rates (it's a money-market fund, not
+a fixed-rate promise) — that yield accrues continuously and the user's
+balance just ticks up over time, the same visual effect as a high-yield
+savings account but computed on-chain. Rinde takes a small spread off
+that yield before it reaches the user (see Business model below) and
+passes the majority through. The instant the user spends, exactly the
+amount being spent is redeemed out of BENJI back to cash — the rest of
+the balance keeps earning, uninterrupted.
+
 Full scope (user's explicit call, overruling the cautious "scope down"
 recommendation): the full multi-chain liquidation router (Solana + the EVM
 chain family above + bridge to Stellar) **and** the full native Soroban
@@ -222,6 +250,67 @@ MPC/TSS integration is built for real (it's an SDK, not gated by approval);
 the fiat partner integration is built for real against its sandbox mode.
 Nothing in the MVP is "architecture only" — it's real code against
 testnet/sandbox endpoints, not a cut corner.
+
+## 7.5. LOCKED/validated 2026-12-13 — Business model revisited + second productive asset
+
+**Revenue streams — revisited at the user's request, validated rather than
+assumed (full table in `PRD.md` §8):**
+
+1. **Yield spread on BENJI** — live at launch, unchanged.
+2. **Small spread on the Arrive liquidate-then-bridge conversion** — live at
+   launch, unchanged.
+3. **Developer/API fees — moved from "later" to "build the metering now,
+   revenue ramps post-launch."** Validated, not taken on faith: the REST
+   API + MCP server + SDK are already being built as Rinde's dev-tools
+   track (`DEV_TOOLS.md`) — adding a usage-metering/API-key-quota layer on
+   top of infrastructure we're building anyway is cheap, and it's a real
+   Innovation/Market-fit story for judges ("monetizable from day one," not
+   "someday"). **Honest caveat:** actual revenue from this line still
+   requires third-party developers/agents who trust and integrate with
+   Rinde, which won't exist in volume during the hackathon itself — so the
+   correct framing is "the billing/metering plumbing ships with the MVP;
+   real revenue follows as soon as integrations show up," not "we collect
+   real API revenue at launch."
+4. **B2B white-label — stays "later," confirmed correct on review.**
+   Licensing the custodial wallet + liquidation router to other fintechs
+   needs a proven security/audit track record, dedicated multi-tenant
+   infra, direct enterprise sales, and a compliance review per client —
+   none of which exist at MVP/hackathon stage. Not something to rush.
+
+**Second productive asset alongside BENJI — researched 2026-12-13, not
+yet locked (needs the user's pick).** The user asked whether a second
+yield-bearing RWA asset is possible for the MVP, for diversification
+(not relying on one issuer/fund). Real, validated candidates already live
+on Stellar:
+
+- **WisdomTree WTGXX** — a tokenized government money-market fund
+  targeting a stable $1 NAV, SEC-registered, ~$1.23B in assets (Sept 2026
+  figure). **Closest structural match to BENJI** (same fund
+  subscribe/redeem model) — probably the lowest-friction second asset to
+  integrate, since the plumbing Wallet Core needs for BENJI mostly
+  transfers directly.
+- **Ondo USDY** — a Treasury-backed yieldcoin, live on Stellar since Sept
+  2025, behaves more like a yield-bearing token than a full fund (simpler
+  integration shape than WTGXX/BENJI). **Real caveat: USDY is explicitly
+  not offered to US persons** — this would need geo-gating logic in
+  onboarding if adopted, it can't just be a drop-in default for everyone.
+- **Spiko EUTBL/USTBL/UKTBL** — regulated tokenized money-market funds
+  backed by treasury bills + repo, one per currency (EUR/USD/GBP) — a real
+  option if/when Rinde wants EUR-denominated yield alongside EURC.
+- **Figure YLDS** — SEC-registered yield-bearing dollar product (not a
+  fund — SOFR-minus-0.50%, accrued daily), live on Stellar since May 2026.
+  Simplest integration shape of the four, but less of an "RWA fund" story
+  for judges.
+
+**Recommendation, not a lock:** if a second asset ships in the MVP window,
+**WTGXX** is the safer pick — same fund mechanics as BENJI, no US-person
+restriction to design around. USDY is the more interesting pick if there's
+appetite to diversify *structure*, not just issuer, but needs the
+geo-gating built. **Needs the user's explicit decision before Wallet Core
+is built around either — not deciding this one unilaterally.**
+Sources: [WisdomTree Stellar RWA story](https://www.wisdomtree.com/onchain/insights/blog/rwa-story-stellar),
+[Ondo USDY on Stellar](https://stellar.org/press/ondo-finance-launches-usdy-on-stellar),
+[Stellar RWA ecosystem overview](https://eco.com/support/en/articles/14982164-stellar-s-tokenized-rwa-ecosystem-wisdomtree-ondo-franklin).
 
 ## 8. Stellar-native mapping of FLOAT's modes
 
