@@ -25,8 +25,14 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done
       verified sending domain
 - [ ] Pick a managed Postgres provider (Supabase/Neon) and a Cloudflare
       account for hosting
-- [ ] Scaffold Stellar project skeleton on a new feature branch, deployed
-      to testnet with nothing but the default example running
+- [x] Scaffold Stellar project skeleton on a new feature branch, deployed
+      to testnet with nothing but the default example running —
+      **done 2026-12-13**, [PR #3](https://github.com/solutiono1/Rinde/pull/3).
+      `guess-the-number` (`CCF4TG4HCC74EFKB2IVKWLDYUZ6IJDBKZ3QUYLJ5A4PU6WRXIKFNTKKS`)
+      and `fungible-allowlist` (`CBDOBFP4OE4WKKWNA3DUDSY3VOVRNKYOJZHMYQJB4DUX4UTFOOBI3M3V`)
+      live on Stellar testnet, verifiable on stellar.expert. Monorepo lives
+      at `/app` (contracts/, app-lib/ typed clients, app/app React
+      frontend). Stock example only — no Rinde-specific code yet.
 
 ## Phase 1 — Wallet Core + Soroban core modes
 
