@@ -31,7 +31,11 @@ Goal: a user can sign up, get a Rinde-custodied Stellar wallet automatically,
 and use Send/Split/Leash/Pledge on testnet.
 
 1. Wallet Core: `ChainAdapter` interface, `StellarAdapter` implementation,
-   KMS envelope-encryption key generation/signing path (`SECURITY.md` §2.1).
+   **Turnkey MPC/TSS key generation/signing path** (`SECURITY.md` §2.1) with
+   ML-DSA post-quantum signing — both now in scope for the submission.
+1.5. Auth (Google OAuth + email/password, Auth.js) and the PIN/biometric
+   transaction-authorization gate (`SECURITY.md` §2.3/§5) — these gate
+   every step below, build them early, not as an afterthought.
 2. `rinde-send` + muxed-address resolution per account.
 3. `rinde-leash` wrapping `stellar token approve`.
 4. `rinde-pledge` escrow contract (witness/deadline/keeper-slash).
@@ -44,10 +48,14 @@ and use Send/Split/Leash/Pledge on testnet.
    wired to real testnet contracts — no mocked data, per FLOAT's own
    discipline and because judges score unverifiable claims as not done.
 
-## Phase 2 — Liquidation / arrival router (highest risk, start early, run alongside Phase 1)
+## Phase 2 — Liquidation / arrival router + symmetric offramp + fiat (highest risk, start early, run alongside Phase 1)
 
-Goal: a user can send a stablecoin on Solana to a Rinde deposit address and
-see it arrive as a spendable, productive balance on Stellar.
+Goal: a user can send a stablecoin (or a non-stablecoin asset that gets
+liquidated first) on Solana or any supported EVM chain to a Rinde deposit
+address and see it arrive as a spendable, productive balance on Stellar —
+and send it back out, and move between fiat and this balance via a
+sandboxed partner flow. **Full scope, all in this phase, per the
+2026-12-13 lock — nothing here is "architecture only."**
 
 1. `SolanaAdapter`: deposit address derivation, incoming-transfer detection.
 2. Liquidation step (if a non-stablecoin asset arrives): DEX aggregator call
@@ -59,9 +67,16 @@ see it arrive as a spendable, productive balance on Stellar.
    (BENJI) automatically.
 6. Arrival tracker screen (`UX.md` §8) with real status states, not a bare
    spinner.
-7. **Only once Solana corridor is proven end-to-end:** start the
-   Arbitrum/Robinhood Chain `EVMAdapter` + DEX aggregator + bridge corridor,
-   reusing the same `arrival_jobs` state machine and UI.
+7. **Once Solana corridor is proven end-to-end:** roll out the `EVMAdapter`
+   chain-by-chain — Robinhood Chain first (direct stocks narrative), then
+   Arbitrum, Ethereum, Base, Polygon, Avalanche — each is config + testing
+   on the same adapter codebase, not new engineering per chain.
+8. **Symmetric offramp:** reuse each adapter's transfer/sign/broadcast path
+   for Stellar → source-chain withdrawals, not just inbound Arrive.
+9. **Fiat on/offramp:** integrate Transak or MoonPay (pick one) against
+   **sandbox/staging credentials** — a real, complete flow (fiat → Rinde
+   balance → BENJI, and the reverse), not a mocked screen. Live credentials
+   are a post-hackathon swap once partner approval lands (`SECURITY.md` §6).
 
 ## Phase 3 — Productive balance deepening
 
@@ -78,8 +93,9 @@ see it arrive as a spendable, productive balance on Stellar.
 1. README with real contract IDs/tx hashes, clear run instructions
    (judging requirement — `CONTEXT.md` §9).
 2. Honest "Limitations" section (unaudited contracts, which corridors are
-   live vs. architecture-only, borrow-against-asset not shipped, testnet
-   only) — mirrors FLOAT's own disciplined pattern and is scored well by
+   live vs. still rolling out, borrow-against-asset not shipped, testnet
+   only, fiat on/offramp runs on sandbox credentials not live money) —
+   mirrors FLOAT's own disciplined pattern and is scored well by
    past-winner research on judging behavior.
 3. Demo video (optional per rules, worth doing if time allows).
 4. Final testnet deploy freeze + verification pass (every claim in the
@@ -88,9 +104,9 @@ see it arrive as a spendable, productive balance on Stellar.
 
 ## Phase 5 — Post-hackathon (not scored, but real business continuation)
 
-1. Mainnet readiness review: KMS→MPC/TSS decision (`SECURITY.md` §2.2),
-   legal review of custodial money-transmission exposure (`SECURITY.md`
-   §6), conservative caps.
+1. Mainnet readiness review: swap Transak/MoonPay sandbox for live
+   credentials once approved, legal review of custodial money-transmission
+   AND fiat-partner exposure (`SECURITY.md` §6), conservative caps.
 2. Developer/Agent portal depth (`DEV_TOOLS.md`) — API usage dashboard,
    webhook reliability, SDK publishing.
 3. Re-check DoraHacks "Builds" tab + gloam.trade posture (`CONTEXT.md` §11

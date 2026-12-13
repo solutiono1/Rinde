@@ -112,21 +112,38 @@ comes once this flow map is approved.
    auto-slashed after grace period), with the keeper-slash behavior
    explained plainly if it ever triggers.
 
-## 8. Arrive (cross-chain deposit flow)
+## 8. Arrive / Send out / Add cash (cross-chain + fiat, locked 2026-12-13)
 
+**Arrive (inbound, crypto):**
 1. "Add money from another chain."
-2. Pick source chain (Solana live first; Arbitrum/Robinhood Chain labeled
-   per actual build status — never overstate what's live).
+2. Pick source chain (Solana + the full EVM family — Robinhood Chain,
+   Arbitrum, Ethereum, Base, Polygon, Avalanche — labeled per actual build
+   status as each rolls out; never overstate what's live).
 3. Show the deposit address (per-account, per-chain, from `ChainAdapter`) +
    a plain warning: "only send [supported assets] on [this chain] to this
    address."
 4. **Arrival tracker screen** — while the liquidation/bridge router (see
-   `ARCHITECTURE.md` §4) works, show real status states (detected → 
+   `ARCHITECTURE.md` §4) works, show real status states (detected →
    converting → bridging → credited), not a spinner with no information —
    this builds trust in exactly the invisible-but-honest way the product
    needs.
 5. Success — funds appear in Home balance, already routed into productive
    balance.
+
+**Send out (outbound, crypto — symmetric to Arrive):**
+1. "Send to another chain."
+2. Pick destination chain + address, amount — same adapter path as Arrive,
+   reversed.
+3. Same tracker-screen pattern (redeeming from productive balance →
+   converting → bridging → confirmed on destination chain).
+
+**Add/withdraw cash (fiat, via Transak/MoonPay sandbox):**
+1. "Add cash" or "Cash out" from Home.
+2. Standard partner-hosted flow (bank/card on their side) — Rinde shows
+   this is running against sandbox credentials during the hackathon build,
+   not live money, with the same honesty the rest of the app practices.
+3. On completion, funds land in/leave the Rinde balance exactly like a
+   crypto Arrive/Send-out, including productive-balance routing.
 
 ## 9. Wallet / Chains detail (for the user who does want to drill in)
 

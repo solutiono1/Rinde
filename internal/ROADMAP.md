@@ -31,11 +31,11 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done
 ## Phase 1 — Wallet Core + Soroban core modes
 
 - [ ] `ChainAdapter` interface defined in code
-- [ ] `StellarAdapter`: key generation via KMS envelope encryption
-      (`SECURITY.md` §2.1), address derivation, balance read, transfer build/
-      sign/broadcast
+- [ ] `StellarAdapter`: key generation/signing via **Turnkey (MPC/TSS)**
+      (`SECURITY.md` §2.1), address derivation, balance read, transfer
+      build/sign/broadcast — KMS envelope encryption is the fallback only
 - [ ] `StellarAdapter`: ML-DSA post-quantum signature support
-      (`SECURITY.md` §2.4) — not MVP-blocking, don't let it slip
+      (`SECURITY.md` §2.4) — **in scope for the hackathon submission**
 - [ ] Auth: Google OAuth + email/password via Auth.js (NextAuth v5),
       self-issued session cookie (`SECURITY.md` §5)
 - [ ] Wallet PIN/biometric setup flow (WebAuthn + Argon2id PIN fallback),
@@ -54,7 +54,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done
 - [ ] Every screen above wired to real testnet contract calls, zero mocked
       balances/activity
 
-## Phase 2 — Liquidation / arrival router
+## Phase 2 — Liquidation / arrival router + symmetric offramp + fiat
 
 - [ ] `SolanaAdapter`: deposit address derivation, incoming-transfer watch
 - [ ] DEX aggregator integration on Solana with slippage limit
@@ -65,9 +65,14 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done
 - [ ] Arrival tracker screen with real status states
 - [ ] End-to-end test: real testnet Solana transfer → arrives as spendable
       Stellar balance
-- [ ] Second corridor: `EVMAdapter` (Arbitrum/Robinhood Chain) + its DEX
-      aggregator + bridge, reusing the same state machine/UI
-- [ ] End-to-end test for second corridor
+- [ ] `EVMAdapter` chain-by-chain rollout on the same codebase: Robinhood
+      Chain first, then Arbitrum, Ethereum, Base, Polygon, Avalanche
+- [ ] End-to-end test per EVM chain added
+- [ ] Symmetric offramp: Stellar → source chain, reusing each adapter's
+      transfer path
+- [ ] Fiat on/offramp: Transak or MoonPay integration against
+      sandbox/staging credentials, full flow both directions
+- [ ] End-to-end test: fiat sandbox → Rinde balance → BENJI, and reverse
 
 ## Phase 3 — Productive balance
 
@@ -85,8 +90,9 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done
 
 - [ ] README: what it does, who it's for, how to run, real contract
       IDs/tx hashes
-- [ ] Honest "Limitations" section (unaudited, which corridors live vs
-      architecture-only, testnet only, borrow-against-asset not shipped)
+- [ ] Honest "Limitations" section (unaudited, which EVM chains are live
+      vs still rolling out, testnet only, fiat on/offramp on sandbox
+      credentials not live money, borrow-against-asset not shipped)
 - [ ] AGENTS.md run instructions kept in sync with actual setup steps
 - [ ] Final testnet deploy freeze; every README claim independently
       verified on-chain before submitting
@@ -95,11 +101,13 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done
 
 ## Phase 5 — Post-hackathon / business continuation
 
-- [ ] Mainnet readiness: KMS→MPC/TSS decision, legal review of custodial
-      money-transmission exposure, conservative launch caps
+- [ ] Mainnet readiness: swap Transak/MoonPay sandbox for live
+      credentials, legal review of custodial + fiat-partner exposure,
+      conservative launch caps
 - [ ] Developer/Agent portal: usage dashboard, webhook reliability, SDK
       publish to npm (`DEV_TOOLS.md`)
-- [ ] Re-check DoraHacks Builds tab + gloam.trade competitive posture
+- [ ] Re-check DoraHacks Builds tab + Gloam/Tria/TopNod competitive posture
+      (`CONTEXT.md` §9.6)
 - [ ] Stellar Community Fund / SDF grant application
 
 ## Dev tooling track (runs alongside the phases above, see `DEV_TOOLS.md`)

@@ -73,8 +73,15 @@ interface ChainAdapter {
   `token approve` calls, and BENJI position management.
 - **`SolanaAdapter`** ships for the Arrive flow (liquidation router source
   chain #1 — see `PLAN.md` Phase 2 for why Solana goes first).
-- **`EVMAdapter`** (parameterized by chain: Arbitrum, Robinhood Chain) ships
-  next for the Arrive flow's second corridor.
+- **`EVMAdapter`** — one codebase, parameterized by chain config (RPC URL,
+  chain ID, token addresses) — covers the full EVM family locked
+  2026-12-13: **Arbitrum, Robinhood Chain, Ethereum mainnet, Base, Polygon,
+  Avalanche.** Robinhood Chain ships first within this family (direct tie
+  to the tokenized-stocks narrative); the rest are config + testing once it
+  works, not new adapter engineering — see `PLAN.md` Phase 2.
+- **Offramp is symmetric** — each adapter's `buildTransfer`/`sign`/
+  `broadcast` path also serves Stellar → source-chain withdrawals, not just
+  inbound Arrive. In scope for the hackathon submission (`CONTEXT.md` §7).
 - Each adapter owns its own signature scheme concerns (ed25519 for Stellar/
   Solana, secp256k1 for EVM) behind the same `sign()` call — the Wallet Core
   above the adapter layer never needs to know which curve is in play.
@@ -90,20 +97,18 @@ FLOAT already proved works: "chain-abstracted social money").
 
 ### 2.3 Key management (summary — full detail in `SECURITY.md`)
 
-- **MVP (hackathon + early v1):** envelope encryption. Each account's signing
-  key material is generated server-side, encrypted with a per-account data
-  key, which is itself encrypted ("wrapped") by a master key held in a cloud
-  KMS (AWS KMS / GCP KMS / HashiCorp Vault — pick one, not multiple, for
-  MVP). Raw key material is never persisted unencrypted and only exists
-  unwrapped in memory for the duration of a signing operation.
-- **Production roadmap:** move to MPC/TSS (threshold signatures) so no
-  single process ever reconstructs a full private key — either self-built or
-  via a wallet-infrastructure provider (Turnkey, Fireblocks, Privy, Dfns are
-  the real options in this space). **This is a recommendation, not yet
-  confirmed by the user — flagged as an open item in `CONTEXT.md` §6 and
-  `SECURITY.md`.**
-- Testnet keys and mainnet keys are never in the same KMS key ring/project —
-  hard separation so a testnet bug can't touch real custody.
+**Locked 2026-12-13: MPC/TSS via Turnkey ships with the hackathon MVP
+itself** — this is a real SDK integration, not gated by a slow approval
+process, so it's buildable inside the submission window. No single process
+ever reconstructs a full private key; a transaction is co-signed across
+independent key shares Turnkey manages. KMS envelope encryption (generate
+key material server-side, encrypt with a per-account data key, wrap that
+key with a cloud KMS master key) stays documented in `SECURITY.md` §2.1 as
+the fallback/simpler path if the Turnkey integration hits a wall, not the
+primary plan. Every signing operation is still gated by the PIN/biometric
+check (`SECURITY.md` §2.3) regardless of which backend is in use. Testnet
+and mainnet credentials/orgs are never shared — hard separation so a
+testnet bug can't touch real custody.
 
 ## 3. Soroban contracts (Stellar side)
 
@@ -185,10 +190,8 @@ Key tables (not exhaustive — refine during build):
 - **Indexer:** poll Stellar RPC `queryEvents` on an interval (start simple —
   a scheduled job/cron; FLOAT's Durable-Object-per-~10s pattern is the
   reference if a push-style indexer is needed later).
-- **Custody/KMS:** one cloud KMS provider for MVP (pick AWS KMS or GCP KMS —
-  decide based on where the rest of the infra lives; default recommendation:
-  whichever the hosting choice makes native, to avoid a second cloud
-  relationship for MVP).
+- **Custody:** Turnkey (MPC/TSS) — locked for the hackathon MVP, see §2.3.
+  KMS envelope encryption (AWS/GCP KMS) stays documented as the fallback.
 
 ## 6.5 Auth/session layer (locked — 2026-12-13)
 
@@ -202,13 +205,17 @@ afterthought.
 
 ## 6.6 External integrations (what we actually depend on)
 
+**All rows below are in scope for the hackathon MVP itself (2026-12-13
+scope lock) — none deferred to "later" unless marked.**
+
 | Category | Provider (MVP pick) |
 |---|---|
-| Custody KMS | AWS KMS or GCP KMS |
+| Custody (MPC/TSS) | **Turnkey** |
+| Fiat on/offramp | **Transak or MoonPay** (sandbox/staging mode) — pick one |
 | Productive asset | BENJI (Franklin Templeton, Stellar) |
 | Price oracles | Reflector + RedStone (SEP-40) |
 | DEX aggregator — Solana | Jupiter |
-| DEX aggregator — EVM | 1inch / 0x / Odos |
+| DEX aggregator — EVM family | 1inch / 0x / Odos |
 | Bridge | Circle CCTP (primary), Axelar/LayerZero (fallback) |
 | Stellar RPC | A Soroban RPC provider |
 | Auth — Google | Google Cloud OAuth client |
@@ -217,16 +224,16 @@ afterthought.
 | Hosting/edge | Cloudflare Workers |
 | DB | Supabase or Neon (managed Postgres) |
 | Monitoring | Sentry or similar |
+| KMS (fallback only, not primary) | AWS KMS or GCP KMS — see §2.3 |
 
-Deliberately not needed for MVP: a fiat on/offramp partner (MoonPay/Transak
-or a SEP-24 anchor — Phase 2, see `PRD.md` §5), an MPC/TSS wallet-infra
-provider (Turnkey/Fireblocks/Privy/Dfns — production custody upgrade, see
-`SECURITY.md` §2.2), Gloam (only if private-balance demand materializes —
-see `CONTEXT.md` §9.5).
+**Still genuinely deferred:** Gloam (only if private-balance demand
+materializes — `CONTEXT.md` §9.5). That's the only external integration
+left in "later" status after this scope expansion.
 
 ## 7. Open architecture decisions (flag, don't silently decide)
 
-- [ ] Final KMS provider choice (AWS vs GCP vs Vault) — depends on hosting.
+- [x] Custody provider: **Turnkey** (MPC/TSS), locked for MVP — see §2.3.
+- [ ] Fiat partner final pick: Transak vs. MoonPay (both sandbox-viable).
 - [ ] Whether `rinde-arrival-receiver` needs to be its own on-chain contract
       or whether crediting happens purely in the off-chain router + existing
       `rinde-productive-balance` contract call. Lean toward the latter for

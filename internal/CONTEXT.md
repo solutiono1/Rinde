@@ -106,15 +106,20 @@ Web3.
 
 - **Starts with Stellar**, but the wallet core is built as a **multichain
   adapter** from day one — a chain-agnostic key/account layer with a
-  `ChainAdapter` interface implemented per chain (Stellar first; Solana and
-  EVM/Arbitrum next, to support the liquidation router in §7).
+  `ChainAdapter` interface implemented per chain. **Full chain list, locked
+  2026-12-13:** Stellar (primary), Solana (own adapter), and an EVM family
+  under one `EVMAdapter` (same codebase, parameterized by RPC/chain ID) —
+  Arbitrum, Robinhood Chain (an Arbitrum Orbit L2, same tooling), Ethereum
+  mainnet, Base, Polygon, Avalanche. Adding more EVM chains after the first
+  one works is config + testing, not new adapter engineering.
 - **"Custodial" does not mean "we casually store raw private keys in
-  Postgres."** See `SECURITY.md` for the actual key-management architecture
-  (envelope encryption via KMS at MVP stage, with a roadmap to MPC/TSS-based
-  signing for production). This is an engineering recommendation to keep the
-  custodial promise safe, not a walk-back of the custodial decision.
-  **Open item: confirm with user before production rollout.**
-  **Decision owner: user, locked for MVP build.**
+  Postgres."** **Locked 2026-12-13: MPC/TSS custody via Turnkey ships with
+  the hackathon MVP itself, not deferred to "production later."** Turnkey
+  is an SDK integration, not a slow-approval product, so it's realistically
+  buildable in the submission window — see `SECURITY.md` §2.2 (superseded
+  from "funded-production roadmap" to "MVP"). KMS envelope encryption is
+  kept documented as the fallback/simpler path if Turnkey integration hits
+  a wall, not the primary plan anymore.
 - This is a real regulatory surface (money transmission / custodial wallet
   licensing varies by jurisdiction) that a throwaway hackathon project would
   ignore. Rinde does not ignore it — see `SECURITY.md` §"Regulatory posture."
@@ -133,11 +138,38 @@ productive (into BENJI). Rinde never touches securities custody on the source
 chain beyond the instant of liquidation — no broker-dealer exposure.
 
 Full scope (user's explicit call, overruling the cautious "scope down"
-recommendation): the full multi-chain liquidation router (Solana + Arbitrum/
-Robinhood Chain + bridge to Stellar) **and** the full native Soroban Send/
-Split/Leash/Pledge rebuild. Build sequencing: liquidation/bridge router first
-(highest unknown/risk), Soroban side in parallel (lower risk, moderate effort
-per prior research).
+recommendation): the full multi-chain liquidation router (Solana + the EVM
+chain family above + bridge to Stellar) **and** the full native Soroban
+Send/Split/Leash/Pledge rebuild. Build sequencing: liquidation/bridge router
+first (highest unknown/risk), Soroban side in parallel (lower risk, moderate
+effort per prior research).
+
+**Symmetric offramp (Stellar → another chain) — locked 2026-12-13, in scope
+for the hackathon submission itself**, not left as architecture-only.
+
+**Fiat on/offramp — locked 2026-12-13, also in scope for the hackathon
+submission**, not deferred to "Phase 2" as originally planned. Real
+compliance approval for *live* money is genuinely slow and out of this
+session's control, so the hackathon build targets a real, complete,
+end-to-end flow against a fiat partner's **sandbox/staging** mode (Transak
+or MoonPay — pick one) rather than live production credentials. This keeps
+the MVP fully working and demoable without being blocked by a partner's
+approval timeline; swap to live credentials post-hackathon once approved.
+
+**Stablecoins — the backbone, stated explicitly:** **USDC is the primary
+settlement currency everywhere** — Send/Split/Leash/Pledge, every
+liquidation leg of Arrive, BENJI's own funding/redemption currency, and the
+fiat on/offramp settlement currency. **EURC** is the secondary stablecoin
+(same Circle/SEP-41 story). **USDT0** (LayerZero-wrapped) is a later
+addition, Stellar-mainnet-only.
+
+**Testnet vs. mainnet — locked 2026-12-13: testnet for the hackathon
+submission.** The rules accept either; testnet avoids real-money regulatory
+exposure before the custody/compliance review has happened. Turnkey's
+MPC/TSS integration is built for real (it's an SDK, not gated by approval);
+the fiat partner integration is built for real against its sandbox mode.
+Nothing in the MVP is "architecture only" — it's real code against
+testnet/sandbox endpoints, not a cut corner.
 
 ## 8. Stellar-native mapping of FLOAT's modes
 
@@ -205,6 +237,51 @@ answered together because they came as one follow-up batch:
   provider) — stays Phase 2, same precondition status as mainnet custody
   itself (needs its own compliance review).
 
+## 9.6. Competitive landscape — validated research (2026-12-13, real sources)
+
+Checked properly before claiming any "we're first" framing, per the
+standing instruction to validate every research claim, not assert it.
+
+- **Tria** — the closest real competitor. A funded, self-custodial
+  multichain wallet (private beta) with a Visa card that spends directly
+  from 1,000+ tokens across BTC/ETH/Optimism/Arbitrum/Base/Polygon/BSC/
+  Solana/Avalanche/Monad; added Robinhood Chain support Aug 2026
+  specifically to spend tokenized stocks via its "BestPath" cross-chain
+  routing. **Does not support Stellar.** Self-custodial (not custodial like
+  Rinde), and it's swap-then-top-up-card, not a "balance stays invested
+  until the instant you spend" thesis.
+- **TopNod** — a non-custodial, seedless wallet for tokenized stocks/gold
+  **already partnered with Stellar** (NVDA/TSLA exposure via Ondo). Closest
+  on-Stellar overlap found — differentiate explicitly: they're
+  non-custodial and stock-focused; Rinde is custodial and payments-focused
+  (Send/Split/Leash/Pledge) with a productive-balance layer behind it.
+- **Prism** (Stellar Community Fund submission) — deposit USDC from an EVM
+  wallet, receive it on Stellar in one signed transaction, redeem tokenized
+  sovereign bonds, withdraw to either chain. **Real prior art for the exact
+  bridge-in-to-RWA mechanic Rinde's Arrive flow uses.**
+- **Tokeshare** (also SCF) — bridges USDC from Ethereum/Polygon via CCTP
+  into Stellar, trades RWA on Soroswap/Aquarius. Different niche (RWA
+  trading, not consumer spend), same bridge pattern.
+- **What's actually validated as white space:** no one combines (a) a
+  custodial multichain wallet, (b) the liquidation-bridge Arrive mechanic,
+  (c) a BENJI-backed productive balance that auto-redeems at spend, and
+  (d) FLOAT-style Send/Split/Leash/Pledge, on Stellar, in one app. The
+  *pieces* have prior art individually (above); the *combination*, and
+  specifically "spend directly from a tokenized money-market fund with zero
+  manual redeem step," does not appear to exist anywhere found — BENJI's
+  own retail app is buy-and-hold only, and Stellar's existing card-spend
+  products (Amulets/WisdomTree) settle in plain USDC, not a yield-bearing
+  position. **State it this way to judges/investors — not "nobody else
+  does any of this," but "nobody combines it this way, and the spend-from-
+  yield mechanic specifically doesn't exist yet anywhere found."**
+- Sources: [Tria/Robinhood Chain](https://cryptobriefing.com/tria-adds-robinhood-chain-support-bringing-tokenized-assets-into-everyday-spending/),
+  [Tria chains](https://help.tria.so/en/articles/13513481-what-are-tria-cards),
+  [Stellar+TopNod](https://www.kucoin.com/news/articles/stellar-and-topnod-join-forces-driving-the-future-of-on-chain-real-world-assets),
+  [Prism](https://communityfund.stellar.org/submissions/recpWygA3kmg3NsZx),
+  [Tokeshare](https://communityfund.stellar.org/submissions/recFXz7DtcwZ9JzFJ),
+  [BENJI on Stellar](https://www.allium.so/reports/franklin-templeton-on-stellar-onchain-analysis),
+  [Robinhood Chain mainnet](https://www.theblock.co/post/406918/robinhood-chain-goes-live-mainnet-alongside-24-7-tokenized-stocks-lighter-perps-planned-crypto-agentic-trading).
+
 ## 10. Standing workflow rules (do not violate these)
 
 - **Never push directly to `main`.** Work on feature branches
@@ -225,19 +302,25 @@ answered together because they came as one follow-up batch:
 
 ## 11. Open items (keep this list current)
 
-- [ ] User to review `internal/` docs created 2026-12-13 (PRD, ARCHITECTURE,
-      UX, SECURITY, PLAN, ROADMAP, DEV_TOOLS, HANDOFF).
-- [ ] Confirm custody architecture for production (KMS envelope encryption vs.
-      MPC/TSS vs. third-party wallet-infra provider — see `SECURITY.md`).
-- [ ] Decide testnet-only vs. mainnet for Stellar side at hackathon submission
-      (current recommendation: testnet for submission, mainnet post-hackathon
-      with conservative caps once custody review is done).
+- [x] User to review `internal/` docs created 2026-12-13 — reviewed, follow-up
+      decisions locked (§9.5, §9.6, and updates to §6/§7 above).
+- [x] Custody architecture decided: **Turnkey (MPC/TSS), in scope for the
+      hackathon MVP itself** — not deferred (§6).
+- [x] Testnet vs. mainnet decided: **testnet for hackathon submission** (§7).
+- [x] Validated competitor research done (§9.6) — Tria, TopNod, Prism,
+      Tokeshare all real, sourced; genuine white space identified narrowly
+      (the spend-from-yield mechanic + the specific combination, not "no one
+      does anything like this").
 - [ ] Scaffold Stellar / Soroban project skeleton (not started yet — this is
       the next concrete coding milestone once docs are approved).
 - [ ] Multi-chain liquidation router scoping detail (chain-by-chain DEX
-      aggregator choice, bridge choice per corridor) — see `PLAN.md` §Phase 2.
+      aggregator choice, bridge choice per corridor, now across Solana + the
+      full EVM family in §6) — see `PLAN.md` §Phase 2.
+- [ ] Fiat on/offramp partner pick: Transak vs. MoonPay (sandbox mode for
+      hackathon, both are real candidates — pick one before building).
 - [ ] Re-check DoraHacks "Builds" tab after 2026-12-14 for real competing
       submissions.
-- [ ] Watch gloam.trade for any pivot toward this lane (confirmed
-      non-overlapping as of last check: Gloam = payment *privacy*, Rinde =
-      productive-balance + multichain custody, different problem).
+- [ ] Watch gloam.trade, Tria, and TopNod for any pivot toward this lane
+      (Gloam = payment *privacy*, Tria = not on Stellar, TopNod = non-
+      custodial/stock-only — all confirmed non-overlapping as of 2026-12-13,
+      re-check periodically since this is a live space).

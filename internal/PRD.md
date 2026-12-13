@@ -54,31 +54,39 @@ day one, to carry value in from any chain and make it productive.
 | **Productive Balance** *(new, Rinde-specific)* | Your idle balance sits in BENJI (Stellar RWA fund) instead of a dead stablecoin balance | BENJI position + borrow/redeem-at-spend logic |
 | **Arrive** *(new, Rinde-specific)* | Send value from Solana/Arbitrum/Robinhood Chain; it lands on Stellar as spendable dollars, no visible bridge | Liquidation router → CCTP/bridge → Stellar |
 
-## 5. MVP scope (what ships for the hackathon + v1)
+## 5. MVP scope (what ships for the hackathon + v1) — expanded 2026-12-13
 
-**In scope:**
-- Rinde account creation with a Rinde-custodied Stellar wallet created
-  automatically at signup (no seed phrase shown/required at onboarding).
-- Send, Split, Leash, Pledge — native Soroban implementations.
+**Locked, full scope — in scope for the hackathon submission itself:**
+- Rinde account creation (Google OAuth or email+password) with a
+  Rinde-custodied Stellar wallet created automatically at signup, secured
+  by **Turnkey MPC/TSS custody** (not deferred — see `SECURITY.md` §2.2) and
+  gated by a PIN/biometric authorization step (`SECURITY.md` §2.3).
+- Send, Split, Leash, Pledge — native Soroban implementations, with
+  **ML-DSA post-quantum signing** on the Stellar adapter.
 - Productive Balance: deposits/idle balance routed into BENJI; spend
-  triggers instant redeem-at-spend (borrow-against-asset is a fast-follow,
-  not required for MVP — see `PLAN.md`).
-- Arrive: liquidation router for at least one non-Stellar chain end-to-end
-  (Solana first — see `PLAN.md` Phase 2 for sequencing/why), architecture in
-  place for the rest (Arbitrum/Robinhood Chain) even if not fully live by
-  submission.
+  triggers instant redeem-at-spend (borrow-against-asset is still a
+  fast-follow, not required for MVP — see `PLAN.md`).
+- **Arrive (inbound):** liquidation router across Solana + the full EVM
+  family (Arbitrum, Robinhood Chain, Ethereum, Base, Polygon, Avalanche —
+  one `EVMAdapter` codebase, see `CONTEXT.md` §6) into Stellar.
+- **Offramp (outbound), symmetric to Arrive:** Stellar → another chain —
+  in scope for the hackathon submission, not architecture-only.
+- **Fiat on/offramp** — a real, complete flow against a partner's
+  sandbox/staging mode (Transak or MoonPay, pick one — see
+  `CONTEXT.md` §7). Live production credentials are a post-hackathon swap
+  once partner compliance approval lands; the flow itself ships now.
 - Handle-based identity (SNS-style; `@handle` instead of a raw address).
-- Testnet deployment with real contract IDs/tx hashes for judge verification.
+- Testnet deployment with real contract IDs/tx hashes for judge
+  verification (`CONTEXT.md` §7 — testnet decision).
 
-**Explicitly out of scope for MVP (state this honestly in the public README,
-per FLOAT's own disciplined "Limitations" pattern — judges reward honesty):**
-- Fiat on/off-ramp (SEP-24 anchors) — phase 2.
-- Borrow-against-asset spend path (only instant-redeem-at-spend ships first).
+**Still explicitly out of scope (state honestly in the public README, per
+FLOAT's own disciplined "Limitations" pattern):**
+- Borrow-against-asset spend path (only instant-redeem-at-spend ships).
 - Literal tokenized-stock custody/trading (BENJI is the MVP's productive
   asset; tokenized equities on Stellar aren't mature yet — see `CONTEXT.md` §3).
-- Production-grade MPC/TSS custody (MVP uses KMS envelope encryption — see
-  `SECURITY.md`; MPC/TSS is the funded-production roadmap item).
 - External wallet connect of any kind (by design — see `CONTEXT.md` §6).
+- Live (non-sandbox) fiat partner credentials — gated by real compliance
+  approval timelines outside this project's control.
 
 ## 6. Non-goals (don't build these; they actively hurt focus)
 
@@ -117,6 +125,8 @@ per FLOAT's own disciplined "Limitations" pattern — judges reward honesty):**
 | Risk | Mitigation |
 |---|---|
 | Custodial wallet = real regulatory surface | Testnet-only for hackathon; legal review required before any real-money mainnet custody rollout — see `SECURITY.md` |
-| Liquidation router touches multiple chains' DEX liquidity | Start with one well-liquid corridor (Solana→Stellar via CCTP) end-to-end before adding more |
+| Liquidation router touches many chains' DEX liquidity at once (Solana + 5-6 EVM chains) | `EVMAdapter` is one codebase across the EVM family, but still prove Solana→Stellar end-to-end first, then roll chain-by-chain rather than all at once |
 | BENJI / Soroban tooling (Smart Account Kit, MPP) is young/unaudited-adjacent | Conservative caps at launch, explicit "Limitations" section, no claims beyond what's verified |
-| Single-key custodial storage is a honeypot if done naively | KMS envelope encryption minimum bar; MPC/TSS roadmap — see `SECURITY.md` |
+| Fiat partner (Transak/MoonPay) live approval is outside our control/timeline | Build and demo the full flow against sandbox mode for the hackathon; swap to live credentials once approved, don't block the MVP on it |
+| Turnkey (MPC/TSS) is a new vendor dependency, not something we control the uptime/roadmap of | Real SDK integration, but keep the KMS envelope-encryption design documented as a fallback path if Turnkey integration hits a wall |
+| "We're first" overclaiming | Validated competitor research exists (`CONTEXT.md` §9.6: Tria, TopNod, Prism, Tokeshare) — state the narrow, defensible claim, not a broad one |
