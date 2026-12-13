@@ -110,15 +110,27 @@ FLOAT's own disciplined "Limitations" pattern):**
 
 1. Spread/fee on the productive-balance yield (standard fintech margin on a
    money-market-fund-backed balance, similar to how neobanks monetize
-   "high-yield" accounts).
+   "high-yield" accounts). **Live at launch.**
 2. Small FX-style spread on the liquidation-bridge "arrive" flow (cost of
-   invisible cross-chain conversion).
-3. Later: developer/agent API usage fees (see `DEV_TOOLS.md`) — once Rinde
-   has real liquidity and trust, merchants/agents paying through Rinde is the
-   same category of business as Stripe/Circle API revenue.
-4. Later: B2B — white-label the custodial multichain wallet core + liquidation
+   invisible cross-chain conversion). **Live at launch.**
+3. Developer/agent API usage fees (see `DEV_TOOLS.md`) — **revised
+   2026-12-13: build the metering/API-key-quota layer with the MVP itself**
+   (cheap, since the REST API + MCP server + SDK already ship as the
+   dev-tools track — this is additive billing on infra we're building
+   anyway, and a real Market-fit/Innovation story for judges). **Honest
+   caveat:** actual *revenue* from this line still depends on third-party
+   developers/agents choosing to integrate, which takes real trust and
+   won't show up in volume during the hackathon — so this is "monetization
+   -ready at launch," not "collecting real revenue at launch."
+4. B2B — white-label the custodial multichain wallet core + liquidation
    router for other fintechs wanting "any chain in, productive balance out"
-   without building it themselves.
+   without building it themselves. **Confirmed still "later" on review** —
+   needs a proven security/audit track record, dedicated multi-tenant
+   infra, and a compliance review per client, none of which exist at MVP
+   stage.
+
+See `CONTEXT.md` §7.5 for the full reasoning and the validated candidates
+for a possible second productive asset alongside BENJI (not yet locked).
 
 ## 9. Risks (tracked honestly, not hidden)
 
