@@ -1,36 +1,173 @@
-.Home {
-	max-width: 900px;
-	margin: 0 auto;
+.empty {
+	display: flex;
+	justify-content: center;
+	padding: 4rem 1rem;
 }
 
-.Home > div:first-child {
+.emptyCard {
+	max-width: 420px;
 	text-align: center;
-	margin: 4rem auto;
-	max-width: 560px;
-}
-
-.Home h1 {
-	font-weight: normal;
-}
-
-.Home :global(.card) {
-	margin-bottom: 2rem;
-}
-
-.contractNav {
 	display: flex;
+	flex-direction: column;
+	align-items: center;
 	gap: 1rem;
-	margin: 1rem 0;
-	flex-wrap: wrap;
 }
 
-.cards {
+.emptyTitle {
+	font-size: 1.5rem;
+	margin: 0;
+}
+
+.emptySubtitle {
+	color: var(--color-text-muted);
+	margin: 0;
+}
+
+.home {
 	display: flex;
-	gap: 2rem;
-	margin-bottom: 2rem;
+	flex-direction: column;
+	gap: 1.75rem;
 }
 
-.cards :global(.card) {
-	flex: 1;
-	margin-bottom: 0;
+.balanceCard {
+	background: var(--color-accent-soft);
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius);
+	padding: 1.75rem 2rem;
+}
+
+.balanceTop {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.balanceLabel {
+	color: var(--color-text-muted);
+	font-weight: 500;
+}
+
+.yieldingBadge {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	font-size: 0.8rem;
+	font-weight: 600;
+	color: var(--color-accent-strong);
+	background: var(--color-bg);
+	border-radius: 999px;
+	padding: 0.25rem 0.65rem;
+}
+
+.yieldingDot {
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: var(--color-accent);
+}
+
+.balanceAmount {
+	font-size: 2.75rem;
+	font-weight: 700;
+	margin: 0.5rem 0 1rem;
+}
+
+.productiveDetail summary {
+	cursor: pointer;
+	font-size: 0.9rem;
+	font-weight: 600;
+	color: var(--color-accent-strong);
+}
+
+.productiveDetail p {
+	margin: 0.75rem 0 0;
+	color: var(--color-text-muted);
+	font-size: 0.9rem;
+	line-height: 1.5;
+}
+
+.quickActions {
+	display: grid;
+	grid-template-columns: repeat(5, 1fr);
+	gap: 0.75rem;
+}
+
+.actionTile {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.4rem;
+	padding: 1rem 0.5rem;
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius);
+	text-decoration: none;
+	color: var(--color-text);
+	font-size: 0.85rem;
+	font-weight: 500;
+	background: var(--color-surface);
+}
+
+.actionTile:hover {
+	background: var(--color-accent-soft);
+	border-color: var(--color-accent);
+}
+
+.actionIcon {
+	font-size: 1.3rem;
+}
+
+.activityHeading {
+	font-size: 1.1rem;
+	margin: 0 0 1rem;
+}
+
+.activityEmpty {
+	color: var(--color-text-muted);
+}
+
+.activityList {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+}
+
+.activityRow {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 0.85rem 0;
+	border-bottom: 1px solid var(--color-border);
+}
+
+.activityRow:last-child {
+	border-bottom: none;
+}
+
+.activityLabel {
+	font-weight: 500;
+}
+
+.activityMeta {
+	font-size: 0.8rem;
+	color: var(--color-text-muted);
+	margin-top: 0.15rem;
+}
+
+.amountPositive {
+	color: var(--color-success);
+	font-weight: 600;
+}
+
+.amountNegative {
+	color: var(--color-text);
+	font-weight: 600;
+}
+
+@media (max-width: 640px) {
+	.quickActions {
+		grid-template-columns: repeat(3, 1fr);
+	}
 }

@@ -3,7 +3,9 @@ import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 import { BrowserRouter } from "react-router-dom"
 import "@stellar-scaffold/app-lib/styles.css"
+import "./styles/theme.css"
 import App from "./App.tsx"
+import { MockAccountProvider } from "./providers/MockAccountProvider.tsx"
 import { NotificationProvider } from "./providers/NotificationProvider.tsx"
 import { WalletProvider } from "./providers/WalletProvider.tsx"
 
@@ -21,9 +23,11 @@ createRoot(document.getElementById("root") as HTMLElement).render(
 		<NotificationProvider>
 			<QueryClientProvider client={queryClient}>
 				<WalletProvider>
-					<BrowserRouter>
-						<App />
-					</BrowserRouter>
+					<MockAccountProvider>
+						<BrowserRouter>
+							<App />
+						</BrowserRouter>
+					</MockAccountProvider>
 				</WalletProvider>
 			</QueryClientProvider>
 		</NotificationProvider>
