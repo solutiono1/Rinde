@@ -33,6 +33,18 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done
       live on Stellar testnet, verifiable on stellar.expert. Monorepo lives
       at `/app` (contracts/, app-lib/ typed clients, app/app React
       frontend). Stock example only — no Rinde-specific code yet.
+- [x] Frontend UX-flow pass (Landing, Onboarding, Home) — **done
+      2026-12-13**, on `claude/frontend-ux-flow`. Built ahead of Wallet
+      Core per explicit instruction, using a client-side `MockAccountProvider`
+      standing in for real auth/session state — no backend calls, nothing
+      wired to Wallet Core or Soroban yet. Covers Landing, the 5-step
+      onboarding flow (signup → handle → PIN/biometric → ready → fund), and
+      Home in both empty and funded states. Smoke-tested end to end with a
+      headless browser; zero console errors. This satisfies the UX/visual
+      half of Phase 1's "Screens: Landing, Onboarding, Home" line below —
+      that line stays unchecked until these screens are rewired to real
+      Wallet Core + contract calls. Send/Leash/Pledge/Split screens and the
+      Arrive flow are still fully unbuilt (UX.md §12 priorities 2–3).
 
 ## Phase 1 — Wallet Core + Soroban core modes
 
