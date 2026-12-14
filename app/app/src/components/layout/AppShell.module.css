@@ -1,14 +1,28 @@
 .layout {
+	position: relative;
 	min-height: 100vh;
 	display: grid;
 	grid-template-columns: 248px minmax(0, 1fr);
 	background: var(--canvas-alt);
 }
 
+/* The rail is sticky and one viewport tall, so on a long page the column
+   under it would show the canvas. This paints the column, not the rail. */
+.layout::before {
+	content: "";
+	position: fixed;
+	top: 0;
+	bottom: 0;
+	left: 0;
+	width: 248px;
+	background: var(--band);
+}
+
 /* ------------------------------------------------------------------ rail */
 
 .rail {
 	position: sticky;
+	z-index: 1;
 	top: 0;
 	height: 100vh;
 	background: var(--band);
@@ -132,6 +146,10 @@
 @media (max-width: 859px) {
 	.layout {
 		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.layout::before {
+		display: none;
 	}
 
 	/* The rail becomes a bottom bar on a phone, which is where a money app's

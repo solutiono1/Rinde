@@ -2,11 +2,18 @@ import { Route, Routes } from "react-router-dom"
 import AppShell from "./components/layout/AppShell"
 import MarketingLayout from "./components/layout/MarketingLayout"
 import OnboardingLayout from "./components/layout/OnboardingLayout"
+import Arrive from "./pages/Arrive"
 import Debug from "./pages/Debug"
 import Developers from "./pages/Developers"
 import Home from "./pages/Home"
 import Landing from "./pages/Landing"
+import Leash from "./pages/Leash"
 import Legal from "./pages/Legal"
+import Pledge from "./pages/Pledge"
+import Send from "./pages/Send"
+import Settings from "./pages/Settings"
+import Split from "./pages/Split"
+import Wallet from "./pages/Wallet"
 import AccountReady from "./pages/onboarding/AccountReady"
 import ChooseHandle from "./pages/onboarding/ChooseHandle"
 import FundAccount from "./pages/onboarding/FundAccount"
@@ -33,6 +40,13 @@ function App() {
 
 			<Route element={<AppShell />}>
 				<Route path="/home" element={<Home />} />
+				<Route path="/wallet" element={<Wallet />} />
+				<Route path="/send" element={<Send />} />
+				<Route path="/split" element={<Split />} />
+				<Route path="/leash" element={<Leash />} />
+				<Route path="/pledge" element={<Pledge />} />
+				<Route path="/arrive" element={<Arrive />} />
+				<Route path="/settings" element={<Settings />} />
 				<Route path="/debug" element={<Debug />} />
 				<Route path="/debug/:contractName" element={<Debug />} />
 			</Route>
