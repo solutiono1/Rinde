@@ -6,10 +6,12 @@ import {
 	LifeBuoy,
 	PieChart,
 	Settings,
+	PiggyBank,
 	Split,
 	Wallet,
 	type LucideIcon,
 } from "lucide-react"
+import TopBar from "../app/TopBar"
 import styles from "./AppShell.module.css"
 
 /* Haawi's dashboard shape: a dark rail down the left, the work on the right.
@@ -21,6 +23,7 @@ type Entry = { to: string; label: string; icon: LucideIcon }
 const NAV_MAIN: Entry[] = [
 	{ to: "/home", label: "Home", icon: House },
 	{ to: "/wallet", label: "Wallet", icon: Wallet },
+	{ to: "/earn", label: "Earn", icon: PiggyBank },
 	{ to: "/send", label: "Send", icon: ArrowUpRight },
 	{ to: "/split", label: "Split", icon: Split },
 ]
@@ -73,10 +76,7 @@ export default function AppShell() {
 			</aside>
 
 			<div className={styles.body}>
-				<header className={styles.topbar}>
-					<span className={styles.crumb}>Account</span>
-					<span className="testnet-tag">Testnet</span>
-				</header>
+				<TopBar />
 				<main className={styles.main}>
 					<Outlet />
 				</main>

@@ -11,7 +11,7 @@ Status legend: `OPEN` = not started · `FOUND` = defect confirmed in current bui
 
 ---
 
-## 1. Remove unsupported claims — `FOUND`
+## 1. Remove unsupported claims, `FOUND`
 
 Confirmed in the current build (`app/app/src/pages/Landing.tsx`):
 
@@ -30,7 +30,7 @@ Rules going forward:
 
 ---
 
-## 2. Audit third-party SDKs — `FOUND`
+## 2. Audit third-party SDKs, `FOUND`
 
 The wallet-kit dependency (`@creit.tech/stellar-wallets-kit`) pulls a very large transitive
 tree into the client: Trezor, Ledger, WalletConnect, Coinbase, Reown/AppKit, NEAR, Safe,
@@ -53,12 +53,12 @@ cover the wallet tree above, which remains the open exposure.
 
 ---
 
-## 3. Check form consent — `OPEN`
+## 3. Check form consent, `OPEN`
 
 Every form that collects data needs explicit, unbundled consent.
 
 - [ ] Sign-up: an **unticked** checkbox linking to Terms and Privacy. No pre-ticked boxes.
-- [ ] Marketing opt-in must be **separate** from the Terms acceptance — never one combined checkbox.
+- [ ] Marketing opt-in must be **separate** from the Terms acceptance, never one combined checkbox.
 - [ ] Record what was consented to, the version of the document, and the timestamp.
 - [ ] Do not collect any field the product does not currently use.
 
@@ -66,7 +66,7 @@ Every form that collects data needs explicit, unbundled consent.
 
 ---
 
-## 4. Add cookie consent banner — `OPEN`
+## 4. Add cookie consent banner, `OPEN`
 
 - [ ] Banner appears before any non-essential cookie or tracker is set.
 - [ ] "Reject all" is as prominent and as few clicks as "Accept all".
@@ -78,9 +78,9 @@ Every form that collects data needs explicit, unbundled consent.
 
 ---
 
-## 5. Create Terms of Service — `FOUND`
+## 5. Create Terms of Service, `FOUND`
 
-**Defect confirmed:** `app/app/src/components/layout/MarketingLayout.tsx:32` — the footer
+**Defect confirmed:** `app/app/src/components/layout/MarketingLayout.tsx:32`, the footer
 "Terms" link is `href="#legal"`, which goes nowhere. A dead legal link is worse than none.
 
 - [ ] Write Terms covering: custody model, who holds keys, yield variability, fees, suspension/termination, dispute resolution, governing law.
@@ -92,7 +92,7 @@ Every form that collects data needs explicit, unbundled consent.
 
 ---
 
-## 6. Add unsubscribe link in emails — `OPEN`
+## 6. Add unsubscribe link in emails, `OPEN`
 
 Applies the moment Rinde sends its first email.
 
@@ -105,19 +105,19 @@ Applies the moment Rinde sends its first email.
 
 ---
 
-## 7. Handle data deletion requests — `OPEN`
+## 7. Handle data deletion requests, `OPEN`
 
 - [ ] A documented route for a user to request deletion (in-app Settings, plus an email address).
 - [ ] Deletion propagates to every store: primary DB, analytics, logs, backups, and third-party processors.
 - [ ] Define and document what is retained for legal/AML reasons, for how long, and why.
 - [ ] Respond within 30 days.
-- [ ] Deleting an account must not silently strand custodied funds — define the withdrawal-first flow.
+- [ ] Deleting an account must not silently strand custodied funds, define the withdrawal-first flow.
 
 **Evidence:** _(fill on completion)_
 
 ---
 
-## 8. Require age consent — `OPEN`
+## 8. Require age consent, `OPEN`
 
 - [ ] Age gate at sign-up. Rinde is a financial product: **18+**, not 13+.
 - [ ] Record the attestation with the consent log from item 3.
@@ -128,9 +128,9 @@ Applies the moment Rinde sends its first email.
 
 ---
 
-## 9. Create cookie policy — `FOUND`
+## 9. Create cookie policy, `FOUND`
 
-**Defect confirmed:** same file, line 33 — the "Privacy" footer link is also `href="#legal"`.
+**Defect confirmed:** same file, line 33, the "Privacy" footer link is also `href="#legal"`.
 
 - [ ] Publish a privacy policy at `/privacy` and a cookie policy at `/cookies` (or a clearly labelled section).
 - [ ] Enumerate every cookie: name, purpose, duration, first- or third-party.
@@ -141,7 +141,7 @@ Applies the moment Rinde sends its first email.
 
 ---
 
-## 10. Remove fake reviews — `OPEN` (currently clean)
+## 10. Remove fake reviews, `OPEN` (currently clean)
 
 No testimonials, logos, user counts or review content exist in the build today. Keep it that way
 until each one is real.
@@ -149,7 +149,7 @@ until each one is real.
 - [ ] No testimonial ships without a named, consenting, real person.
 - [ ] No company logo ships without a signed agreement or a live account.
 - [ ] No user/volume/TVL number ships without a query behind it and an as-of date.
-- [ ] No fabricated star ratings or review counts, ever — including as placeholders in a demo.
+- [ ] No fabricated star ratings or review counts, ever, including as placeholders in a demo.
 
 Note: placeholder social proof added "just for the hackathon demo" is exactly the thing this
 item exists to prevent. If it is not real, it does not go on screen.

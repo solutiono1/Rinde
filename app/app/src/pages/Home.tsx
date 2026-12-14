@@ -1,4 +1,3 @@
-import { useState } from "react"
 import { Link } from "react-router-dom"
 import {
 	ArrowDownLeft,
@@ -7,17 +6,20 @@ import {
 	EyeOff,
 	Link2,
 	PieChart,
+	PiggyBank,
 	Plus,
 	Split,
 	type LucideIcon,
 } from "lucide-react"
 import { useMockAccount } from "../providers/MockAccountProvider"
 import Icon3D from "../components/ui/Icon3D"
+import { MASK, money, usd } from "../lib/money"
 import styles from "./Home.module.css"
 
 const QUICK_ACTIONS: { to: string; label: string; icon: LucideIcon }[] = [
 	{ to: "/arrive", label: "Add money", icon: Plus },
 	{ to: "/send", label: "Send", icon: ArrowUpRight },
+	{ to: "/earn", label: "Earn", icon: PiggyBank },
 	{ to: "/split", label: "Split", icon: Split },
 	{ to: "/leash", label: "Leash", icon: Link2 },
 	{ to: "/pledge", label: "Pledge", icon: PieChart },
@@ -32,18 +34,18 @@ const ACTIVITY_LABELS: Record<string, string> = {
 	pledge: "Pledge",
 }
 
-const HIDDEN = "••••••"
-
-function money(value: number) {
-	return value.toLocaleString("en-US", {
-		minimumFractionDigits: 2,
-		maximumFractionDigits: 2,
-	})
-}
-
 export default function Home() {
-	const { handle, balance, benjiAmount, activity } = useMockAccount()
-	const [showBalance, setShowBalance] = useState(true)
+	const {
+		handle,
+		balance,
+		benjiAmount,
+		activity,
+		hideAmounts,
+		toggleHideAmounts,
+		earnApy,
+		earnedToDate,
+	} = useMockAccount()
+	const showBalance = !hideAmounts
 
 	if (balance === 0) {
 		return (
@@ -75,7 +77,7 @@ export default function Home() {
 					<button
 						type="button"
 						className={styles.eye}
-						onClick={() => setShowBalance((v) => !v)}
+						onClick={toggleHideAmounts}
 						aria-pressed={!showBalance}
 						aria-label={showBalance ? "Hide balance" : "Show balance"}
 						title={showBalance ? "Hide balance" : "Show balance"}
@@ -93,7 +95,7 @@ export default function Home() {
 						showBalance ? "" : styles.masked
 					}`}
 				>
-					{showBalance ? `$${money(balance)}` : HIDDEN}
+					{showBalance ? usd(balance) : MASK}
 				</div>
 				<p className={styles.balanceMeta}>
 					Held for @{handle || "you"} on Stellar testnet.
@@ -122,13 +124,17 @@ export default function Home() {
 							Your balance sits in BENJI, a tokenized money market fund.
 						</p>
 					</div>
+					<span className={styles.earnApy}>
+						{(earnApy * 100).toFixed(1)}%
+						<span className={styles.earnApyNote}>indicative</span>
+					</span>
 				</div>
 
 				<dl className={styles.earnStats}>
 					<div className={styles.earnStat}>
 						<dt>Held in BENJI</dt>
 						<dd className={`numeric ${showBalance ? "" : styles.masked}`}>
-							{showBalance ? `$${money(benjiAmount)}` : HIDDEN}
+							{showBalance ? usd(benjiAmount) : MASK}
 						</dd>
 					</div>
 					<div className={styles.earnStat}>
@@ -138,8 +144,10 @@ export default function Home() {
 						</dd>
 					</div>
 					<div className={styles.earnStat}>
-						<dt>Rate</dt>
-						<dd className={styles.earnLive}>Shown live</dd>
+						<dt>Earned so far</dt>
+						<dd className={`numeric ${showBalance ? "" : styles.masked}`}>
+							{showBalance ? usd(earnedToDate) : MASK}
+						</dd>
 					</div>
 				</dl>
 
@@ -147,9 +155,14 @@ export default function Home() {
 					Rates vary and are published by the fund, not by us. Spending redeems
 					only what that payment needs, so the rest keeps working.
 				</p>
-				<a href="/#custody" className="btn-link">
-					How custody works
-				</a>
+				<div className={styles.earnLinks}>
+					<Link to="/earn" className="btn-link">
+						Open Earn
+					</Link>
+					<a href="/#custody" className="btn-link">
+						How custody works
+					</a>
+				</div>
 			</section>
 
 			<section className={styles.activitySection}>
@@ -192,7 +205,7 @@ export default function Home() {
 									>
 										{showBalance
 											? `${incoming ? "+" : "-"}$${money(Math.abs(event.amount))}`
-											: HIDDEN}
+											: MASK}
 									</span>
 								</li>
 							)

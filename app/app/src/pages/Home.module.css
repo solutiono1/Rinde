@@ -52,8 +52,8 @@
 
 .balanceCard {
 	background: var(--canvas);
-	border: 1px solid var(--hairline);
 	border-radius: var(--radius-card);
+	box-shadow: var(--shadow-card);
 	padding: var(--s-8);
 }
 
@@ -115,7 +115,7 @@
 
 .quickActions {
 	display: grid;
-	grid-template-columns: repeat(5, minmax(0, 1fr));
+	grid-template-columns: repeat(6, minmax(0, 1fr));
 	gap: var(--s-2);
 	margin-top: var(--s-6);
 	padding-top: var(--s-6);
@@ -155,8 +155,8 @@
 
 .earn {
 	background: var(--tint-green);
-	border: 1px solid var(--hairline);
 	border-radius: var(--radius-card);
+	box-shadow: var(--shadow-card);
 	padding: var(--s-8);
 }
 
@@ -219,8 +219,8 @@
 
 .activitySection {
 	background: var(--canvas);
-	border: 1px solid var(--hairline);
 	border-radius: var(--radius-card);
+	box-shadow: var(--shadow-card);
 	padding: var(--s-6) var(--s-8) var(--s-4);
 }
 
@@ -346,4 +346,35 @@
 	font-size: 0.55em;
 	letter-spacing: 0.12em;
 	vertical-align: 0.35em;
+}
+
+.earnApy {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: 2px;
+	margin-left: auto;
+	background: var(--canvas);
+	color: var(--accent);
+	border-radius: var(--radius-chip);
+	padding: 8px 12px;
+	font-size: var(--body-lg);
+	font-weight: 600;
+	line-height: 1;
+	flex: none;
+}
+
+.earnApyNote {
+	font-size: 11px;
+	font-weight: 500;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--ink-muted);
+}
+
+.earnLinks {
+	display: flex;
+	align-items: center;
+	gap: var(--s-6);
+	flex-wrap: wrap;
 }

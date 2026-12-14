@@ -49,6 +49,34 @@ Lucide is the community continuation of Feather. ISC permits use and
 redistribution with the copyright notice, which ships inside the package.
 Nothing is hotlinked: the icons are React components compiled into the bundle.
 
+### Token logos
+
+| File | Token | Source | Licence | Used on |
+| --- | --- | --- | --- | --- |
+| `app/app/public/img/coin/usdc.svg` | USD Coin | spothq/cryptocurrency-icons | CC0 1.0 | Wallet asset list |
+| `app/app/public/img/coin/xlm.svg` | Stellar Lumens | spothq/cryptocurrency-icons | CC0 1.0 | Wallet asset list |
+| `app/app/public/img/coin/sol.svg` | Solana | spothq/cryptocurrency-icons | CC0 1.0 | Held, not wired yet |
+| `app/app/public/img/coin/eth.svg` | Ether | spothq/cryptocurrency-icons | CC0 1.0 | Held, not wired yet |
+| `app/app/public/img/coin/matic.svg` | Polygon | spothq/cryptocurrency-icons | CC0 1.0 | Held, not wired yet |
+| `app/app/public/img/coin/avax.svg` | Avalanche | spothq/cryptocurrency-icons | CC0 1.0 | Held, not wired yet |
+
+Source: `https://github.com/spothq/cryptocurrency-icons`, `svg/color/`.
+Licence read at source on 2026-12-14: `LICENSE.md` is Creative Commons CC0
+1.0 Universal, so these are public domain and need no attribution, though
+the row above records where they came from anyway.
+
+These are the issuers' own marks, taken from a set that collects them. No
+logo on this list was drawn or generated here, and none is invented: BENJI
+is a fund share rather than a listed token, so the wallet gives it a letter
+chip instead of a mark that does not exist. The files are self hosted, not
+hotlinked from GitHub.
+
+### QR codes
+
+Rendered in the browser by `qrcode.react` 4.2.0, ISC, no dependencies of its
+own. Nothing is fetched from a QR service, so a deposit address never leaves
+the page to be turned into an image.
+
 ### 3D objects
 
 | File | Object | Source | Author | Licence | Used on |

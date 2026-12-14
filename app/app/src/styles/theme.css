@@ -62,10 +62,20 @@
 	/* Radius */
 	--radius-btn: 7px;
 	--radius-btn-sm: 6px;
-	--radius-card: 12px;
+	--radius-card: 16px;
+	--radius-chip: 12px;
 
 	/* Elevation. Single tier. Floating product shot only. */
 	--shadow-float: rgba(0, 0, 0, 0.7) 0 26px 80px -24px;
+
+	/* Signed in surfaces sit on soft shadow rather than a hairline. A drawn
+	   border makes a dense page look like a spreadsheet. */
+	--shadow-card:
+		0 1px 2px rgba(16, 21, 16, 0.04), 0 8px 24px rgba(16, 21, 16, 0.05);
+	--shadow-card-hover:
+		0 1px 2px rgba(16, 21, 16, 0.05), 0 12px 32px rgba(16, 21, 16, 0.08);
+	--shadow-pop:
+		0 2px 6px rgba(16, 21, 16, 0.06), 0 18px 48px rgba(16, 21, 16, 0.14);
 
 	/* Motion. Measured from the Barister recording at 30fps. */
 	--ease: cubic-bezier(0.2, 0, 0, 1);
@@ -241,6 +251,9 @@ button :any-link {
 
 /* Text action. A second action in a viewport is this, not a second button. */
 .btn-link {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
 	font-family: var(--font-body);
 	font-size: var(--body-md);
 	font-weight: 500;
@@ -252,8 +265,20 @@ button :any-link {
 	transition: color var(--dur-ui) var(--ease);
 }
 
+/* The scaffold ships button:hover:not(:disabled) { background: var(--color-border) }
+   at a higher specificity than a plain class, so a link shaped button grows a
+   grey slab the moment the cursor touches it. Match that specificity here. */
 .btn-link:hover:not(:disabled) {
 	color: var(--accent-hover);
+	background: none;
+	border: none;
+}
+
+/* A button is a block level child in a flex column, so it would stretch to
+   the full width of whatever card it sits in. */
+.btn-link {
+	align-self: flex-start;
+	width: auto;
 }
 
 /* Focus visible on every interactive element. Hard rule 5.8. */

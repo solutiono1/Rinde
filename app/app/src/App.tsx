@@ -14,6 +14,7 @@ import Send from "./pages/Send"
 import Settings from "./pages/Settings"
 import Split from "./pages/Split"
 import Wallet from "./pages/Wallet"
+import Earn from "./pages/Earn"
 import AccountReady from "./pages/onboarding/AccountReady"
 import ChooseHandle from "./pages/onboarding/ChooseHandle"
 import FundAccount from "./pages/onboarding/FundAccount"
@@ -41,6 +42,7 @@ function App() {
 			<Route element={<AppShell />}>
 				<Route path="/home" element={<Home />} />
 				<Route path="/wallet" element={<Wallet />} />
+				<Route path="/earn" element={<Earn />} />
 				<Route path="/send" element={<Send />} />
 				<Route path="/split" element={<Split />} />
 				<Route path="/leash" element={<Leash />} />

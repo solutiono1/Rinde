@@ -78,6 +78,56 @@ export interface SessionRecord {
 	current: boolean
 }
 
+/** One bell item. Real app replaces this with a server feed. */
+export interface Notification {
+	id: string
+	kind: "money" | "leash" | "pledge" | "system"
+	title: string
+	body: string
+	/** Minutes ago, so the list reads the same whenever the demo is opened. */
+	minutesAgo: number
+	read: boolean
+	to: string | null
+}
+
+/** A row on the wallet asset list. */
+export interface Asset {
+	symbol: string
+	name: string
+	/** File under /img/coin, or null for a letter chip. */
+	logo: string | null
+	units: number
+	/** Price in dollars per unit. */
+	price: number
+	/** Move over the last day, as a fraction. */
+	change: number
+	note: string
+	kind: "cash" | "earn" | "fee"
+}
+
+export interface Goal {
+	id: string
+	name: string
+	target: number
+	saved: number
+}
+
+export interface AgentPass {
+	id: string
+	app: string
+	scope: string
+	cap: number
+	spent: number
+	created: string
+}
+
+export interface AccessToken {
+	id: string
+	label: string
+	created: string
+	lastUsed: string
+}
+
 interface MockAccountState {
 	step: OnboardingStep
 	authMethod: AuthMethod | null
@@ -92,6 +142,19 @@ interface MockAccountState {
 	splits: SplitRecord[]
 	chains: ChainAccount[]
 	sessions: SessionRecord[]
+	notifications: Notification[]
+	unread: number
+	assets: Asset[]
+	goals: Goal[]
+	agentPasses: AgentPass[]
+	accessTokens: AccessToken[]
+	/** First name, for the greeting. Falls back to the handle. */
+	name: string
+	hideAmounts: boolean
+	roundUp: boolean
+	displayCurrency: string
+	earnApy: number
+	earnedToDate: number
 	signUp: (method: AuthMethod) => void
 	claimHandle: (handle: string) => void
 	setPin: () => void
@@ -107,6 +170,20 @@ interface MockAccountState {
 		handles: string[],
 	) => void
 	settleShare: (splitId: string, handle: string) => void
+	cashOut: (amount: number, destination: string) => string
+	earnMore: (amount: number) => void
+	moveToBalance: (amount: number) => void
+	createGoal: (name: string, target: number) => void
+	addToGoal: (id: string, amount: number) => void
+	setName: (name: string) => void
+	toggleHideAmounts: () => void
+	toggleRoundUp: () => void
+	setDisplayCurrency: (code: string) => void
+	markAllRead: () => void
+	markRead: (id: string) => void
+	revokePass: (id: string) => void
+	createToken: (label: string) => void
+	revokeToken: (id: string) => void
 	resetDemo: () => void
 }
 
@@ -240,6 +317,66 @@ const SESSIONS: SessionRecord[] = [
 	},
 ]
 
+/* Demo figures. The rate below is indicative only: BENJI is a money market
+   fund, so the real rate moves with short term interest rates and is
+   published by the fund, not by Rinde. Every screen that shows it says so. */
+const EARN_APY = 0.041
+const EARNED_TO_DATE = 4.18
+
+const DEMO_NOTIFICATIONS: Notification[] = [
+	{
+		id: "n-1",
+		kind: "money",
+		title: "Money arrived",
+		body: "250.00 from Solana landed and started earning.",
+		minutesAgo: 14,
+		read: false,
+		to: "/wallet",
+	},
+	{
+		id: "n-2",
+		kind: "leash",
+		title: "Leash spent",
+		body: "@corner-store used 18.40 of a 50.00 cap.",
+		minutesAgo: 96,
+		read: false,
+		to: "/leash",
+	},
+	{
+		id: "n-3",
+		kind: "pledge",
+		title: "Pledge deadline is close",
+		body: "Finish the Stellar course is due on 15 January.",
+		minutesAgo: 1_320,
+		read: true,
+		to: "/pledge",
+	},
+	{
+		id: "n-4",
+		kind: "system",
+		title: "You are on testnet",
+		body: "Balances here are test funds, not real money.",
+		minutesAgo: 2_880,
+		read: true,
+		to: "/settings",
+	},
+]
+
+const DEMO_GOALS: Goal[] = []
+
+const DEMO_PASSES: AgentPass[] = [
+	{
+		id: "pass-1",
+		app: "Claude",
+		scope: "Read balance and activity",
+		cap: 0,
+		spent: 0,
+		created: "2026-12-08",
+	},
+]
+
+const DEMO_TOKENS: AccessToken[] = []
+
 const HEX = "0123456789abcdef"
 
 function fakeTxRef() {
@@ -267,6 +404,14 @@ export function MockAccountProvider({ children }: { children: ReactNode }) {
 	const [leashes, setLeashes] = useState<Leash[]>([])
 	const [pledges, setPledges] = useState<PledgeRecord[]>([])
 	const [splits, setSplits] = useState<SplitRecord[]>([])
+	const [notifications, setNotifications] = useState<Notification[]>([])
+	const [goals, setGoals] = useState<Goal[]>([])
+	const [agentPasses, setAgentPasses] = useState<AgentPass[]>([])
+	const [accessTokens, setAccessTokens] = useState<AccessToken[]>([])
+	const [name, setNameValue] = useState("")
+	const [hideAmounts, setHideAmounts] = useState(false)
+	const [roundUp, setRoundUp] = useState(false)
+	const [displayCurrency, setCurrency] = useState("USD")
 
 	const spend = useCallback(
 		(amount: number, kind: ActivityEvent["kind"], label: string) => {
@@ -281,6 +426,44 @@ export function MockAccountProvider({ children }: { children: ReactNode }) {
 		},
 		[],
 	)
+
+	/* The wallet reads assets, not raw numbers. Cash is whatever is not
+	   sitting in the fund; the fee reserve is held back from both. */
+	const assets = useMemo<Asset[]>(() => {
+		const cash = Math.max(0, Math.round((balance - benjiAmount) * 100) / 100)
+		return [
+			{
+				symbol: "BENJI",
+				name: "Franklin money market fund",
+				logo: null,
+				units: benjiAmount,
+				price: 1,
+				change: 0,
+				note: "Earns while it sits. Redeemed only when you spend.",
+				kind: "earn",
+			},
+			{
+				symbol: "USDC",
+				name: "Cash",
+				logo: "usdc",
+				units: cash,
+				price: 1,
+				change: 0,
+				note: "Ready to send straight away.",
+				kind: "cash",
+			},
+			{
+				symbol: "XLM",
+				name: "Network fee reserve",
+				logo: "xlm",
+				units: balance > 0 ? 2.5 : 0,
+				price: 0.11,
+				change: 0,
+				note: "Held back for Stellar fees. Not part of your balance.",
+				kind: "fee",
+			},
+		]
+	}, [balance, benjiAmount])
 
 	const value = useMemo<MockAccountState>(
 		() => ({
@@ -297,6 +480,18 @@ export function MockAccountProvider({ children }: { children: ReactNode }) {
 			splits,
 			chains: CHAINS,
 			sessions: SESSIONS,
+			notifications,
+			unread: notifications.filter((n) => !n.read).length,
+			assets,
+			goals,
+			agentPasses,
+			accessTokens,
+			name: name || (handle ? handle[0].toUpperCase() + handle.slice(1) : ""),
+			hideAmounts,
+			roundUp,
+			displayCurrency,
+			earnApy: EARN_APY,
+			earnedToDate: benjiAmount > 0 ? EARNED_TO_DATE : 0,
 			signUp: (method) => {
 				setAuthMethod(method)
 				setStep("signedUp")
@@ -319,6 +514,10 @@ export function MockAccountProvider({ children }: { children: ReactNode }) {
 				setLeashes(DEMO_LEASHES)
 				setPledges(DEMO_PLEDGES)
 				setSplits(DEMO_SPLITS)
+				setNotifications(DEMO_NOTIFICATIONS)
+				setGoals(DEMO_GOALS)
+				setAgentPasses(DEMO_PASSES)
+				setAccessTokens(DEMO_TOKENS)
 			},
 			sendMoney: (to, amount, note) =>
 				spend(amount, "send", note ? `Sent to ${to}, ${note}` : `Sent to ${to}`),
@@ -371,6 +570,53 @@ export function MockAccountProvider({ children }: { children: ReactNode }) {
 					),
 				)
 			},
+			cashOut: (amount, destination) =>
+				spend(amount, "send", `Cashed out to ${destination}`),
+			earnMore: (amount) => {
+				setBenjiAmount((b) => Math.min(balance, b + amount))
+			},
+			moveToBalance: (amount) => {
+				setBenjiAmount((b) => Math.max(0, b - amount))
+			},
+			createGoal: (name, target) => {
+				setGoals((list) => [
+					{ id: nextId("goal"), name, target, saved: 0 },
+					...list,
+				])
+			},
+			addToGoal: (id, amount) => {
+				setGoals((list) =>
+					list.map((g) =>
+						g.id === id
+							? { ...g, saved: Math.min(g.target, g.saved + amount) }
+							: g,
+					),
+				)
+			},
+			setName: (next) => setNameValue(next),
+			toggleHideAmounts: () => setHideAmounts((v) => !v),
+			toggleRoundUp: () => setRoundUp((v) => !v),
+			setDisplayCurrency: (code) => setCurrency(code),
+			markAllRead: () =>
+				setNotifications((list) => list.map((n) => ({ ...n, read: true }))),
+			markRead: (id) =>
+				setNotifications((list) =>
+					list.map((n) => (n.id === id ? { ...n, read: true } : n)),
+				),
+			revokePass: (id) =>
+				setAgentPasses((list) => list.filter((pass) => pass.id !== id)),
+			createToken: (label) =>
+				setAccessTokens((list) => [
+					{
+						id: nextId("tok"),
+						label,
+						created: today(),
+						lastUsed: "Never",
+					},
+					...list,
+				]),
+			revokeToken: (id) =>
+				setAccessTokens((list) => list.filter((t) => t.id !== id)),
 			resetDemo: () => {
 				setStep("anonymous")
 				setAuthMethod(null)
@@ -382,6 +628,14 @@ export function MockAccountProvider({ children }: { children: ReactNode }) {
 				setLeashes([])
 				setPledges([])
 				setSplits([])
+				setNotifications([])
+				setGoals([])
+				setAgentPasses([])
+				setAccessTokens([])
+				setNameValue("")
+				setHideAmounts(false)
+				setRoundUp(false)
+				setCurrency("USD")
 			},
 		}),
 		[
@@ -396,6 +650,15 @@ export function MockAccountProvider({ children }: { children: ReactNode }) {
 			pledges,
 			splits,
 			spend,
+			assets,
+			notifications,
+			goals,
+			agentPasses,
+			accessTokens,
+			name,
+			hideAmounts,
+			roundUp,
+			displayCurrency,
 		],
 	)
 

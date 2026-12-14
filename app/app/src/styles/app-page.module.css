@@ -41,9 +41,102 @@
 
 .card {
 	background: var(--canvas);
-	border: 1px solid var(--hairline);
+	border: none;
 	border-radius: var(--radius-card);
+	box-shadow: var(--shadow-card);
 	padding: var(--s-8);
+}
+
+/* A card the whole of which is a link or a button. */
+.cardAction {
+	display: block;
+	width: 100%;
+	text-align: left;
+	text-decoration: none;
+	color: inherit;
+	cursor: pointer;
+	transition:
+		box-shadow var(--dur-ui) var(--ease),
+		transform var(--dur-ui) var(--ease);
+}
+
+.cardAction:hover {
+	box-shadow: var(--shadow-card-hover);
+	transform: translateY(-1px);
+}
+
+/* The round glyph chip every reference card leads with. */
+.chip {
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	border-radius: 50%;
+	background: var(--canvas-alt);
+	color: var(--ink);
+	flex: none;
+}
+
+.chipAccent {
+	background: var(--accent-soft);
+	color: var(--accent);
+}
+
+.chipTop {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: var(--s-4);
+	margin-bottom: var(--s-6);
+}
+
+.chevron {
+	color: var(--ink-muted);
+	flex: none;
+}
+
+.tileTitle {
+	font-size: var(--body-lg);
+	font-weight: 600;
+	color: var(--ink);
+	margin: 0;
+}
+
+.tileSub {
+	font-size: var(--body-sm);
+	line-height: 1.5;
+	color: var(--ink-muted);
+	margin: var(--s-2) 0 0;
+}
+
+.tileRight {
+	text-align: right;
+	flex: none;
+}
+
+.grid2 {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: var(--s-4);
+}
+
+.grid3 {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: var(--s-4);
+}
+
+.sectionLabel {
+	font-family: var(--font-display);
+	font-size: var(--heading-sm);
+	color: var(--ink);
+	margin: var(--s-4) 0 0;
+}
+
+.sectionSub {
+	font-size: var(--body-sm);
+	color: var(--ink-muted);
+	margin: var(--s-2) 0 0;
 }
 
 .cardTint {
@@ -241,6 +334,46 @@
 
 .stepDone {
 	background: var(--accent);
+}
+
+/* ---------------------------------------------------------------- switch */
+
+.switchOff,
+.switchOn {
+	position: relative;
+	width: 44px;
+	height: 26px;
+	border: none;
+	border-radius: 999px;
+	cursor: pointer;
+	padding: 0;
+	flex: none;
+	transition: background var(--dur-ui) var(--ease);
+}
+
+.switchOff,
+.switchOff:hover:not(:disabled) {
+	background: var(--hairline);
+}
+
+.switchOn,
+.switchOn:hover:not(:disabled) {
+	background: var(--accent);
+}
+
+.knob {
+	position: absolute;
+	top: 3px;
+	left: 3px;
+	width: 20px;
+	height: 20px;
+	border-radius: 50%;
+	background: #ffffff;
+	transition: transform var(--dur-ui) var(--ease);
+}
+
+.switchOn .knob {
+	transform: translateX(18px);
 }
 
 /* ------------------------------------------------------------------- 640 */
