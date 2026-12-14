@@ -26,7 +26,7 @@ export default function FundAccount() {
 		<div className={styles.wrap}>
 			<h1 className={styles.title}>Fund your account</h1>
 			<p className={styles.subtitle}>
-				Optional — skip for now if you just want to look around.
+				Optional. Skip for now if you just want to look around.
 			</p>
 			<div className={styles.options}>
 				<button
@@ -35,7 +35,7 @@ export default function FundAccount() {
 					onClick={receiveFromFriend}
 				>
 					<h3>Receive from a friend</h3>
-					<p>Share @{handle} — anyone on Rinde can send you money instantly.</p>
+					<p>Share @{handle}. Anyone on Rinde can send you money instantly.</p>
 				</button>
 				<button
 					type="button"
@@ -47,7 +47,7 @@ export default function FundAccount() {
 					</h3>
 					<p>
 						Bring in crypto or tokenized stocks from Solana, Ethereum,
-						Robinhood Chain, and more — arrives on Stellar automatically.
+						Robinhood Chain, and more. It arrives on Stellar automatically.
 					</p>
 				</button>
 				<button
@@ -56,7 +56,7 @@ export default function FundAccount() {
 					onClick={() => navigate("/home")}
 				>
 					<h3>Skip for now</h3>
-					<p>Go straight to your Home screen — you can fund anytime.</p>
+					<p>Go straight to your Home screen. You can fund anytime.</p>
 				</button>
 			</div>
 		</div>

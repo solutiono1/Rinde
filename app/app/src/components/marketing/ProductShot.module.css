@@ -1,0 +1,206 @@
+.frame {
+	display: grid;
+	grid-template-columns: 148px 1fr;
+	background: var(--canvas);
+	border-radius: var(--radius-card);
+	overflow: hidden;
+	border: 1px solid var(--hairline);
+	font-size: 11px;
+	line-height: 1.4;
+	text-align: left;
+	user-select: none;
+}
+
+.rail {
+	background: var(--band);
+	padding: var(--s-4) var(--s-3);
+	display: flex;
+	flex-direction: column;
+	gap: var(--s-6);
+}
+
+.railMark {
+	font-family: var(--font-display);
+	font-size: 15px;
+	color: #ffffff;
+	letter-spacing: -0.3px;
+}
+
+.railNav {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.railItem,
+.railItemActive {
+	padding: 6px var(--s-2);
+	border-radius: var(--radius-btn-sm);
+	color: rgba(255, 255, 255, 0.55);
+}
+
+.railItemActive {
+	background: rgba(255, 255, 255, 0.1);
+	color: #ffffff;
+}
+
+.body {
+	padding: var(--s-3) var(--s-4) var(--s-4);
+	background: var(--canvas-alt);
+	display: flex;
+	flex-direction: column;
+	gap: var(--s-3);
+}
+
+.topbar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding-bottom: var(--s-1);
+}
+
+.crumb {
+	color: var(--ink-muted);
+}
+
+.chip {
+	font-size: 9px;
+	font-weight: 600;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--signal);
+	background: #fbf0dd;
+	border-radius: 4px;
+	padding: 2px 6px;
+}
+
+.balanceCard {
+	background: var(--band);
+	border-radius: var(--radius-card);
+	padding: var(--s-4);
+	color: #ffffff;
+}
+
+.balanceLabel {
+	font-size: 9px;
+	font-weight: 600;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: rgba(255, 255, 255, 0.55);
+}
+
+.balanceRow {
+	display: flex;
+	align-items: baseline;
+	gap: var(--s-2);
+	margin-top: 6px;
+}
+
+.balanceValue {
+	font-size: 30px;
+	font-weight: 600;
+	letter-spacing: -0.8px;
+	line-height: 1;
+}
+
+.balanceUnit {
+	font-size: 11px;
+	color: rgba(255, 255, 255, 0.55);
+}
+
+.balanceMeta {
+	display: flex;
+	align-items: center;
+	gap: var(--s-2);
+	margin-top: var(--s-3);
+	font-size: 10px;
+	color: var(--accent-bright);
+}
+
+.dot {
+	width: 3px;
+	height: 3px;
+	border-radius: 50%;
+	background: var(--accent-bright);
+}
+
+.listCard {
+	background: var(--canvas);
+	border: 1px solid var(--hairline);
+	border-radius: var(--radius-card);
+	padding: var(--s-3);
+}
+
+.listHead {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	font-weight: 600;
+	padding-bottom: var(--s-2);
+	border-bottom: 1px solid var(--hairline);
+}
+
+.listLink {
+	font-weight: 500;
+	color: var(--accent);
+}
+
+.row {
+	display: grid;
+	grid-template-columns: 6px 1fr auto auto;
+	align-items: center;
+	gap: var(--s-2);
+	padding: var(--s-2) 0;
+	border-bottom: 1px solid var(--hairline);
+}
+
+.row:last-child {
+	border-bottom: none;
+	padding-bottom: 0;
+}
+
+.rowDot {
+	width: 5px;
+	height: 5px;
+	border-radius: 50%;
+	background: var(--accent);
+}
+
+.rowLabel {
+	font-weight: 500;
+}
+
+.rowMeta {
+	color: var(--ink-muted);
+	font-size: 10px;
+}
+
+.rowAmount {
+	font-weight: 600;
+	min-width: 52px;
+	text-align: right;
+}
+
+.compact .balanceValue {
+	font-size: 22px;
+}
+
+.compact {
+	grid-template-columns: 112px 1fr;
+}
+
+@media (max-width: 767px) {
+	.frame {
+		grid-template-columns: 1fr;
+	}
+	.rail {
+		flex-direction: row;
+		align-items: center;
+		gap: var(--s-4);
+	}
+	.railNav {
+		flex-direction: row;
+		gap: var(--s-1);
+		overflow: hidden;
+	}
+}

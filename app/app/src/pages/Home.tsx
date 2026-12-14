@@ -32,7 +32,7 @@ export default function Home() {
 						@{handle || "you"}, your balance is empty
 					</h1>
 					<p className={styles.emptySubtitle}>
-						Bring in money from a friend, another chain, or a card — it
+						Bring in money from a friend, another chain, or a card. It
 						starts earning the moment it lands.
 					</p>
 					<Link to="/signup/fund" className="btn-primary">
@@ -61,7 +61,7 @@ export default function Home() {
 					<p>
 						${benjiAmount.toFixed(2)} is held in BENJI, Franklin Templeton's
 						tokenized money-market fund on Stellar, earning real yield every
-						second. We redeem exactly what you need the instant you spend —
+						second. We redeem exactly what you need the instant you spend, and
 						the rest keeps working.
 					</p>
 				</details>

@@ -13,7 +13,7 @@ export default function AccountReady() {
 		if (step !== "pinSet") return
 		// Real flow: Wallet Core provisions key material via Turnkey (MPC/TSS)
 		// and derives the Stellar address here (ARCHITECTURE.md §2.3). The
-		// user never sees this as a "wallet setup" step — just a short wait.
+		// user never sees this as a "wallet setup" step, just a short wait.
 		const timer = setTimeout(() => {
 			setReady(true)
 			finishOnboarding()
@@ -35,7 +35,7 @@ export default function AccountReady() {
 			) : (
 				<>
 					<p className={styles.readyBody}>
-						@{handle} is ready. Your balance is empty for now — let's fix
+						@{handle} is ready. Your balance is empty for now. Let's fix
 						that.
 					</p>
 					<button

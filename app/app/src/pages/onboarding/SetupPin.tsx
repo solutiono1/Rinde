@@ -26,7 +26,7 @@ export default function SetupPin() {
 
 	function registerBiometric() {
 		// Real flow: WebAuthn registration ceremony (SimpleWebAuthn), stores a
-		// device-bound credential. This gate is separate from login — it's
+		// device-bound credential. This gate is separate from login. It's
 		// required before any signing call, every time (SECURITY.md §2.3).
 		commitPin()
 		navigate("/signup/ready")
@@ -51,7 +51,7 @@ export default function SetupPin() {
 		<OnboardingCard
 			stepIndex={2}
 			title="Set up your wallet PIN"
-			subtitle="This confirms it's really you every time you move money. It's separate from signing in — think of it as the lock on the money itself, not the app."
+			subtitle="This confirms it's really you every time you move money. It's separate from signing in. Think of it as the lock on the money itself, not the app."
 		>
 			{mode === "choose" ? (
 				<>

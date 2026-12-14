@@ -4,34 +4,47 @@
 	flex-direction: column;
 }
 
+/* Same gutter as the landing page. One margin on the whole site. */
 .header {
+	--gutter: clamp(20px, 5vw, 64px);
+	position: sticky;
+	top: 0;
+	z-index: 20;
 	display: flex;
 	align-items: center;
-	gap: 2.5rem;
-	padding: 1.25rem 3rem;
+	gap: var(--s-10);
+	max-width: 1200px;
+	width: 100%;
+	margin: 0 auto;
+	padding: var(--s-4) var(--gutter);
+	background: color-mix(in srgb, var(--canvas) 86%, transparent);
+	backdrop-filter: blur(12px);
 }
 
 .logo {
-	font-weight: 700;
-	font-size: 1.25rem;
-	color: var(--color-text);
+	font-family: var(--font-display);
+	font-size: 26px;
+	letter-spacing: -0.5px;
+	color: var(--ink);
 	text-decoration: none;
 }
 
 .nav {
 	display: flex;
-	gap: 1.75rem;
+	gap: var(--s-8);
 	flex: 1;
 }
 
 .nav a {
-	color: var(--color-text-muted);
+	color: var(--ink-muted);
 	text-decoration: none;
-	font-size: 0.95rem;
+	font-size: var(--body-sm);
+	font-weight: 500;
+	transition: color var(--dur-ui) var(--ease);
 }
 
 .nav a:hover {
-	color: var(--color-text);
+	color: var(--ink);
 }
 
 .main {
@@ -39,49 +52,64 @@
 }
 
 .footer {
-	border-top: 1px solid var(--color-border);
-	padding: 2rem 3rem;
+	--gutter: clamp(20px, 5vw, 64px);
+	border-top: 1px solid var(--hairline);
+	max-width: 1200px;
+	width: 100%;
+	margin: 0 auto;
+	padding: var(--s-10) var(--gutter) var(--s-16);
+	display: flex;
+	flex-direction: column;
+	gap: var(--s-6);
+}
+
+.footerTop {
 	display: flex;
 	align-items: center;
 	flex-wrap: wrap;
-	gap: 1.5rem;
+	gap: var(--s-6);
 }
 
 .footerLogo {
-	font-weight: 700;
-	color: var(--color-text);
+	font-family: var(--font-display);
+	font-size: 22px;
+	letter-spacing: -0.4px;
+	color: var(--ink);
 }
 
 .footerNav {
 	display: flex;
-	gap: 1.5rem;
+	flex-wrap: wrap;
+	gap: var(--s-6);
 	flex: 1;
 }
 
 .footerNav a {
-	color: var(--color-text-muted);
+	color: var(--ink-muted);
 	text-decoration: none;
-	font-size: 0.875rem;
+	font-size: var(--body-sm);
+	transition: color var(--dur-ui) var(--ease);
 }
 
 .footerNav a:hover {
-	color: var(--color-text);
+	color: var(--ink);
 }
 
 .footerNote {
-	font-size: 0.8rem;
-	color: var(--color-text-muted);
+	font-size: var(--body-sm);
+	line-height: 1.6;
+	color: var(--ink-muted);
+	max-width: 68ch;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 767px) {
 	.header {
-		padding: 1rem 1.25rem;
-		gap: 1rem;
+		gap: var(--s-4);
 	}
 	.nav {
 		display: none;
 	}
 	.footer {
-		padding: 1.5rem 1.25rem;
+		padding-bottom: var(--s-10);
 	}
 }

@@ -6,6 +6,7 @@ import Debug from "./pages/Debug"
 import Developers from "./pages/Developers"
 import Home from "./pages/Home"
 import Landing from "./pages/Landing"
+import Legal from "./pages/Legal"
 import AccountReady from "./pages/onboarding/AccountReady"
 import ChooseHandle from "./pages/onboarding/ChooseHandle"
 import FundAccount from "./pages/onboarding/FundAccount"
@@ -18,6 +19,8 @@ function App() {
 			<Route element={<MarketingLayout />}>
 				<Route path="/" element={<Landing />} />
 				<Route path="/developers" element={<Developers />} />
+				<Route path="/terms" element={<Legal doc="terms" />} />
+				<Route path="/privacy" element={<Legal doc="privacy" />} />
 			</Route>
 
 			<Route element={<OnboardingLayout />}>

@@ -4,7 +4,7 @@ import type { ReactNode } from "react"
 /**
  * Client-side-only mock account state for the UX flow prototype.
  *
- * No backend exists yet — this is the frontend flow/UX-design pass from
+ * No backend exists yet. This is the frontend flow/UX-design pass from
  * UX.md, built before Wallet Core and the real auth/session layer. Every
  * field here gets replaced by real API calls once SECURITY.md §5 (auth)
  * and §2.3 (PIN/biometric gate) are actually implemented. Resets on reload
@@ -68,7 +68,7 @@ const DEMO_ACTIVITY: ActivityEvent[] = [
 	{
 		id: "demo-3",
 		kind: "split",
-		label: "Split — Dinner with friends",
+		label: "Split, dinner with friends",
 		amount: -18,
 		date: "2026-12-12",
 		txRef: "1eecff8a…85fe437",

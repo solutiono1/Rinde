@@ -29,7 +29,7 @@ export default function SignUp() {
 		<OnboardingCard
 			stepIndex={0}
 			title="Create your Rinde account"
-			subtitle="No crypto wallet to set up here — that comes later, and you'll never see a seed phrase."
+			subtitle="No crypto wallet to set up here. That comes later, and you will not see a seed phrase."
 		>
 			{mode === "choose" ? (
 				<>

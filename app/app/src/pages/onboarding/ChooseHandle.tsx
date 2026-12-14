@@ -43,7 +43,7 @@ export default function ChooseHandle() {
 		<OnboardingCard
 			stepIndex={1}
 			title="Choose your handle"
-			subtitle="This is how people send you money — @handle, nothing to copy-paste."
+			subtitle="This is how people send you money. Just @handle, nothing to copy and paste."
 		>
 			<form className={styles.form} onSubmit={handleSubmit}>
 				<div className={styles.inputRow}>
