@@ -6,36 +6,102 @@ table and a licence that has been read, not assumed.
 
 ## Photography
 
-| File | Subject | Source | Author | Licence | Used on | Resolution |
-| --- | --- | --- | --- | --- | --- | --- |
-| `app/app/public/img/auth-portrait.jpg` | Man checking his phone on a street | StockSnap, found through the Openverse API | Kristin Hardwick | CC0 1.0 Universal, public domain dedication | Signup and onboarding split screen, left panel | 600 x 900 |
+Everything in this section is a real photograph taken by a person. Nothing is
+generated.
+
+### Landing slideshow
+
+Eight 3:4 cards, 1136 x 1514 each, cropped server side by the Unsplash CDN with
+`fit=crop&crop=faces,entropy` so the subject is never cut badly, then encoded to
+WebP at quality 78.
+
+| File | Subject | Unsplash photo id | Caption on site |
+| --- | --- | --- | --- |
+| `app/app/public/img/photo/photo-1.webp` | Street vendor pushing a food cart under umbrellas | `photo-1510377971269-d723c13cc478` | Cash in, anywhere |
+| `app/app/public/img/photo/photo-2.webp` | Shop owner standing among racks of clothes | `photo-1764173039506-c5cc7b8ec14b` | Her shop, her terms |
+| `app/app/public/img/photo/photo-3.webp` | Barista holding a portafilter | `photo-1507914372368-b2b085b925a1` | Paid before the cup lands |
+| `app/app/public/img/photo/photo-4.webp` | Phone held against a contactless terminal | `photo-1509017174183-0b7e0278f1ec` | One tap to pay |
+| `app/app/public/img/photo/photo-5.webp` | Two people paying each other with phones | `photo-1571867424488-4565932edb41` | Phone to phone |
+| `app/app/public/img/photo/photo-6.webp` | Market trader behind crates of tomatoes | `photo-1734255026082-82fdc81991f0` | Market day |
+| `app/app/public/img/photo/photo-7.webp` | Market street with traders and a motorbike | `photo-1680713660046-67b7350ed679` | Every stall is a business |
+| `app/app/public/img/photo/photo-8.webp` | Crowded market street seen down its length | `photo-1695643875095-f5620748605d` | Money moves with people |
+
+### Signup and onboarding panel
+
+| File | Subject | Unsplash photo id | Used on | Resolution |
+| --- | --- | --- | --- | --- |
+| `app/app/public/img/auth-portrait.jpg` | Shop owner holding keys behind his counter | `photo-1762471712594-eadf362e7d0f` | Signup and onboarding split screen, left panel | 1200 x 1800 |
+
+This replaced a 600 x 900 StockSnap file that was soft on a high density
+display. The old record is kept below for history.
+
+### Licence, read at source
+
+All of the above come from Unsplash under the Unsplash License, read at
+`https://unsplash.com/license`. In the page's own words, images "can be
+**downloaded** and used for **free**", for "**Commercial** and **non-commercial**
+purposes", with "**No permission needed** (though attribution is appreciated!)".
+The longform section grants an "irrevocable, nonexclusive, worldwide copyright
+license" to use them "for free, including for commercial purposes, without
+permission from or attributing the photographer or Unsplash."
+
+Two things are not permitted: selling an image without significant
+modification, and compiling Unsplash images to replicate a similar or competing
+service. Neither describes what Rinde does with them, so the use is in scope.
+Attribution is not required. Photo ids are recorded above anyway, because
+knowing where a file came from is the point of this document.
+
+### Hero sky
+
+| File | Used on | Resolution |
+| --- | --- | --- |
+| `app/app/public/img/hero-sky.webp` | Landing hero, behind the header and headline | 1920 x 1200 |
+
+Built here, from a real photograph, in four steps that are all recorded so the
+work can be redone:
+
+1. Source. `File:Cumulus congestus Novotel Hotel The Circuit Brisbane Airport
+   IMGP1216.jpg` on Wikimedia Commons, 4288 x 2848, CC0 1.0 Universal. Fetched
+   at 3840 wide through `Special:FilePath`.
+2. Clean. The top 1240 rows are sky. One lamp post stands in them, so its head
+   and pole were healed by row wise linear interpolation between the pixels
+   either side of it. Nothing was painted in by hand or by a model.
+3. Extend. The band is 3840 x 1240, which is wider than the hero needs. It sits
+   in the bottom of a 1920 x 1200 canvas and fades into a vertical gradient
+   built from the photograph's own sky tone, so the deep sky above the clouds is
+   that photograph's colour, darkened toward the top.
+4. Recolour and grain. Luminance is mapped through a seven stop Rinde green
+   ramp, from `#061f17` in the deep sky to `#f7fcf9` in the brightest cloud,
+   with `#0a6b3d`, the brand accent, at the middle. Film grain is then added at
+   a standard deviation of 4.3 of 255.
+
+That grain figure is measured, not chosen. A flat patch of sky on Haawi's own
+hero photograph reads mean RGB `[3.5, 82.2, 146.7]` with standard deviation
+`[3.6, 4.7, 5.0]`. Ours reads standard deviation `[4.1, 4.3, 4.3]`. Haawi bakes
+the grain into the photograph rather than laying a noise element over it, and so
+does this file.
+
+### Retired
+
+| File | Subject | Source | Author | Licence | Resolution |
+| --- | --- | --- | --- | --- | --- |
+| `auth-portrait.jpg`, until this round | Man checking his phone on a street | StockSnap, found through the Openverse API | Kristin Hardwick | CC0 1.0 Universal | 600 x 900 |
 
 Source record: `https://stocksnap.io/photo/man-browsing-3AJAX32ZFK`
 Openverse record id: `4192b940-50d6-4f29-a118-b0cbe0473f4f`
 
-CC0 1.0 waives all copyright, so no attribution is legally required. It is
-recorded here anyway, because knowing where a file came from is the point of
-this document.
-
-### Known limitation
-
-This file is 600 x 900. That is the largest size the Openverse thumbnail proxy
-serves, and it is soft on a high density display behind a half screen panel.
-
-It is at that size because the obvious higher resolution sources are not
-reachable from the build environment:
+### Host reachability, tested this round
 
 | Host | Result | Note |
 | --- | --- | --- |
-| `unsplash.com` | 403 | Blocks the container, in curl and in a real browser |
+| `images.unsplash.com` | 200 | Serves files up to 2400 wide, with Imgix crop parameters. This is the source used above |
+| `unsplash.com` search pages | 307 to curl | Readable with a browser grade fetch, which is how the photo ids were found |
+| `api.unsplash.com` | 401 | Needs a key, which is not needed now that the CDN works |
 | `www.pexels.com` | 403 | Cloudflare interstitial |
-| `cdn.stocksnap.io` | 403 | Cloudflare, so the original behind the Openverse record cannot be fetched directly |
-| `upload.wikimedia.org` | 429 | Rate limited; the Commons search API itself answers fine |
-| `api.openverse.org` | 200 | Works, but caps its proxy at 600 x 900 |
-
-The fix is an Unsplash API key, which is free and lifts this to 2400px or more
-at the correct licence. Until then the photograph is real and correctly
-licensed, just not as sharp as it should be.
+| `cdn.stocksnap.io` | 403 | Cloudflare |
+| `images.rawpixel.com` | 200 | CC0 collection, but clean files cap at 1024 and anything larger carries a visible watermark, so unusable here |
+| `api.openverse.org` | 200 | Works, caps its own proxy at 600 x 400 |
+| `commons.wikimedia.org` | 200 | Used for the hero sky |
 
 ## Icons
 
@@ -86,7 +152,7 @@ the page to be turned into an image.
 | `app/app/public/img/3d/chart.png` | Pie chart | realvjy/3dicons | Vijay Verma | CC0 1.0 | Landing, It earns panel |
 | `app/app/public/img/3d/card.png` | Payment card | realvjy/3dicons | Vijay Verma | CC0 1.0 | Landing, Spend it panel |
 | `app/app/public/img/3d/lock.png` | Padlock | realvjy/3dicons | Vijay Verma | CC0 1.0 | Landing, custody band |
-| `app/app/public/img/3d/link.png` | Chain link | realvjy/3dicons | Vijay Verma | CC0 1.0 | Landing, chain list |
+| `app/app/public/img/3d/link.png` | Chain link | realvjy/3dicons | Vijay Verma | CC0 1.0 | Held, the chain list it sat in was removed |
 | `app/app/public/img/3d/3d-coin.png` | Coin | realvjy/3dicons | Vijay Verma | CC0 1.0 | Home, yield and earn card |
 | `app/app/public/img/3d/rocket.png` | Rocket | realvjy/3dicons | Vijay Verma | CC0 1.0 | Held, not yet placed |
 

@@ -4,6 +4,7 @@ import { motion, useScroll, useTransform } from "motion/react"
 import RevealWords, { settleTime } from "../components/motion/RevealWords"
 import ProductShot, { type View } from "../components/marketing/ProductShot"
 import Faq from "../components/marketing/Faq"
+import PhotoRail from "../components/marketing/PhotoRail"
 import Icon3D, { type Icon3DName } from "../components/ui/Icon3D"
 import styles from "./Landing.module.css"
 
@@ -27,8 +28,8 @@ const STEPS = [
 		tint: styles.tintGreen,
 		title: "Bring value from any chain",
 		body: "Cash, crypto or tokenized stocks from Stellar, Solana, Ethereum and Robinhood Chain, into one account.",
-		link: "See the chains",
-		to: "#chains",
+		link: "Create your account",
+		to: "/signup",
 	},
 	{
 		id: "earn" as View,
@@ -52,16 +53,6 @@ const STEPS = [
 	},
 ]
 
-const CHAINS = [
-	{ name: "Stellar", status: "live" as const },
-	{ name: "Solana", status: "receive" as const },
-	{ name: "Robinhood Chain", status: "receive" as const },
-	{ name: "Ethereum", status: "receive" as const },
-	{ name: "Base", status: "receive" as const },
-	{ name: "Arbitrum", status: "receive" as const },
-	{ name: "Polygon", status: "receive" as const },
-	{ name: "Avalanche", status: "receive" as const },
-]
 
 export default function Landing() {
 	const heroRef = useRef<HTMLDivElement>(null)
@@ -83,7 +74,7 @@ export default function Landing() {
 	return (
 		<div className={styles.page}>
 			<section ref={heroRef} className={styles.hero}>
-				<RevealWords lines={HEADLINE} className="display-xxl" />
+				<RevealWords lines={HEADLINE} className={`display-xxl ${styles.heroHeadline}`} />
 
 				<motion.p
 					className={styles.heroSub}
@@ -136,7 +127,9 @@ export default function Landing() {
 						animate={{ opacity: 1, y: 0 }}
 						transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
 					>
-						<Icon3D name={current.icon} size={72} className={styles.panelIcon} />
+						{/* One object, large, breaking the card's top right corner.
+						    Haawi never sets an icon on the text baseline. */}
+						<Icon3D name={current.icon} size={168} className={styles.panelIcon} />
 						<span className={`label ${styles.panelLabel}`}>{current.tab}</span>
 						<h3 className={`display-md ${styles.panelTitle}`}>{current.title}</h3>
 						<p className={styles.panelBody}>{current.body}</p>
@@ -163,13 +156,17 @@ export default function Landing() {
 				</div>
 			</section>
 
+			<PhotoRail />
+
 			<section id="custody" className={styles.dark}>
 				<div className={styles.darkInner}>
-					<Icon3D name="lock" size={80} className={styles.darkIcon} />
-					<h2 className={`display-lg ${styles.darkHeading}`}>
-						Most wallets make you the vault.
-						<span className={styles.darkAccent}>Rinde does not.</span>
-					</h2>
+					<div className={styles.darkTop}>
+						<h2 className={`display-lg ${styles.darkHeading}`}>
+							Most wallets make you the vault.
+							<span className={styles.darkAccent}>Rinde does not.</span>
+						</h2>
+						<Icon3D name="lock" size={260} className={styles.darkIcon} />
+					</div>
 					<div className={styles.darkGrid}>
 						<p>
 							Custody runs on threshold signatures. No single machine ever holds
@@ -185,31 +182,6 @@ export default function Landing() {
 						</p>
 					</div>
 				</div>
-			</section>
-
-			<section id="chains" className={styles.section}>
-				<Icon3D name="link" size={72} className={styles.sectionIcon} />
-				<h2 className={`display-lg ${styles.sectionHeading}`}>
-					Stellar is home. Everywhere else is a door in.
-				</h2>
-				<p className={styles.sectionSub}>
-					Value from any chain below arrives on Stellar as spendable balance.
-				</p>
-				<ul className={styles.chainList}>
-					{CHAINS.map((chain) => (
-						<li key={chain.name} className={styles.chainRow}>
-							<span
-								className={`${styles.chainDot} ${
-									chain.status === "live" ? styles.chainDotLive : ""
-								}`}
-							/>
-							<span className={styles.chainName}>{chain.name}</span>
-							<span className={styles.chainStatus}>
-								{chain.status === "live" ? "Live" : "Receive from"}
-							</span>
-						</li>
-					))}
-				</ul>
 			</section>
 
 			<Faq />

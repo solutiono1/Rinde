@@ -1,0 +1,170 @@
+/* The arithmetic lives here so the component only ever moves by whole cards.
+   --card is the width of one card and --gap the space between two, and the
+   track translates by exactly (card + gap) per step. */
+.section {
+	--gap: var(--s-6);
+	--card: calc((100% - var(--gap)) / 2);
+	max-width: 1200px;
+	margin: 0 auto;
+	padding: var(--s-28) var(--gutter);
+}
+
+.head {
+	display: flex;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: var(--s-10);
+	margin-bottom: var(--s-10);
+}
+
+.heading {
+	max-width: 620px;
+	margin: 0;
+}
+
+.sub {
+	margin: var(--s-3) 0 0;
+	font-size: var(--body-lg);
+	color: var(--ink-muted);
+}
+
+.controls {
+	display: flex;
+	align-items: center;
+	gap: var(--s-3);
+	flex: none;
+}
+
+/* The scaffold styles every bare button, so each state here is written at the
+   same weight to win: two classes plus the same pseudo class count. */
+.controls .arrow {
+	width: 40px;
+	height: 40px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0;
+	border: 1px solid var(--hairline);
+	border-radius: 999px;
+	background: var(--canvas);
+	color: var(--ink);
+	cursor: pointer;
+	transition:
+		background var(--dur-ui) var(--ease),
+		border-color var(--dur-ui) var(--ease);
+}
+
+.controls .arrow:hover:not(:disabled) {
+	background: var(--accent-soft);
+	border-color: var(--accent);
+}
+
+.controls .arrow:disabled {
+	opacity: 0.35;
+	cursor: default;
+}
+
+.count {
+	font-size: var(--label);
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--ink-muted);
+	font-variant-numeric: tabular-nums;
+	min-width: 46px;
+	text-align: center;
+}
+
+.rail {
+	overflow: hidden;
+	border-radius: 12px;
+}
+
+.rail:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 4px;
+}
+
+.track {
+	display: flex;
+	gap: var(--gap);
+	transition: transform var(--dur-reveal) var(--ease);
+	will-change: transform;
+}
+
+/* 3:4, the ratio measured on Haawi's cards. The image fills it. */
+.card {
+	position: relative;
+	flex: 0 0 var(--card);
+	width: var(--card);
+	margin: 0;
+	aspect-ratio: 3 / 4;
+	border-radius: 12px;
+	overflow: hidden;
+	background: var(--canvas-alt);
+}
+
+.card img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	display: block;
+}
+
+/* Caption over the bottom left corner, on a gradient rather than a slab, so
+   the photograph keeps its edge. */
+.caption {
+	position: absolute;
+	inset: auto 0 0 0;
+	padding: var(--s-16) var(--s-6) var(--s-6);
+	font-family: var(--font-display);
+	font-size: 28px;
+	line-height: 1.1;
+	letter-spacing: -0.5px;
+	color: #ffffff;
+	background: linear-gradient(to top, rgba(6, 18, 12, 0.78), rgba(6, 18, 12, 0));
+	pointer-events: none;
+}
+
+.dots {
+	display: flex;
+	justify-content: center;
+	gap: var(--s-2);
+	margin-top: var(--s-6);
+}
+
+.dots .dot {
+	width: 26px;
+	height: 4px;
+	padding: 0;
+	border: none;
+	border-radius: 999px;
+	background: var(--hairline);
+	cursor: pointer;
+	transition: background var(--dur-ui) var(--ease);
+}
+
+.dots .dot:hover:not(:disabled) {
+	background: var(--ink-muted);
+}
+
+.dots .dotOn,
+.dots .dotOn:hover:not(:disabled) {
+	background: var(--accent);
+}
+
+@media (max-width: 899px) {
+	.section {
+		--card: 100%;
+		padding: var(--s-16) var(--gutter);
+	}
+
+	.head {
+		flex-direction: column;
+		align-items: flex-start;
+		gap: var(--s-6);
+	}
+
+	.caption {
+		font-size: 22px;
+	}
+}

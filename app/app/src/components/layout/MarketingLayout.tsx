@@ -25,7 +25,7 @@ const DEV_MENU = [
 	{
 		heading: "Network",
 		items: [
-			{ label: "Supported chains", to: "/#chains" },
+			{ label: "How it works", to: "/#how-it-works" },
 			{ label: "How custody works", to: "/#custody" },
 		],
 	},
@@ -55,6 +55,9 @@ function Caret({ open }: { open: boolean }) {
 export default function MarketingLayout() {
 	const { pathname } = useLocation()
 	const delay = pathname === "/" ? NAV_DELAY : 0
+	/* Haawi runs the sky behind its own header, so the header there carries no
+	   surface of its own. Every other page keeps the cream bar. */
+	const onSky = pathname === "/"
 	const [open, setOpen] = useState(false)
 	const wrap = useRef<HTMLDivElement>(null)
 	const closeTimer = useRef<number | undefined>(undefined)
@@ -91,7 +94,7 @@ export default function MarketingLayout() {
 	return (
 		<div className={styles.layout}>
 			<motion.header
-				className={styles.header}
+				className={`${styles.header} ${onSky ? styles.headerOnSky : ""}`}
 				initial={{ y: -12, opacity: 0 }}
 				animate={{ y: 0, opacity: 1 }}
 				transition={{ duration: 0.4, delay, ease: [0.2, 0, 0, 1] }}
@@ -187,29 +190,54 @@ export default function MarketingLayout() {
 				</div>
 			</motion.header>
 
-			<main className={styles.main}>
+			<main className={`${styles.main} ${onSky ? styles.mainOnSky : ""}`}>
 				<Outlet />
 			</main>
 
+			{/* Pagor's footer shape: one big line, a short promise, the three
+			    links that actually go somewhere, then the fine print under a
+			    wordmark that runs off the bottom of the page. */}
 			<footer className={styles.footer}>
-				<div className={styles.footerTop}>
+				<div className={styles.footerLead}>
+					<h2 className={styles.footerHeading}>Follow the build.</h2>
+					<p className={styles.footerSub}>
+						Release notes, developer guides and direct answers from the people
+						building Rinde on Stellar.
+					</p>
+					<nav className={styles.footerLinks} aria-label="Footer">
+						<Link to="/developers">Docs</Link>
+						<a href="mailto:hello@rinde.app">Email the team</a>
+						<a
+							href="https://github.com/solutiono1/rinde/issues"
+							target="_blank"
+							rel="noreferrer noopener"
+						>
+							Support
+						</a>
+					</nav>
+				</div>
+
+				<div className={styles.footerBase}>
 					<span className={styles.footerLogo}>Rinde</span>
-					<nav className={styles.footerNav}>
+					<nav className={styles.footerLegal} aria-label="Legal">
+						<Link to="/terms">Terms</Link>
+						<Link to="/privacy">Privacy</Link>
 						<a
 							href="https://github.com/solutiono1/rinde"
 							target="_blank"
-							rel="noreferrer"
+							rel="noreferrer noopener"
 						>
 							GitHub
 						</a>
-						<Link to="/developers">Build with Rinde</Link>
-						<Link to="/terms">Terms</Link>
-						<Link to="/privacy">Privacy</Link>
 					</nav>
+					<span className={styles.footerNote}>
+						2026 Rinde. Testnet build for Stellar Hacks: Full Orbit. Rinde is
+						not a bank, holds no deposits, and no real money moves here.
+					</span>
 				</div>
-				<span className={styles.footerNote}>
-					Testnet build. Stellar Hacks: Full Orbit, December 2026. Rinde is not a
-					bank and does not hold deposits. No real money moves in this build.
+
+				<span className={styles.footerMark} aria-hidden="true">
+					Rinde
 				</span>
 			</footer>
 		</div>

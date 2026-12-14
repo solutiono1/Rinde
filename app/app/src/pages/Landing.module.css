@@ -8,17 +8,34 @@
 
 /* ---------------------------------------------------------------- hero */
 
+/* Haawi's hero, measured on the live site: one photograph covering the header
+   and the hero, deep sky at the top, a band of cumulus along the bottom, and
+   the product shot floating over the join. Ours is the same photograph work in
+   the Rinde green, with the same film grain baked into the file rather than
+   laid over it as a noise layer. */
 .hero {
+	position: relative;
 	margin: 0 auto;
-	padding: var(--s-20) var(--gutter) 0;
-	overflow: hidden;
+	padding: calc(var(--header-h) + var(--s-20)) var(--gutter) var(--s-20);
 	max-width: none;
-	background: var(--canvas-alt);
+	color: #ffffff;
+	background:
+		url("/img/hero-sky.webp") center bottom / cover no-repeat,
+		var(--band);
 	display: flex;
 	flex-direction: column;
 	align-items: center;
 	text-align: center;
 }
+
+/* theme.css paints every display class with --ink, so the hero takes it back
+   with a two class selector rather than an !important. */
+.hero .heroHeadline {
+	color: #ffffff;
+}
+
+/* Haawi lets the photograph end on a straight edge and hides the join behind
+   the product shot. A fade here only greys out the clouds, so there isn't one. */
 
 .heroTag {
 	margin-bottom: var(--s-6);
@@ -30,7 +47,7 @@
 	margin: var(--s-6) 0 0;
 	font-size: var(--body-xl);
 	line-height: 1.5;
-	color: var(--ink-muted);
+	color: rgba(255, 255, 255, 0.76);
 }
 
 .heroActions {
@@ -41,14 +58,19 @@
    clipped by it, so the page continues behind the shot instead of under it.
    This is the only element on the page allowed a shadow, and the shadow is
    the measured one from Haawi, not a heavy default. */
+/* Haawi's shot is 950 by 594 with a 12px radius and a single deep shadow, and
+   it is whole: the page does not cut it off, and the photograph runs 80px
+   past the bottom of the shot so the join never shows. Ours matches. */
 .heroShot {
+	position: relative;
+	z-index: 2;
 	width: 100%;
-	max-width: 1240px;
-	height: 520px;
-	margin-top: var(--s-20);
-	border-radius: 14px 14px 0 0;
+	max-width: 950px;
+	aspect-ratio: 950 / 594;
+	margin: var(--s-16) 0 0;
+	border-radius: 12px;
 	overflow: hidden;
-	box-shadow: 0 10px 40px rgba(11, 30, 63, 0.14);
+	box-shadow: var(--shadow-float);
 	will-change: transform;
 }
 
@@ -113,6 +135,8 @@
 }
 
 .panelCopy {
+	position: relative;
+	overflow: hidden;
 	border-radius: var(--radius-card);
 	padding: var(--s-10);
 	align-self: stretch;
@@ -169,6 +193,13 @@
 	margin: 0 auto;
 }
 
+.darkTop {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--s-10);
+}
+
 .dark .darkHeading {
 	margin: 0;
 	max-width: 18ch;
@@ -185,8 +216,6 @@
 	grid-template-columns: repeat(3, minmax(0, 1fr));
 	gap: var(--s-10);
 	margin-top: var(--s-16);
-	border-top: 1px solid rgba(255, 255, 255, 0.14);
-	padding-top: var(--s-10);
 }
 
 .darkGrid p {
@@ -194,64 +223,6 @@
 	font-size: var(--body-lg);
 	line-height: 1.6;
 	color: rgba(255, 255, 255, 0.72);
-}
-
-/* -------------------------------------------------------------- chains */
-
-.section {
-	max-width: var(--measure);
-	margin: 0 auto;
-	padding: var(--s-28) var(--gutter);
-}
-
-.sectionHeading {
-	margin: 0;
-	max-width: 20ch;
-}
-
-.sectionSub {
-	margin: var(--s-4) 0 0;
-	font-size: var(--body-lg);
-	color: var(--ink-muted);
-	max-width: 52ch;
-}
-
-/* A list with hairlines, not eight floating pills. */
-.chainList {
-	list-style: none;
-	margin: var(--s-16) 0 0;
-	padding: 0;
-	border-top: 1px solid var(--hairline);
-}
-
-.chainRow {
-	display: grid;
-	grid-template-columns: 10px 1fr auto;
-	align-items: center;
-	gap: var(--s-4);
-	padding: var(--s-4) 0;
-	border-bottom: 1px solid var(--hairline);
-}
-
-.chainDot {
-	width: 8px;
-	height: 8px;
-	border-radius: 50%;
-	background: var(--hairline);
-}
-
-.chainDotLive {
-	background: var(--accent);
-}
-
-.chainName {
-	font-size: var(--body-lg);
-	font-weight: 500;
-}
-
-.chainStatus {
-	font-size: var(--body-sm);
-	color: var(--ink-muted);
 }
 
 /* ------------------------------------------------------------- closing */
@@ -289,18 +260,17 @@
 
 @media (max-width: 767px) {
 	.hero {
-		padding-top: var(--s-16);
+		padding-top: calc(var(--header-h) + var(--s-10));
+		padding-bottom: var(--s-16);
 	}
 
 	.heroShot {
-		margin-top: var(--s-16);
-		height: 300px;
-		border-radius: 10px 10px 0 0;
+		margin-top: var(--s-10);
+		border-radius: 10px;
 	}
 
 	.band,
-	.dark,
-	.section {
+	.dark {
 		padding-top: var(--s-16);
 		padding-bottom: var(--s-16);
 	}
@@ -325,14 +295,42 @@
 
 /* ------------------------------------------------------------- 3D icons */
 
+/* The object sits in the field, not on the text baseline. It breaks the
+   card's corner so the card reads as a window onto something, which is
+   what Haawi does with its padlock. */
 .panelIcon {
-	margin-bottom: var(--s-4);
+	position: absolute;
+	top: -34px;
+	right: -34px;
+	pointer-events: none;
+	user-select: none;
 }
 
 .darkIcon {
-	margin-bottom: var(--s-6);
+	flex: none;
+	margin-right: -28px;
+	pointer-events: none;
+	user-select: none;
 }
 
-.sectionIcon {
-	margin: 0 auto var(--s-6);
+@media (max-width: 1023px) {
+	.darkTop {
+		flex-direction: column;
+		align-items: flex-start;
+		gap: var(--s-6);
+	}
+
+	.darkIcon {
+		width: 160px;
+		height: 160px;
+		margin: 0 0 0 -16px;
+		order: -1;
+	}
+
+	.panelIcon {
+		width: 120px;
+		height: 120px;
+		top: -24px;
+		right: -24px;
+	}
 }

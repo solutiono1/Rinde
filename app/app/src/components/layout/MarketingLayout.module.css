@@ -181,55 +181,124 @@
 	flex: 1;
 }
 
+/* ------------------------------------------------------------- footer */
+
 .footer {
 	--gutter: clamp(20px, 5vw, 64px);
-	border-top: 1px solid var(--hairline);
-	max-width: 1200px;
+	position: relative;
+	overflow: hidden;
 	width: 100%;
-	margin: 0 auto;
-	padding: var(--s-10) var(--gutter) var(--s-16);
-	display: flex;
-	flex-direction: column;
-	gap: var(--s-6);
+	background: var(--band);
+	color: #ffffff;
+	padding: var(--s-28) var(--gutter) 0;
+	margin-top: var(--s-20);
 }
 
-.footerTop {
+.footerLead {
+	max-width: 1200px;
+	margin: 0 auto;
+	text-align: center;
+	position: relative;
+	z-index: 1;
+}
+
+.footerHeading {
+	font-family: var(--font-display);
+	font-size: clamp(40px, 6vw, 72px);
+	line-height: 1.02;
+	letter-spacing: -1.5px;
+	color: #ffffff;
+	margin: 0;
+}
+
+.footerSub {
+	font-size: var(--body-lg);
+	line-height: 1.6;
+	color: rgba(255, 255, 255, 0.64);
+	margin: var(--s-6) auto 0;
+	max-width: 54ch;
+}
+
+.footerLinks {
 	display: flex;
-	align-items: center;
+	justify-content: center;
 	flex-wrap: wrap;
-	gap: var(--s-6);
+	gap: var(--s-10);
+	margin-top: var(--s-10);
+}
+
+.footerLinks a {
+	color: #ffffff;
+	text-decoration: none;
+	font-size: var(--body-md);
+	font-weight: 500;
+	transition: color var(--dur-ui) var(--ease);
+}
+
+.footerLinks a:hover {
+	color: var(--accent-bright);
+}
+
+/* ------------------------------------------------------- footer base */
+
+.footerBase {
+	position: relative;
+	z-index: 1;
+	max-width: 1200px;
+	margin: 0 auto;
+	padding: var(--s-16) 0 var(--s-8);
+	display: grid;
+	grid-template-columns: auto 1fr;
+	align-items: center;
+	gap: var(--s-6) var(--s-10);
 }
 
 .footerLogo {
 	font-family: var(--font-display);
-	font-size: 22px;
+	font-size: 24px;
 	letter-spacing: -0.4px;
-	color: var(--ink);
+	color: #ffffff;
 }
 
-.footerNav {
+.footerLegal {
 	display: flex;
 	flex-wrap: wrap;
 	gap: var(--s-6);
-	flex: 1;
+	justify-self: end;
 }
 
-.footerNav a {
-	color: var(--ink-muted);
+.footerLegal a {
+	color: rgba(255, 255, 255, 0.58);
 	text-decoration: none;
 	font-size: var(--body-sm);
 	transition: color var(--dur-ui) var(--ease);
 }
 
-.footerNav a:hover {
-	color: var(--ink);
+.footerLegal a:hover {
+	color: #ffffff;
 }
 
 .footerNote {
+	grid-column: 1 / -1;
 	font-size: var(--body-sm);
 	line-height: 1.6;
-	color: var(--ink-muted);
-	max-width: 68ch;
+	color: rgba(255, 255, 255, 0.46);
+	max-width: 72ch;
+}
+
+/* The wordmark runs off the bottom of the page, the way Pagor ends theirs:
+   present, unreadable as a label, and clearly not a button. */
+.footerMark {
+	display: block;
+	font-family: var(--font-display);
+	font-size: clamp(120px, 26vw, 400px);
+	line-height: 0.78;
+	letter-spacing: -0.04em;
+	text-align: center;
+	color: rgba(255, 255, 255, 0.055);
+	margin-bottom: -0.17em;
+	user-select: none;
+	pointer-events: none;
 }
 
 @media (max-width: 860px) {
@@ -248,6 +317,36 @@
 
 @media (max-width: 767px) {
 	.footer {
-		padding-bottom: var(--s-10);
+		padding-top: var(--s-16);
 	}
+
+	.footerBase {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.footerLegal {
+		justify-self: start;
+	}
+
+	.footerLinks {
+		gap: var(--s-6);
+	}
+}
+
+/* ------------------------------------------- landing: header over the sky
+   Measured from Haawi: the hero photograph covers the header as well as the
+   hero, so the header there has no surface of its own and the wordmark turns
+   white. Every other marketing page keeps the cream bar above. */
+.headerOnSky {
+	background: none;
+	backdrop-filter: none;
+}
+
+.headerOnSky .logo {
+	color: #ffffff;
+}
+
+/* The sky has to start at the top of the page, not under the header. */
+.mainOnSky {
+	margin-top: calc(-1 * var(--header-h));
 }

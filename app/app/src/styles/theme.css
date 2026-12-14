@@ -59,6 +59,10 @@
 	--s-20: 80px;
 	--s-28: 112px;
 
+	/* The marketing header: 44px bar plus 16px padding either side. The
+	   landing hero pulls itself up by exactly this so the sky runs behind it. */
+	--header-h: 76px;
+
 	/* Radius */
 	--radius-btn: 7px;
 	--radius-btn-sm: 6px;
