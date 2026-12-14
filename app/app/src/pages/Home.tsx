@@ -27,7 +27,6 @@ export default function Home() {
 		return (
 			<div className={styles.empty}>
 				<div className={styles.emptyCard}>
-					<span className="testnet-tag">Testnet</span>
 					<h1 className={styles.emptyTitle}>
 						@{handle || "you"}, your balance is empty
 					</h1>

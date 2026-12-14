@@ -1,62 +1,168 @@
 .layout {
 	min-height: 100vh;
-	display: flex;
-	flex-direction: column;
+	display: grid;
+	grid-template-columns: 248px minmax(0, 1fr);
+	background: var(--canvas-alt);
 }
 
-.header {
+/* ------------------------------------------------------------------ rail */
+
+.rail {
+	position: sticky;
+	top: 0;
+	height: 100vh;
+	background: var(--band);
+	padding: var(--s-6) var(--s-4);
 	display: flex;
-	align-items: center;
-	gap: 2rem;
-	padding: 1rem 3rem;
-	border-bottom: 1px solid var(--color-border);
+	flex-direction: column;
+	gap: var(--s-8);
 }
 
 .logo {
-	font-weight: 700;
-	font-size: 1.1rem;
+	font-family: var(--font-display);
+	font-size: 26px;
+	letter-spacing: -0.5px;
+	line-height: 1;
+	color: #ffffff;
+	text-decoration: none;
+	padding: 0 var(--s-2);
 }
 
-.nav {
+.nav,
+.navFoot {
 	display: flex;
-	gap: 0.25rem;
-	flex: 1;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.navFoot {
+	margin-top: auto;
 }
 
 .navLink,
 .navActive {
-	color: var(--color-text-muted);
-	text-decoration: none;
-	padding: 0.4rem 0.75rem;
-	border-radius: var(--radius-sm);
-	font-size: 0.9rem;
+	display: flex;
+	align-items: center;
+	gap: var(--s-3);
+	font-size: var(--body-sm);
 	font-weight: 500;
+	color: rgba(255, 255, 255, 0.58);
+	text-decoration: none;
+	padding: 10px var(--s-3);
+	border-radius: var(--radius-btn);
+	transition:
+		color var(--dur-ui) var(--ease),
+		background var(--dur-ui) var(--ease);
 }
 
 .navLink:hover {
-	color: var(--color-text);
-	background: var(--color-surface);
+	color: #ffffff;
+	background: rgba(255, 255, 255, 0.06);
 }
 
 .navActive {
-	color: var(--color-text);
-	background: var(--color-accent-soft);
+	color: #ffffff;
+	background: rgba(255, 255, 255, 0.1);
+}
+
+.rule {
+	height: 1px;
+	background: rgba(255, 255, 255, 0.12);
+	margin: var(--s-3) var(--s-3);
+}
+
+.navDot {
+	width: 6px;
+	height: 6px;
+	border-radius: 2px;
+	background: currentColor;
+	opacity: 0.6;
+	flex: none;
+}
+
+.rail :focus-visible {
+	outline: 2px solid var(--accent-bright);
+	outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------------ body */
+
+.body {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.topbar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--s-4);
+	height: 68px;
+	padding: 0 var(--s-8);
+	background: var(--canvas);
+	border-bottom: 1px solid var(--hairline);
+	flex: none;
+}
+
+.crumb {
+	font-size: var(--body-sm);
+	color: var(--ink-muted);
 }
 
 .main {
 	flex: 1;
-	padding: 2rem 3rem;
+	padding: var(--s-10) var(--s-8) var(--s-16);
 	max-width: 960px;
-	margin: 0 auto;
 	width: 100%;
 }
 
-@media (max-width: 640px) {
-	.header {
-		padding: 1rem;
-		gap: 1rem;
+/* ------------------------------------------------------------------- 860 */
+
+@media (max-width: 859px) {
+	.layout {
+		grid-template-columns: minmax(0, 1fr);
 	}
+
+	/* The rail becomes a bottom bar on a phone, which is where a money app's
+	   navigation belongs anyway. */
+	.rail {
+		position: fixed;
+		bottom: 0;
+		top: auto;
+		left: 0;
+		right: 0;
+		height: auto;
+		z-index: 30;
+		flex-direction: row;
+		align-items: center;
+		gap: var(--s-2);
+		padding: var(--s-2) var(--s-3);
+		overflow-x: auto;
+	}
+
+	.logo,
+	.rule,
+	.navFoot {
+		display: none;
+	}
+
+	.nav {
+		flex-direction: row;
+		gap: var(--s-1);
+		width: 100%;
+		justify-content: space-between;
+	}
+
+	.navDot {
+		display: none;
+	}
+
 	.main {
-		padding: 1.25rem;
+		padding: var(--s-6) var(--s-4) 96px;
+	}
+
+	.topbar {
+		padding: 0 var(--s-4);
 	}
 }

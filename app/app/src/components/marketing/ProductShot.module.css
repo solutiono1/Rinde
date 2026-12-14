@@ -1,90 +1,181 @@
-.frame {
-	display: grid;
-	grid-template-columns: 148px 1fr;
-	background: var(--canvas);
-	border-radius: var(--radius-card);
+.fit {
+	width: 100%;
 	overflow: hidden;
-	border: 1px solid var(--hairline);
-	font-size: 11px;
-	line-height: 1.4;
-	text-align: left;
-	user-select: none;
 }
+
+/* Real desktop proportions. The frame is laid out at a fixed 1280 x 800 and
+   scaled by its container, so the whole thing stays sharp and the internal
+   type sizes stay honest instead of being guessed per breakpoint. */
+
+.frame {
+	width: 1280px;
+	height: 800px;
+	display: grid;
+	grid-template-columns: 232px 1fr;
+	background: var(--canvas-alt);
+	font-family: var(--font-body);
+	color: var(--ink);
+	text-align: left;
+	overflow: hidden;
+	transform-origin: top left;
+}
+
+/* ------------------------------------------------------------------ rail */
 
 .rail {
 	background: var(--band);
-	padding: var(--s-4) var(--s-3);
+	padding: 24px 16px;
 	display: flex;
 	flex-direction: column;
-	gap: var(--s-6);
+	gap: 28px;
 }
 
 .railMark {
 	font-family: var(--font-display);
-	font-size: 15px;
+	font-size: 22px;
+	letter-spacing: -0.4px;
 	color: #ffffff;
-	letter-spacing: -0.3px;
+	padding: 0 8px;
 }
 
-.railNav {
+.railNav,
+.railFoot {
 	display: flex;
 	flex-direction: column;
 	gap: 2px;
 }
 
+.railFoot {
+	margin-top: auto;
+}
+
 .railItem,
 .railItemActive {
-	padding: 6px var(--s-2);
-	border-radius: var(--radius-btn-sm);
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	font-size: 14px;
+	font-weight: 500;
+	padding: 9px 10px;
+	border-radius: 7px;
 	color: rgba(255, 255, 255, 0.55);
 }
 
 .railItemActive {
-	background: rgba(255, 255, 255, 0.1);
 	color: #ffffff;
+	background: rgba(255, 255, 255, 0.1);
 }
 
+.railDot {
+	width: 6px;
+	height: 6px;
+	border-radius: 2px;
+	background: currentColor;
+	opacity: 0.6;
+	flex: none;
+}
+
+.railRule {
+	height: 1px;
+	background: rgba(255, 255, 255, 0.12);
+	margin: 12px 10px;
+}
+
+/* ------------------------------------------------------------------ body */
+
 .body {
-	padding: var(--s-3) var(--s-4) var(--s-4);
-	background: var(--canvas-alt);
 	display: flex;
 	flex-direction: column;
-	gap: var(--s-3);
+	min-width: 0;
 }
 
 .topbar {
 	display: flex;
 	align-items: center;
-	justify-content: space-between;
-	padding-bottom: var(--s-1);
+	gap: 16px;
+	padding: 0 24px;
+	height: 64px;
+	border-bottom: 1px solid var(--hairline);
+	background: var(--canvas);
+	flex: none;
 }
 
 .crumb {
+	font-size: 13px;
 	color: var(--ink-muted);
+	white-space: nowrap;
+}
+
+.search {
+	flex: 1;
+	max-width: 320px;
+	margin-left: auto;
+	font-size: 13px;
+	color: var(--ink-muted);
+	border: 1px solid var(--hairline);
+	border-radius: 6px;
+	padding: 7px 12px;
+	background: var(--canvas-alt);
 }
 
 .chip {
-	font-size: 9px;
+	font-size: 10px;
 	font-weight: 600;
-	letter-spacing: 0.06em;
+	letter-spacing: 0.08em;
 	text-transform: uppercase;
 	color: var(--signal);
 	background: #fbf0dd;
-	border-radius: 4px;
-	padding: 2px 6px;
+	border-radius: 5px;
+	padding: 4px 7px;
+	flex: none;
 }
+
+.avatar {
+	width: 30px;
+	height: 30px;
+	border-radius: 50%;
+	background: var(--accent);
+	color: #ffffff;
+	font-size: 13px;
+	font-weight: 600;
+	display: grid;
+	place-items: center;
+	flex: none;
+}
+
+.canvas {
+	flex: 1;
+	padding: 28px 24px;
+	display: flex;
+	flex-direction: column;
+	gap: 18px;
+	min-height: 0;
+}
+
+.screenTitle {
+	font-family: var(--font-display);
+	font-size: 26px;
+	letter-spacing: -0.5px;
+	margin: 0;
+}
+
+/* ------------------------------------------------------------ balance */
 
 .balanceCard {
 	background: var(--band);
-	border-radius: var(--radius-card);
-	padding: var(--s-4);
-	color: #ffffff;
+	border-radius: 10px;
+	padding: 24px;
+	display: grid;
+	grid-template-columns: 1fr auto;
+	align-items: center;
+	gap: 24px;
+	flex: none;
 }
 
 .balanceLabel {
-	font-size: 9px;
+	font-size: 10px;
 	font-weight: 600;
-	letter-spacing: 0.06em;
+	letter-spacing: 0.1em;
 	text-transform: uppercase;
 	color: rgba(255, 255, 255, 0.55);
 }
@@ -92,28 +183,29 @@
 .balanceRow {
 	display: flex;
 	align-items: baseline;
-	gap: var(--s-2);
-	margin-top: 6px;
+	gap: 8px;
+	margin-top: 8px;
 }
 
 .balanceValue {
-	font-size: 30px;
+	font-size: 40px;
 	font-weight: 600;
-	letter-spacing: -0.8px;
-	line-height: 1;
+	line-height: 1.1;
+	color: #ffffff;
+	letter-spacing: -1px;
 }
 
 .balanceUnit {
-	font-size: 11px;
-	color: rgba(255, 255, 255, 0.55);
+	font-size: 14px;
+	color: rgba(255, 255, 255, 0.6);
 }
 
 .balanceMeta {
 	display: flex;
 	align-items: center;
-	gap: var(--s-2);
-	margin-top: var(--s-3);
-	font-size: 10px;
+	gap: 8px;
+	margin-top: 10px;
+	font-size: 12px;
 	color: var(--accent-bright);
 }
 
@@ -121,49 +213,88 @@
 	width: 3px;
 	height: 3px;
 	border-radius: 50%;
-	background: var(--accent-bright);
+	background: currentColor;
+	opacity: 0.6;
 }
+
+.statStrip {
+	display: flex;
+	gap: 28px;
+	border-left: 1px solid rgba(255, 255, 255, 0.14);
+	padding-left: 28px;
+}
+
+.stat {
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+}
+
+.statLabel {
+	font-size: 10px;
+	font-weight: 600;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: rgba(255, 255, 255, 0.45);
+	white-space: nowrap;
+}
+
+.statValue {
+	font-size: 17px;
+	font-weight: 600;
+	color: #ffffff;
+}
+
+/* --------------------------------------------------------------- list */
 
 .listCard {
 	background: var(--canvas);
 	border: 1px solid var(--hairline);
-	border-radius: var(--radius-card);
-	padding: var(--s-3);
+	border-radius: 10px;
+	flex: 1;
+	min-height: 0;
+	overflow: hidden;
 }
 
 .listHead {
 	display: flex;
-	justify-content: space-between;
 	align-items: center;
+	justify-content: space-between;
+	padding: 14px 20px;
+	font-size: 14px;
 	font-weight: 600;
-	padding-bottom: var(--s-2);
 	border-bottom: 1px solid var(--hairline);
 }
 
 .listLink {
+	font-size: 12px;
 	font-weight: 500;
 	color: var(--accent);
 }
 
 .row {
 	display: grid;
-	grid-template-columns: 6px 1fr auto auto;
+	grid-template-columns: 8px 1fr auto auto;
 	align-items: center;
-	gap: var(--s-2);
-	padding: var(--s-2) 0;
+	gap: 12px;
+	padding: 13px 20px;
 	border-bottom: 1px solid var(--hairline);
+	font-size: 14px;
 }
 
 .row:last-child {
 	border-bottom: none;
-	padding-bottom: 0;
 }
 
 .rowDot {
-	width: 5px;
-	height: 5px;
+	width: 6px;
+	height: 6px;
 	border-radius: 50%;
 	background: var(--accent);
+}
+
+.rowDotOut {
+	background: var(--hairline);
 }
 
 .rowLabel {
@@ -171,36 +302,35 @@
 }
 
 .rowMeta {
+	font-size: 12px;
 	color: var(--ink-muted);
-	font-size: 10px;
+	text-align: right;
+	min-width: 96px;
 }
 
 .rowAmount {
 	font-weight: 600;
-	min-width: 52px;
+	min-width: 86px;
 	text-align: right;
 }
 
-.compact .balanceValue {
-	font-size: 22px;
-}
+/* ------------------------------------------------------------ compact */
 
 .compact {
-	grid-template-columns: 112px 1fr;
+	width: 880px;
+	height: 580px;
+	grid-template-columns: 168px 1fr;
 }
 
-@media (max-width: 767px) {
-	.frame {
-		grid-template-columns: 1fr;
-	}
-	.rail {
-		flex-direction: row;
-		align-items: center;
-		gap: var(--s-4);
-	}
-	.railNav {
-		flex-direction: row;
-		gap: var(--s-1);
-		overflow: hidden;
-	}
+.compact .canvas {
+	gap: 14px;
+	padding: 22px 20px;
+}
+
+.compact .balanceValue {
+	font-size: 34px;
+}
+
+.compact .screenTitle {
+	font-size: 22px;
 }

@@ -1,25 +1,133 @@
 .layout {
 	min-height: 100vh;
+	display: grid;
+	grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+}
+
+/* ------------------------------------------------------------- left half */
+
+.aside {
+	position: relative;
+	overflow: hidden;
 	display: flex;
 	flex-direction: column;
-	background: var(--color-bg);
+	justify-content: space-between;
+	padding: var(--s-10);
+	background: var(--band);
 }
 
-.header {
-	padding: 1.5rem 2rem;
+.photo {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	object-position: 50% 35%;
 }
 
-.logo {
-	font-weight: 700;
-	font-size: 1.1rem;
-	color: var(--color-text);
+/* Dark from the bottom so the promise stays legible whatever the photograph
+   does, and the top stays open. */
+.scrim {
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(
+		to top,
+		rgba(10, 16, 12, 0.88) 0%,
+		rgba(10, 16, 12, 0.55) 34%,
+		rgba(10, 16, 12, 0.18) 62%,
+		rgba(10, 16, 12, 0.32) 100%
+	);
+}
+
+.logo,
+.logoMobile {
+	position: relative;
+	font-family: var(--font-display);
+	font-size: 28px;
+	letter-spacing: -0.5px;
+	line-height: 1;
+	color: #ffffff;
 	text-decoration: none;
+	align-self: flex-start;
 }
 
-.main {
-	flex: 1;
+.logoMobile {
+	display: none;
+	color: var(--ink);
+}
+
+.pitch {
+	position: relative;
+	max-width: 30ch;
+}
+
+.aside .pitchTitle {
+	margin: 0;
+	color: #ffffff;
+}
+
+.pitchBody {
+	margin: var(--s-4) 0 0;
+	font-size: var(--body-md);
+	line-height: 1.6;
+	color: rgba(255, 255, 255, 0.78);
+}
+
+/* ------------------------------------------------------------ right half */
+
+.panel {
 	display: flex;
-	align-items: center;
+	flex-direction: column;
 	justify-content: center;
-	padding: 1.5rem;
+	gap: var(--s-10);
+	padding: var(--s-16) clamp(24px, 6vw, 96px);
+	background: var(--canvas);
+}
+
+.panelInner {
+	width: 100%;
+	max-width: 460px;
+	margin: 0 auto;
+}
+
+.legal {
+	width: 100%;
+	max-width: 460px;
+	margin: 0 auto;
+	font-size: var(--body-sm);
+	line-height: 1.6;
+	color: var(--ink-muted);
+}
+
+.legal a {
+	color: var(--ink-muted);
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+.legal a:hover {
+	color: var(--ink);
+}
+
+/* ------------------------------------------------------------------- 900 */
+
+@media (max-width: 899px) {
+	.layout {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.aside {
+		display: none;
+	}
+
+	.logoMobile {
+		display: block;
+		align-self: flex-start;
+	}
+
+	.panel {
+		justify-content: flex-start;
+		padding: var(--s-8) var(--gutter, 20px) var(--s-16);
+		gap: var(--s-8);
+	}
 }

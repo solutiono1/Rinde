@@ -9,9 +9,11 @@
 /* ---------------------------------------------------------------- hero */
 
 .hero {
-	max-width: var(--measure);
 	margin: 0 auto;
 	padding: var(--s-20) var(--gutter) 0;
+	overflow: hidden;
+	max-width: none;
+	background: var(--canvas-alt);
 	display: flex;
 	flex-direction: column;
 	align-items: center;
@@ -24,6 +26,7 @@
 
 .heroSub {
 	max-width: 640px;
+	width: 100%;
 	margin: var(--s-6) 0 0;
 	font-size: var(--body-xl);
 	line-height: 1.5;
@@ -34,14 +37,18 @@
 	margin-top: var(--s-8);
 }
 
-/* The product shot is the only thing on the page allowed a shadow. */
+/* Haawi's move: a big desktop screen anchored to the bottom of the hero and
+   clipped by it, so the page continues behind the shot instead of under it.
+   This is the only element on the page allowed a shadow, and the shadow is
+   the measured one from Haawi, not a heavy default. */
 .heroShot {
 	width: 100%;
-	max-width: 1040px;
+	max-width: 1240px;
+	height: 520px;
 	margin-top: var(--s-20);
-	border-radius: var(--radius-card);
+	border-radius: 14px 14px 0 0;
 	overflow: hidden;
-	box-shadow: var(--shadow-float);
+	box-shadow: 0 10px 40px rgba(11, 30, 63, 0.14);
 	will-change: transform;
 }
 
@@ -99,7 +106,7 @@
 
 .panel {
 	display: grid;
-	grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+	grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
 	gap: var(--s-10);
 	align-items: center;
 	margin-top: var(--s-10);
@@ -287,6 +294,8 @@
 
 	.heroShot {
 		margin-top: var(--s-16);
+		height: 300px;
+		border-radius: 10px 10px 0 0;
 	}
 
 	.band,

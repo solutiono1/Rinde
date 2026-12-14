@@ -77,15 +77,6 @@ export default function Landing() {
 	return (
 		<div className={styles.page}>
 			<section ref={heroRef} className={styles.hero}>
-				<motion.span
-					className={`testnet-tag ${styles.heroTag}`}
-					initial={{ opacity: 0 }}
-					animate={{ opacity: 1 }}
-					transition={{ duration: 0.4, ease: [0.2, 0, 0, 1] }}
-				>
-					Testnet build
-				</motion.span>
-
 				<RevealWords lines={HEADLINE} className="display-xxl" />
 
 				<motion.p
@@ -99,22 +90,11 @@ export default function Landing() {
 				</motion.p>
 
 				<motion.div
-					className={styles.heroActions}
-					initial={{ y: 12, opacity: 0 }}
-					animate={{ y: 0, opacity: 1 }}
-					transition={{ duration: 0.4, delay: afterHeadline, ease: [0.2, 0, 0, 1] }}
-				>
-					<Link to="/signup" className="btn-primary">
-						Create your account
-					</Link>
-				</motion.div>
-
-				<motion.div
 					className={styles.heroShot}
 					style={{ scale: shotScale, y: shotY }}
 					initial={{ opacity: 0 }}
 					animate={{ opacity: 1 }}
-					transition={{ duration: 0.5, delay: afterHeadline + 0.1, ease: [0.2, 0, 0, 1] }}
+					transition={{ duration: 0.5, delay: afterHeadline, ease: [0.2, 0, 0, 1] }}
 				>
 					<ProductShot />
 				</motion.div>

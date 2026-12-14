@@ -15,7 +15,7 @@ export default function OnboardingCard({
 	children: ReactNode
 }) {
 	return (
-		<div className={`rinde-card ${styles.card}`}>
+		<div className={styles.card}>
 			<div className={styles.progress}>
 				{STEPS.map((label, i) => (
 					<div key={label} className={styles.progressStep}>
