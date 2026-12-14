@@ -15,16 +15,25 @@ Eight 3:4 cards, 1136 x 1514 each, cropped server side by the Unsplash CDN with
 `fit=crop&crop=faces,entropy` so the subject is never cut badly, then encoded to
 WebP at quality 78.
 
+The register is taken from Haawi's own two photo cards, `image7.webp` and
+`black-laptop.webp`, fetched and looked at: one person, warm interior, shallow
+depth of field, no crowd. The subject of each card is one step of what Rinde
+does, in the order the product does it.
+
 | File | Subject | Unsplash photo id | Caption on site |
 | --- | --- | --- | --- |
-| `app/app/public/img/photo/photo-1.webp` | Street vendor pushing a food cart under umbrellas | `photo-1510377971269-d723c13cc478` | Cash in, anywhere |
-| `app/app/public/img/photo/photo-2.webp` | Shop owner standing among racks of clothes | `photo-1764173039506-c5cc7b8ec14b` | Her shop, her terms |
-| `app/app/public/img/photo/photo-3.webp` | Barista holding a portafilter | `photo-1507914372368-b2b085b925a1` | Paid before the cup lands |
-| `app/app/public/img/photo/photo-4.webp` | Phone held against a contactless terminal | `photo-1509017174183-0b7e0278f1ec` | One tap to pay |
-| `app/app/public/img/photo/photo-5.webp` | Two people paying each other with phones | `photo-1571867424488-4565932edb41` | Phone to phone |
-| `app/app/public/img/photo/photo-6.webp` | Market trader behind crates of tomatoes | `photo-1734255026082-82fdc81991f0` | Market day |
-| `app/app/public/img/photo/photo-7.webp` | Market street with traders and a motorbike | `photo-1680713660046-67b7350ed679` | Every stall is a business |
-| `app/app/public/img/photo/photo-8.webp` | Crowded market street seen down its length | `photo-1695643875095-f5620748605d` | Money moves with people |
+| `app/app/public/img/photo/photo-1.webp` | Woman working on a laptop on a cafe sofa | `photo-1543269866-487350d6fa5e` | Sign up, no seed phrase |
+| `app/app/public/img/photo/photo-2.webp` | Woman sitting outside a shop, checking her phone | `photo-1653763743252-88e29cfd635c` | It lands wherever you are |
+| `app/app/public/img/photo/photo-3.webp` | Woman at a home desk with a laptop and a coffee | `photo-1773332585687-85beb4da71ab` | It works while it sits |
+| `app/app/public/img/photo/photo-4.webp` | Paying by phone at a card reader across a counter | `photo-1778790025805-e013c9800e53` | Spend without cashing out |
+| `app/app/public/img/photo/photo-5.webp` | Friends over a meal at a restaurant table | `photo-1789758385775-98ab6db59e00` | Split the bill in a tap |
+| `app/app/public/img/photo/photo-6.webp` | Woman on a sofa with a mug, looking at her phone | `photo-1501615132733-7d7f91b5d4bf` | One balance, not five apps |
+| `app/app/public/img/photo/photo-7.webp` | Traveller at an airport gate, looking at a phone | `photo-1642371182523-f09323e899fc` | Any chain, one account |
+| `app/app/public/img/photo/photo-8.webp` | Quiet cafe interior with one person at the window | `photo-1787753966158-7453d883bf1c` | Nothing to bridge, nothing to swap |
+
+An earlier set of eight market and street photographs was built and then
+replaced. They were good photographs of the wrong story: busy outdoor commerce,
+which is a mobile money picture, not Rinde's. They are not in the repository.
 
 ### Signup and onboarding panel
 

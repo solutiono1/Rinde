@@ -16,43 +16,43 @@ type Shot = { src: string; caption: string; alt: string }
 const SHOTS: Shot[] = [
 	{
 		src: "/img/photo/photo-1.webp",
-		caption: "Cash in, anywhere",
-		alt: "A street vendor pushing a food cart under bright umbrellas",
+		caption: "Sign up, no seed phrase",
+		alt: "A woman working on a laptop on a cafe sofa",
 	},
 	{
 		src: "/img/photo/photo-2.webp",
-		caption: "Her shop, her terms",
-		alt: "A shop owner standing among racks of clothes",
+		caption: "It lands wherever you are",
+		alt: "A woman sitting outside a shop, checking her phone",
 	},
 	{
 		src: "/img/photo/photo-3.webp",
-		caption: "Paid before the cup lands",
-		alt: "A barista holding a portafilter behind the counter",
+		caption: "It works while it sits",
+		alt: "A woman at a home desk with a laptop and a coffee",
 	},
 	{
 		src: "/img/photo/photo-4.webp",
-		caption: "One tap to pay",
-		alt: "A phone held against a contactless payment terminal",
+		caption: "Spend without cashing out",
+		alt: "Someone paying by phone at a card reader held across a counter",
 	},
 	{
 		src: "/img/photo/photo-5.webp",
-		caption: "Phone to phone",
-		alt: "Two people paying each other with phones across a counter",
+		caption: "Split the bill in a tap",
+		alt: "Friends laughing over a meal at a restaurant table",
 	},
 	{
 		src: "/img/photo/photo-6.webp",
-		caption: "Market day",
-		alt: "A market trader behind crates of tomatoes",
+		caption: "One balance, not five apps",
+		alt: "A woman on a sofa holding a mug and looking at her phone",
 	},
 	{
 		src: "/img/photo/photo-7.webp",
-		caption: "Every stall is a business",
-		alt: "A market street with traders and a passing motorbike",
+		caption: "Any chain, one account",
+		alt: "A traveller sitting at an airport gate, looking at a phone",
 	},
 	{
 		src: "/img/photo/photo-8.webp",
-		caption: "Money moves with people",
-		alt: "A crowded market street seen down its length",
+		caption: "Nothing to bridge, nothing to swap",
+		alt: "A quiet cafe interior with one person at the window",
 	},
 ]
 
@@ -116,9 +116,9 @@ export default function PhotoRail() {
 			<div className={styles.head}>
 				<div>
 					<h2 id="photo-rail-heading" className={`display-lg ${styles.heading}`}>
-						Money moves between people
+						From sign up to spent
 					</h2>
-					<p className={styles.sub}>A balance is only useful where you spend it.</p>
+					<p className={styles.sub}>The whole of Rinde, in order.</p>
 				</div>
 
 				<div className={styles.controls}>

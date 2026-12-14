@@ -1,4 +1,5 @@
 .layout {
+	position: relative;
 	min-height: 100vh;
 	display: flex;
 	flex-direction: column;
@@ -335,9 +336,16 @@
 
 /* ------------------------------------------- landing: header over the sky
    Measured from Haawi: the hero photograph covers the header as well as the
-   hero, so the header there has no surface of its own and the wordmark turns
-   white. Every other marketing page keeps the cream bar above. */
+   hero, the header has no surface of its own, and it is not sticky. Scroll
+   Haawi to 1600 and there is no bar at the top of the viewport at all. So the
+   wordmark and the nav sit straight on the sky and leave with it, and no
+   blurred white strip is ever drawn over the page. Every other marketing page
+   keeps the cream bar above, where it has a light page to sit on. */
 .headerOnSky {
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
 	background: none;
 	backdrop-filter: none;
 }
@@ -346,7 +354,8 @@
 	color: #ffffff;
 }
 
-/* The sky has to start at the top of the page, not under the header. */
+/* With the header taken out of the flow, the sky already starts at the top of
+   the page, so the main element needs no pull of its own. */
 .mainOnSky {
-	margin-top: calc(-1 * var(--header-h));
+	margin-top: 0;
 }
