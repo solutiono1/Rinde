@@ -1,4 +1,16 @@
 import { useLayoutEffect, useRef, useState } from "react"
+import {
+	Activity,
+	ArrowUpRight,
+	House,
+	LifeBuoy,
+	Link2,
+	PieChart,
+	Settings,
+	Split,
+	Wallet,
+	type LucideIcon,
+} from "lucide-react"
 import styles from "./ProductShot.module.css"
 
 /* A faithful DOM render of the Rinde account surface at real desktop
@@ -140,9 +152,23 @@ const SCREENS: Record<View, Screen> = {
 	},
 }
 
-const RAIL_MAIN = ["Home", "Wallet", "Send", "Split"]
-const RAIL_MORE = ["Leash", "Pledge", "Activity"]
-const RAIL_FOOT = ["Settings", "Help"]
+/* The same rail the signed in app renders, so the screenshot is the product
+   rather than a drawing of it. */
+const RAIL_MAIN: [string, LucideIcon][] = [
+	["Home", House],
+	["Wallet", Wallet],
+	["Send", ArrowUpRight],
+	["Split", Split],
+]
+const RAIL_MORE: [string, LucideIcon][] = [
+	["Leash", Link2],
+	["Pledge", PieChart],
+	["Activity", Activity],
+]
+const RAIL_FOOT: [string, LucideIcon][] = [
+	["Settings", Settings],
+	["Help", LifeBuoy],
+]
 
 const FRAME = { w: 1280, h: 800 }
 const FRAME_COMPACT = { w: 880, h: 580 }
@@ -171,12 +197,12 @@ export default function ProductShot({
 		ro.observe(el)
 		return () => ro.disconnect()
 	}, [size.w])
-	const item = (label: string) => (
+	const item = ([label, Icon]: [string, LucideIcon]) => (
 		<span
 			key={label}
 			className={label === s.active ? styles.railItemActive : styles.railItem}
 		>
-			<span className={styles.railDot} />
+			<Icon className={styles.railIcon} size={16} strokeWidth={1.75} />
 			{label}
 		</span>
 	)

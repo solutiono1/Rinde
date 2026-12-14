@@ -1,34 +1,48 @@
 import { NavLink, Outlet } from "react-router-dom"
+import {
+	ArrowUpRight,
+	House,
+	Link2,
+	LifeBuoy,
+	PieChart,
+	Settings,
+	Split,
+	Wallet,
+	type LucideIcon,
+} from "lucide-react"
 import styles from "./AppShell.module.css"
 
 /* Haawi's dashboard shape: a dark rail down the left, the work on the right.
-   Same routes, same destinations as the old top bar. */
+   Same routes, same destinations as the old top bar. Icons are Lucide (ISC),
+   the same open set Haawi's rail uses. */
 
-const NAV_MAIN = [
-	{ to: "/home", label: "Home" },
-	{ to: "/wallet", label: "Wallet" },
-	{ to: "/send", label: "Send" },
-	{ to: "/split", label: "Split" },
+type Entry = { to: string; label: string; icon: LucideIcon }
+
+const NAV_MAIN: Entry[] = [
+	{ to: "/home", label: "Home", icon: House },
+	{ to: "/wallet", label: "Wallet", icon: Wallet },
+	{ to: "/send", label: "Send", icon: ArrowUpRight },
+	{ to: "/split", label: "Split", icon: Split },
 ]
 
-const NAV_MORE = [
-	{ to: "/leash", label: "Leash" },
-	{ to: "/pledge", label: "Pledge" },
+const NAV_MORE: Entry[] = [
+	{ to: "/leash", label: "Leash", icon: Link2 },
+	{ to: "/pledge", label: "Pledge", icon: PieChart },
 ]
 
-const NAV_FOOT = [
-	{ to: "/settings", label: "Settings" },
-	{ to: "/debug", label: "Contracts" },
+const NAV_FOOT: Entry[] = [
+	{ to: "/settings", label: "Settings", icon: Settings },
+	{ to: "/debug", label: "Contracts", icon: LifeBuoy },
 ]
 
-function Item({ to, label }: { to: string; label: string }) {
+function Item({ to, label, icon: Icon }: Entry) {
 	return (
 		<NavLink
 			to={to}
 			className={({ isActive }) => (isActive ? styles.navActive : styles.navLink)}
 		>
-			<span className={styles.navDot} />
-			{label}
+			<Icon className={styles.navIcon} size={18} strokeWidth={1.75} aria-hidden="true" />
+			<span className={styles.navLabel}>{label}</span>
 		</NavLink>
 	)
 }

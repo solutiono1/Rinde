@@ -1,173 +1,349 @@
-.empty {
-	display: flex;
-	justify-content: center;
-	padding: 4rem 1rem;
-}
-
-.emptyCard {
-	max-width: 420px;
-	text-align: center;
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	gap: 1rem;
-}
-
-.emptyTitle {
-	font-size: 1.5rem;
-	margin: 0;
-}
-
-.emptySubtitle {
-	color: var(--color-text-muted);
-	margin: 0;
-}
+/* One centred column. Every card shares the same width and the same left
+   edge, so nothing drifts as the viewport changes. */
 
 .home {
 	display: flex;
 	flex-direction: column;
-	gap: 1.75rem;
+	gap: var(--s-6);
+	width: 100%;
+	max-width: 660px;
+	margin-inline: auto;
 }
 
+/* ----------------------------------------------------------- empty state */
+
+.empty {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	text-align: center;
+	gap: var(--s-4);
+	max-width: 420px;
+	margin: var(--s-20) auto 0;
+}
+
+.emptyArt {
+	display: grid;
+	place-items: center;
+	width: 132px;
+	height: 132px;
+	border-radius: 24px;
+	background: var(--accent-soft);
+	margin-bottom: var(--s-2);
+}
+
+.emptyTitle {
+	font-family: var(--font-display);
+	font-size: var(--display-md);
+	line-height: 1.05;
+	letter-spacing: -0.5px;
+	color: var(--ink);
+	margin: 0;
+}
+
+.emptySubtitle {
+	color: var(--ink-muted);
+	font-size: var(--body-md);
+	line-height: 1.55;
+	margin: 0 0 var(--s-2);
+}
+
+/* --------------------------------------------------------- balance card */
+
 .balanceCard {
-	background: var(--color-accent-soft);
-	border: 1px solid var(--color-border);
-	border-radius: var(--radius);
-	padding: 1.75rem 2rem;
+	background: var(--canvas);
+	border: 1px solid var(--hairline);
+	border-radius: var(--radius-card);
+	padding: var(--s-8);
 }
 
 .balanceTop {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
+	gap: var(--s-4);
 }
 
 .balanceLabel {
-	color: var(--color-text-muted);
-	font-weight: 500;
-}
-
-.yieldingBadge {
-	display: inline-flex;
-	align-items: center;
-	gap: 0.4rem;
-	font-size: 0.8rem;
+	font-size: var(--label);
 	font-weight: 600;
-	color: var(--color-accent-strong);
-	background: var(--color-bg);
-	border-radius: 999px;
-	padding: 0.25rem 0.65rem;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--ink-muted);
 }
 
-.yieldingDot {
-	width: 7px;
-	height: 7px;
-	border-radius: 50%;
-	background: var(--color-accent);
+.eye {
+	display: grid;
+	place-items: center;
+	width: 32px;
+	height: 32px;
+	padding: 0;
+	border: 1px solid var(--hairline);
+	border-radius: var(--radius-btn-sm);
+	background: var(--canvas);
+	color: var(--ink-muted);
+	cursor: pointer;
+	transition:
+		color var(--dur-ui) var(--ease),
+		background var(--dur-ui) var(--ease),
+		border-color var(--dur-ui) var(--ease);
+}
+
+/* Two classes, to clear the scaffold's own button:hover rule. */
+.balanceCard .eye:hover:not(:disabled) {
+	color: var(--ink);
+	background: var(--canvas-alt);
+	border-color: var(--ink-muted);
 }
 
 .balanceAmount {
-	font-size: 2.75rem;
+	font-size: 52px;
 	font-weight: 700;
-	margin: 0.5rem 0 1rem;
+	line-height: 1.05;
+	letter-spacing: -1.5px;
+	color: var(--ink);
+	margin-top: var(--s-3);
 }
 
-.productiveDetail summary {
-	cursor: pointer;
-	font-size: 0.9rem;
-	font-weight: 600;
-	color: var(--color-accent-strong);
+.balanceMeta {
+	font-size: var(--body-sm);
+	color: var(--ink-muted);
+	margin: var(--s-2) 0 0;
 }
 
-.productiveDetail p {
-	margin: 0.75rem 0 0;
-	color: var(--color-text-muted);
-	font-size: 0.9rem;
-	line-height: 1.5;
-}
+/* --------------------------------------------------------- quick actions */
 
 .quickActions {
 	display: grid;
-	grid-template-columns: repeat(5, 1fr);
-	gap: 0.75rem;
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+	gap: var(--s-2);
+	margin-top: var(--s-6);
+	padding-top: var(--s-6);
+	border-top: 1px solid var(--hairline);
 }
 
 .actionTile {
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	gap: 0.4rem;
-	padding: 1rem 0.5rem;
-	border: 1px solid var(--color-border);
-	border-radius: var(--radius);
+	gap: var(--s-2);
+	padding: var(--s-3) var(--s-2);
+	border-radius: var(--radius-btn);
 	text-decoration: none;
-	color: var(--color-text);
-	font-size: 0.85rem;
+	color: var(--ink);
+	font-size: 13px;
 	font-weight: 500;
-	background: var(--color-surface);
+	text-align: center;
+	transition: background var(--dur-ui) var(--ease);
 }
 
 .actionTile:hover {
-	background: var(--color-accent-soft);
-	border-color: var(--color-accent);
+	background: var(--canvas-alt);
 }
 
 .actionIcon {
-	font-size: 1.3rem;
+	display: grid;
+	place-items: center;
+	width: 40px;
+	height: 40px;
+	border-radius: 50%;
+	background: var(--accent-soft);
+	color: var(--accent);
+}
+
+/* ------------------------------------------------------------- earn card */
+
+.earn {
+	background: var(--tint-green);
+	border: 1px solid var(--hairline);
+	border-radius: var(--radius-card);
+	padding: var(--s-8);
+}
+
+.earnHead {
+	display: flex;
+	align-items: center;
+	gap: var(--s-4);
+}
+
+.earnTitle {
+	font-family: var(--font-display);
+	font-size: var(--heading-sm);
+	line-height: 1.1;
+	color: var(--ink);
+	margin: 0;
+}
+
+.earnSub {
+	font-size: var(--body-sm);
+	color: var(--ink-muted);
+	margin: var(--s-1) 0 0;
+}
+
+.earnStats {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: var(--s-4);
+	margin: var(--s-6) 0 0;
+	padding: var(--s-6) 0 0;
+	border-top: 1px solid var(--hairline);
+}
+
+.earnStat dt {
+	font-size: var(--label);
+	font-weight: 600;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--ink-muted);
+}
+
+.earnStat dd {
+	font-size: var(--body-xl);
+	font-weight: 600;
+	color: var(--ink);
+	margin: var(--s-2) 0 0;
+}
+
+.earnLive {
+	color: var(--accent) !important;
+}
+
+.earnNote {
+	font-size: var(--body-sm);
+	line-height: 1.55;
+	color: var(--ink-muted);
+	margin: var(--s-6) 0 var(--s-4);
+}
+
+/* -------------------------------------------------------------- activity */
+
+.activitySection {
+	background: var(--canvas);
+	border: 1px solid var(--hairline);
+	border-radius: var(--radius-card);
+	padding: var(--s-6) var(--s-8) var(--s-4);
+}
+
+.activityHead {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--s-4);
+	margin-bottom: var(--s-2);
 }
 
 .activityHeading {
-	font-size: 1.1rem;
-	margin: 0 0 1rem;
+	font-family: var(--font-display);
+	font-size: var(--heading-sm);
+	color: var(--ink);
+	margin: 0;
 }
 
 .activityEmpty {
-	color: var(--color-text-muted);
+	color: var(--ink-muted);
+	font-size: var(--body-sm);
+	padding: var(--s-4) 0;
+	margin: 0;
 }
 
 .activityList {
 	list-style: none;
 	margin: 0;
 	padding: 0;
-	display: flex;
-	flex-direction: column;
-	gap: 0.25rem;
 }
 
 .activityRow {
-	display: flex;
+	display: grid;
+	grid-template-columns: 36px minmax(0, 1fr) auto;
 	align-items: center;
-	justify-content: space-between;
-	padding: 0.85rem 0;
-	border-bottom: 1px solid var(--color-border);
+	gap: var(--s-4);
+	padding: var(--s-4) 0;
+	border-bottom: 1px solid var(--hairline);
 }
 
 .activityRow:last-child {
 	border-bottom: none;
 }
 
+.activityIcon {
+	display: grid;
+	place-items: center;
+	width: 36px;
+	height: 36px;
+	border-radius: 50%;
+}
+
+.activityIn {
+	background: var(--accent-soft);
+	color: var(--accent);
+}
+
+.activityOut {
+	background: var(--canvas-alt);
+	color: var(--ink);
+}
+
+.activityText {
+	min-width: 0;
+}
+
 .activityLabel {
 	font-weight: 500;
+	color: var(--ink);
 }
 
 .activityMeta {
-	font-size: 0.8rem;
-	color: var(--color-text-muted);
-	margin-top: 0.15rem;
+	font-size: var(--body-sm);
+	color: var(--ink-muted);
+	margin-top: 2px;
 }
 
 .amountPositive {
-	color: var(--color-success);
+	color: var(--accent);
 	font-weight: 600;
 }
 
 .amountNegative {
-	color: var(--color-text);
+	color: var(--ink);
 	font-weight: 600;
 }
 
+/* ------------------------------------------------------------------- 640 */
+
 @media (max-width: 640px) {
-	.quickActions {
-		grid-template-columns: repeat(3, 1fr);
+	.balanceCard,
+	.earn {
+		padding: var(--s-6);
 	}
+
+	.activitySection {
+		padding: var(--s-4) var(--s-6);
+	}
+
+	.balanceAmount {
+		font-size: 40px;
+	}
+
+	.quickActions {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: var(--s-1);
+	}
+
+	.earnStats {
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--s-4);
+	}
+
+	.earnHead {
+		align-items: flex-start;
+	}
+}
+
+/* A hidden amount should read as deliberately withheld, not as a row of
+   oversized bullets. */
+.masked {
+	color: var(--ink-muted) !important;
+	font-size: 0.55em;
+	letter-spacing: 0.12em;
+	vertical-align: 0.35em;
 }

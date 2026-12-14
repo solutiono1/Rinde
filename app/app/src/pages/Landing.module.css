@@ -322,3 +322,17 @@
 		padding: var(--s-2);
 	}
 }
+
+/* ------------------------------------------------------------- 3D icons */
+
+.panelIcon {
+	margin-bottom: var(--s-4);
+}
+
+.darkIcon {
+	margin-bottom: var(--s-6);
+}
+
+.sectionIcon {
+	margin: 0 auto var(--s-6);
+}

@@ -71,13 +71,22 @@
 	margin: var(--s-3) var(--s-3);
 }
 
-.navDot {
-	width: 6px;
-	height: 6px;
-	border-radius: 2px;
-	background: currentColor;
-	opacity: 0.6;
+.navIcon {
 	flex: none;
+	opacity: 0.75;
+	transition: opacity var(--dur-ui) var(--ease);
+}
+
+.navActive .navIcon {
+	opacity: 1;
+}
+
+.navLink:hover .navIcon {
+	opacity: 1;
+}
+
+.navLabel {
+	min-width: 0;
 }
 
 .rail :focus-visible {
@@ -112,9 +121,10 @@
 
 .main {
 	flex: 1;
-	padding: var(--s-10) var(--s-8) var(--s-16);
-	max-width: 960px;
 	width: 100%;
+	max-width: 880px;
+	margin-inline: auto;
+	padding: var(--s-10) var(--s-8) var(--s-16);
 }
 
 /* ------------------------------------------------------------------- 860 */
@@ -154,8 +164,17 @@
 		justify-content: space-between;
 	}
 
-	.navDot {
-		display: none;
+	.navLink,
+	.navActive {
+		flex-direction: column;
+		gap: 4px;
+		padding: var(--s-2) var(--s-2);
+		font-size: 11px;
+		text-align: center;
+	}
+
+	.navIcon {
+		opacity: 1;
 	}
 
 	.main {

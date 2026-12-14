@@ -39,12 +39,50 @@ licensed, just not as sharp as it should be.
 
 ## Icons
 
-| Set | Source | Licence | Used on |
-| --- | --- | --- | --- |
-| None yet | | | |
+### 2D line icons
 
-3D objects for the feature band are still to be sourced. 3dicons.co was
-reachable and confirms CC0 in its own page text; it has not been pulled in yet.
+| Set | Source | Licence | Version | Used on |
+| --- | --- | --- | --- | --- |
+| Lucide | `https://lucide.dev`, installed as the `lucide-react` npm package | ISC | 1.91.0 | App rail, quick actions, activity rows, FAQ control, product screenshot rail |
+
+Lucide is the community continuation of Feather. ISC permits use and
+redistribution with the copyright notice, which ships inside the package.
+Nothing is hotlinked: the icons are React components compiled into the bundle.
+
+### 3D objects
+
+| File | Object | Source | Author | Licence | Used on |
+| --- | --- | --- | --- | --- | --- |
+| `app/app/public/img/3d/at.png` | At sign | realvjy/3dicons | Vijay Verma | CC0 1.0 | Landing, Sign up panel |
+| `app/app/public/img/3d/wallet.png` | Wallet | realvjy/3dicons | Vijay Verma | CC0 1.0 | Landing, Money arrives panel; Home empty state |
+| `app/app/public/img/3d/chart.png` | Pie chart | realvjy/3dicons | Vijay Verma | CC0 1.0 | Landing, It earns panel |
+| `app/app/public/img/3d/card.png` | Payment card | realvjy/3dicons | Vijay Verma | CC0 1.0 | Landing, Spend it panel |
+| `app/app/public/img/3d/lock.png` | Padlock | realvjy/3dicons | Vijay Verma | CC0 1.0 | Landing, custody band |
+| `app/app/public/img/3d/link.png` | Chain link | realvjy/3dicons | Vijay Verma | CC0 1.0 | Landing, chain list |
+| `app/app/public/img/3d/3d-coin.png` | Coin | realvjy/3dicons | Vijay Verma | CC0 1.0 | Home, yield and earn card |
+| `app/app/public/img/3d/rocket.png` | Rocket | realvjy/3dicons | Vijay Verma | CC0 1.0 | Held, not yet placed |
+
+Source repository: `https://github.com/realvjy/3dicons`, commit `8884d59`,
+`LICENSE` is the full CC0 1.0 Universal text.
+Originals: `https://3dicons.sgp1.cdn.digitaloceanspaces.com/v1/dynamic/clay/<slug>-dynamic-clay.png`
+
+These are rendered 3D objects, not AI output. The site offers four finishes:
+clay, color, gradient and premium. Colour and gradient are purple, orange and
+pink, which fight the Rinde palette, so the clay masters were taken and
+recoloured.
+
+What was changed, and why:
+
+1. **Recoloured.** Each pixel's luminance is mapped through a six stop green
+   ramp, `#042314` to `#f0fbf5`, so the original 3D shading is preserved and
+   only the hue changes. A plain two point blend was tried first and went grey
+   through the middle, which read as a rendering fault.
+2. **Trimmed and squared.** Transparent margin removed, then padded back to a
+   square and resized to 384 x 384, so every icon carries the same optical
+   weight at the same CSS size.
+
+CC0 waives all copyright, so modification and redistribution are permitted and
+attribution is not legally required. It is recorded here regardless.
 
 ## Rules
 

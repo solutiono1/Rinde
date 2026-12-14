@@ -3,6 +3,8 @@ import { Link } from "react-router-dom"
 import { motion, useScroll, useTransform } from "motion/react"
 import RevealWords, { settleTime } from "../components/motion/RevealWords"
 import ProductShot, { type View } from "../components/marketing/ProductShot"
+import Faq from "../components/marketing/Faq"
+import Icon3D, { type Icon3DName } from "../components/ui/Icon3D"
 import styles from "./Landing.module.css"
 
 const HEADLINE = ["One balance,", "every chain"]
@@ -10,6 +12,7 @@ const HEADLINE = ["One balance,", "every chain"]
 const STEPS = [
 	{
 		id: "signup" as View,
+		icon: "at" as Icon3DName,
 		tab: "Sign up",
 		tint: styles.tintBlue,
 		title: "No seed phrase to lose",
@@ -19,6 +22,7 @@ const STEPS = [
 	},
 	{
 		id: "arrive" as View,
+		icon: "wallet" as Icon3DName,
 		tab: "Money arrives",
 		tint: styles.tintGreen,
 		title: "Bring value from any chain",
@@ -28,6 +32,7 @@ const STEPS = [
 	},
 	{
 		id: "earn" as View,
+		icon: "chart" as Icon3DName,
 		tab: "It earns",
 		tint: styles.tintCream,
 		title: "It works while it sits",
@@ -37,6 +42,7 @@ const STEPS = [
 	},
 	{
 		id: "spend" as View,
+		icon: "card" as Icon3DName,
 		tab: "Spend it",
 		tint: styles.tintViolet,
 		title: "Spend without cashing out",
@@ -130,6 +136,7 @@ export default function Landing() {
 						animate={{ opacity: 1, y: 0 }}
 						transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
 					>
+						<Icon3D name={current.icon} size={72} className={styles.panelIcon} />
 						<span className={`label ${styles.panelLabel}`}>{current.tab}</span>
 						<h3 className={`display-md ${styles.panelTitle}`}>{current.title}</h3>
 						<p className={styles.panelBody}>{current.body}</p>
@@ -158,6 +165,7 @@ export default function Landing() {
 
 			<section id="custody" className={styles.dark}>
 				<div className={styles.darkInner}>
+					<Icon3D name="lock" size={80} className={styles.darkIcon} />
 					<h2 className={`display-lg ${styles.darkHeading}`}>
 						Most wallets make you the vault.
 						<span className={styles.darkAccent}>Rinde does not.</span>
@@ -180,6 +188,7 @@ export default function Landing() {
 			</section>
 
 			<section id="chains" className={styles.section}>
+				<Icon3D name="link" size={72} className={styles.sectionIcon} />
 				<h2 className={`display-lg ${styles.sectionHeading}`}>
 					Stellar is home. Everywhere else is a door in.
 				</h2>
@@ -202,6 +211,8 @@ export default function Landing() {
 					))}
 				</ul>
 			</section>
+
+			<Faq />
 
 			<section className={styles.closing}>
 				<h2 className={`display-md ${styles.closingHeading}`}>

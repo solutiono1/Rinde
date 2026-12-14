@@ -1,0 +1,108 @@
+.faq {
+	max-width: 1000px;
+	margin-inline: auto;
+	padding: var(--s-28) var(--s-6);
+	text-align: center;
+}
+
+.heading {
+	margin: 0;
+	max-width: 14ch;
+	margin-inline: auto;
+}
+
+.sub {
+	font-size: var(--body-lg);
+	color: var(--ink-muted);
+	margin: var(--s-4) 0 var(--s-16);
+}
+
+.list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	text-align: left;
+}
+
+.row {
+	border-radius: 14px;
+	overflow: hidden;
+	transition: transform var(--dur-ui) var(--ease);
+}
+
+.row:hover {
+	transform: translateY(-1px);
+}
+
+.rowHeading {
+	margin: 0;
+	font-size: inherit;
+	font-weight: inherit;
+}
+
+/* Two classes so the scaffold's own button rules do not take the row over. */
+.row .trigger {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--s-6);
+	width: 100%;
+	padding: var(--s-6) var(--s-8);
+	border: none;
+	border-radius: 0;
+	background: transparent;
+	color: inherit;
+	font-family: var(--font-body);
+	font-size: var(--body-xl);
+	font-weight: 500;
+	text-align: left;
+	cursor: pointer;
+}
+
+.row .trigger:hover:not(:disabled) {
+	background: rgba(127, 127, 127, 0.08);
+}
+
+.row .trigger:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: -4px;
+}
+
+.sign {
+	flex: none;
+	transition: transform var(--dur-reveal) var(--ease);
+}
+
+.signOpen {
+	transform: rotate(45deg);
+}
+
+.answerWrap {
+	overflow: hidden;
+}
+
+.answer {
+	margin: 0;
+	padding: 0 var(--s-8) var(--s-6);
+	max-width: 62ch;
+	font-size: var(--body-md);
+	line-height: 1.6;
+}
+
+@media (max-width: 720px) {
+	.faq {
+		padding: var(--s-20) var(--s-4);
+	}
+
+	.row .trigger {
+		padding: var(--s-4) var(--s-6);
+		font-size: var(--body-lg);
+	}
+
+	.answer {
+		padding: 0 var(--s-6) var(--s-4);
+	}
+}
