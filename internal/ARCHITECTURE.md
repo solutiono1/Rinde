@@ -132,6 +132,57 @@ Every state-changing function emits a named event (same FLOAT discipline).
 Every regression gets a test named after what it prevents. No mocks in
 integration tests — testnet calls are real testnet calls.
 
+### 3.1 Built and deployed, 2026-12-15 — step 4
+
+Four contracts in `app/contracts/`, 53 unit tests, each named after what it
+stops happening. Deployed to Stellar testnet and read back from the ledger by
+`/debug`, which asks each address for its own instance entry rather than
+printing a list somebody typed.
+
+| Contract | Testnet id | Note |
+|---|---|---|
+| `rinde-account` | `CBFLFY4DOSXNS2HBM2M2K54NEJQDK255USTWUS4K5ZDFVU5APMWZRW7O` | code hash `2f0188b277f67832314e40a414308f1af919e0a9bd75d22ef1982d9511ede958`; one instance per person, this is the first |
+| `rinde-leash` | `CDQKKYMASVFBVWO44DT7BJEASD5YMXRS53CJ46MOPZLEFMDFDNGI52AS` | |
+| `rinde-pledge` | `CAYSDT54HGL4LWOVECQ2HT2TANCWUDXJDRRCSVL5EN7OUYNHHUJP3UNK` | |
+| `rinde-split` | `CBBN64WD22RFQZD77EMLLMJQFMV7HO4U4Z5JG6M5A34GDPMRPQFVDYMJ` | |
+
+**`rinde-account`** is a Soroban custom account, which is why an address can
+outlive the keys behind it. Owner keys never expire; session keys do, and
+`__check_auth` refuses a session key for `add_signer`, `remove_signer` and
+`set_threshold`, whatever its weight. Recovery is add the new key, remove the
+old, address unchanged. A removal that would leave nobody able to reach the
+threshold is refused.
+
+**`rinde-leash`** is the token's own allowance with rules in front of it. The
+cap is set as the token allowance too, so even a bug in this contract cannot
+spend past it, and the money never leaves the owner's account until a spend.
+Revoke sets the allowance to zero in the same call.
+
+**`rinde-pledge`** holds the money, refuses to resolve before the deadline
+(not even for the owner), and opens to a permissionless keeper call after the
+deadline plus three days. The keeper call is open to everybody on purpose: a
+pledge whose outcome needed Rinde to run a job would stop working the day
+Rinde stops running jobs.
+
+**`rinde-split`** never holds anything. A settle moves money straight from the
+person who owes to the person who paid, so there is no half-collected state
+with funds stuck in the middle.
+
+**Proven on testnet, 2026-12-15**, not asserted:
+
+- Split: a 1 XLM share settled, `SharePaid` and `Closed` events, and the
+  payer's balance moved 9985.8449827 to 9986.8449827.
+- Leash: 0.5 XLM spent against a 2 XLM cap; a 2.5 XLM spend refused with
+  `#6 OverCap`; revoked; the next spend refused with `#4 Revoked`.
+- Pledge: 3 XLM locked, resolve before the deadline refused with `#7 TooEarly`,
+  the witness released it after the deadline, a second resolve refused with
+  `#6 AlreadySettled`.
+- Account: `signers` and `threshold` read back off the deployed instance.
+
+Not done here: the Leash, Pledge and Split screens still run on demo data.
+Pointing them at these contracts needs the server to build and sign contract
+calls behind the PIN gate, which belongs with the money work in steps 5 and 6.
+
 ## 4. The liquidation / arrival router (cross-chain "Arrive" flow)
 
 1. User is shown a **deposit address per source chain** (Solana, Arbitrum/
@@ -281,8 +332,8 @@ again as a replay after it. 117 tests.
 - **API:** Node/TypeScript, edge runtime (Cloudflare Workers, matching
   FLOAT's own API choice) — tRPC for authenticated app routes, REST for
   webhooks/public API/MCP server surface (see `DEV_TOOLS.md`).
-- **Contracts:** Rust / Soroban SDK 30.0.0, Stellar CLI 30.0.1, targeting
-  Protocol 30 "Bell."
+- **Contracts:** Rust 1.93, Soroban SDK **28.0.0** (what the workspace
+  actually resolves, corrected 2026-12-15), Stellar CLI 30.0.1, wasm32v1-none.
 - **Scaffold:** Scaffold Stellar (contracts + typed TS clients + React
   frontend in one project) as the starting skeleton — not started yet, see
   `PLAN.md` Phase 1.

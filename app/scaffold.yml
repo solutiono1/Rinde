@@ -50,6 +50,52 @@ networks:
 # override them. A contract only exists on the networks it lists, so building
 # another network skips it and leaves it out of the generated clients.
 contracts:
+  # ---------------------------------------------------------------- Rinde
+  #
+  # Deployed to testnet on 2026-12-15 and pointed at by id, so the ids do not
+  # move every time somebody builds. Redeploying is a deliberate act: build
+  # the wasm, deploy it with the stellar CLI, and change the id here.
+  #
+  # They are not listed under `local`, so a local build skips them. That is
+  # on purpose: these hold money on a public network and the local loop has
+  # no business deploying something that shares their name.
+  rinde-account:
+    networks:
+      testnet:
+        type: contract
+        source: CBFLFY4DOSXNS2HBM2M2K54NEJQDK255USTWUS4K5ZDFVU5APMWZRW7O
+      testnet-dev:
+        type: contract
+        source: CBFLFY4DOSXNS2HBM2M2K54NEJQDK255USTWUS4K5ZDFVU5APMWZRW7O
+
+  rinde-leash:
+    networks:
+      testnet:
+        type: contract
+        source: CDQKKYMASVFBVWO44DT7BJEASD5YMXRS53CJ46MOPZLEFMDFDNGI52AS
+      testnet-dev:
+        type: contract
+        source: CDQKKYMASVFBVWO44DT7BJEASD5YMXRS53CJ46MOPZLEFMDFDNGI52AS
+
+  rinde-pledge:
+    networks:
+      testnet:
+        type: contract
+        source: CAYSDT54HGL4LWOVECQ2HT2TANCWUDXJDRRCSVL5EN7OUYNHHUJP3UNK
+      testnet-dev:
+        type: contract
+        source: CAYSDT54HGL4LWOVECQ2HT2TANCWUDXJDRRCSVL5EN7OUYNHHUJP3UNK
+
+  rinde-split:
+    networks:
+      testnet:
+        type: contract
+        source: CBBN64WD22RFQZD77EMLLMJQFMV7HO4U4Z5JG6M5A34GDPMRPQFVDYMJ
+      testnet-dev:
+        type: contract
+        source: CBBN64WD22RFQZD77EMLLMJQFMV7HO4U4Z5JG6M5A34GDPMRPQFVDYMJ
+
+  # ------------------------------------------- Scaffold Stellar examples
   guess-the-number:
     networks:
       local:

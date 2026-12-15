@@ -67,7 +67,7 @@ export default function CommandPalette({
 			["/arrive", "Add money", "Cash, crypto or a card", "deposit fund top up cash out", Plus],
 			["/send-out", "Send out", "To an address on a chain", "withdraw out address chain stellar", Plus],
 			["/settings", "Settings", "Account and security", "profile account pin", Settings],
-			["/debug", "Contracts", "Soroban contract console", "developer soroban", LifeBuoy],
+			["/debug", "Contracts", "What Rinde runs on Stellar", "developer soroban contract", LifeBuoy],
 		].map(([to, label, hint, keywords, icon]) => ({
 			id: `page:${to as string}`,
 			label: label as string,
