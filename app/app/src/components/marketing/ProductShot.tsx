@@ -211,8 +211,8 @@ const RAIL_MORE: [string, LucideIcon][] = [
 	["Pledge", PieChart],
 ]
 const RAIL_FOOT: [string, LucideIcon][] = [
+	["Help", LifeBuoy],
 	["Settings", Settings],
-	["Contracts", LifeBuoy],
 ]
 
 /* The real Home action row, same labels, same order. */

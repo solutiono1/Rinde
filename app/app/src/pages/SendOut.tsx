@@ -33,7 +33,9 @@ const STELLAR_ADDRESS = /^G[A-Z2-7]{55}$/
 
 export default function SendOut() {
 	const { chains, balance, benjiAmount, sendOut } = useMockAccount()
-	const [chain, setChain] = useState("Stellar")
+	/* Stellar is the only chain that can take a payment out today, so it is not
+	   a choice. When the adapters land this becomes a selector again. */
+	const chain = "Stellar"
 	const [address, setAddress] = useState("")
 	const [amount, setAmount] = useState("")
 	const [error, setError] = useState("")
@@ -102,7 +104,7 @@ export default function SendOut() {
 			<PageHead
 				icon="rocket"
 				title="Send out"
-				sub="Money out to an address on a chain. Sending to a person on Rinde is a handle, not this."
+				sub="Money out to a Stellar address."
 			/>
 
 			<div className={`${s.cols} ${s.colsLead}`}>
@@ -124,37 +126,6 @@ export default function SendOut() {
 					{stage === "compose" ? (
 						<form className={s.form} onSubmit={review}>
 							<div className={s.field}>
-								<span className={s.label}>Where it goes</span>
-								<div className={o.chains}>
-									{chains.map((c) => {
-										const on = c.name === chain
-										const ready = c.status === "live"
-										return (
-											<button
-												key={c.name}
-												type="button"
-												className={`${o.chain} ${on ? o.chainOn : ""}`}
-												onClick={() => {
-													setChain(c.name)
-													setError("")
-												}}
-												aria-pressed={on}
-											>
-												{c.name}
-												{ready ? null : (
-													<span className={o.chainNote}>Not yet</span>
-												)}
-											</button>
-										)
-									})}
-								</div>
-								<span className={s.hint}>
-									Stellar is the one built. The rest arrive with their
-									adapters, inbound first.
-								</span>
-							</div>
-
-							<div className={s.field}>
 								<label className={s.label} htmlFor="out-address">
 									{chain} address
 								</label>
@@ -169,7 +140,7 @@ export default function SendOut() {
 									disabled={!live}
 								/>
 								<span className={s.hint}>
-									Check it twice. A payment out cannot be pulled back.
+									Check it twice. It cannot be undone.
 								</span>
 							</div>
 
@@ -291,7 +262,7 @@ export default function SendOut() {
 								<div>
 									<div className={s.rowLabel}>To a person on Rinde</div>
 									<div className={s.rowMeta}>
-										A handle, not an address. Instant and free.
+										Instant and free.
 									</div>
 								</div>
 								<Link to="/send" className="btn-link">
@@ -305,8 +276,7 @@ export default function SendOut() {
 								<div>
 									<div className={s.rowLabel}>To a bank account</div>
 									<div className={s.rowMeta}>
-										MoonPay, on sandbox credentials. Payout partners differ by
-										country.
+										MoonPay, sandbox only.
 									</div>
 								</div>
 								<Link to="/arrive#cash-out" className="btn-link">
@@ -321,13 +291,10 @@ export default function SendOut() {
 							<h2 className={s.cardTitle}>What it costs you</h2>
 						</div>
 						<p className={s.cardNote} style={{ marginTop: 0 }}>
-							Only the part you send stops earning. The rest stays in the fund
-							through the whole payment, so a small transfer does not take your
-							balance out of it.
+							Only the amount you send leaves the fund. The rest keeps earning.
 						</p>
 						<p className={s.cardNote}>
-							The Stellar fee comes out of the reserve held back for it, not out
-							of the amount you typed.
+							The network fee comes out of the reserve, not your amount.
 						</p>
 					</section>
 				</div>

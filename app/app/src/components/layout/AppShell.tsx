@@ -36,9 +36,12 @@ const NAV_MORE: Entry[] = [
 	{ to: "/pledge", label: "Pledge", icon: PieChart },
 ]
 
+/* Help then Settings, the pair every reference closes its rail with. The
+   Soroban console is a developer tool, not a place a person goes, so it lives
+   in the command palette instead of taking a seat here. */
 const NAV_FOOT: Entry[] = [
+	{ to: "/#faq", label: "Help", icon: LifeBuoy },
 	{ to: "/settings", label: "Settings", icon: Settings },
-	{ to: "/debug", label: "Contracts", icon: LifeBuoy },
 ]
 
 function Item({ to, label, icon: Icon }: Entry) {

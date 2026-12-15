@@ -35,7 +35,9 @@ export default function Arrive() {
 	const [side, setSide] = useState<Side>(() =>
 		window.location.hash === "#cash-out" ? "out" : "in",
 	)
-	const [picked, setPicked] = useState(live[0]?.name ?? "Stellar")
+	/* Stellar is the only chain live, so there is nothing to pick. When the
+	   adapters land this goes back to a selector. */
+	const [picked] = useState(live[0]?.name ?? "Stellar")
 	const [copied, setCopied] = useState(false)
 	const [showQr, setShowQr] = useState(false)
 	const [stage, setStage] = useState(-1)
@@ -90,7 +92,7 @@ export default function Arrive() {
 			<PageHead
 				icon="3d-coin"
 				title="Add money and cash out"
-				sub="Bring money in from a chain, a bank or a card. Take it back out the same way."
+				sub="Money in, and money back out."
 			/>
 
 			<div className={a.tabs} role="tablist" aria-label="Direction">
@@ -129,8 +131,7 @@ export default function Arrive() {
 								<div>
 									<div className={s.rowLabel}>From another chain</div>
 									<div className={s.rowMeta}>
-										Send to the address below. It converts and bridges on the
-										way in.
+										Send to the address below.
 									</div>
 								</div>
 								<span className={`${s.pill} ${s.pillLive}`}>Live</span>
@@ -142,8 +143,7 @@ export default function Arrive() {
 								<div>
 									<div className={s.rowLabel}>Bank transfer or card</div>
 									<div className={s.rowMeta}>
-										Runs through MoonPay. Wired to their sandbox, so no real
-										money moves yet.
+										Through MoonPay. Sandbox only.
 									</div>
 								</div>
 								<span className={`${s.pill} ${s.pillWarn}`}>Sandbox</span>
@@ -155,41 +155,11 @@ export default function Arrive() {
 								<div>
 									<div className={s.rowLabel}>Connect a wallet</div>
 									<div className={s.rowMeta}>
-										Pull funds straight out of a wallet you already hold.
+										Straight from a wallet you hold.
 									</div>
 								</div>
 								<span className={s.pill}>Not yet</span>
 							</li>
-						</ul>
-					</section>
-
-					{/* ------------------------------------------------ chains */}
-					<section className={s.card}>
-						<div className={s.cardHead}>
-							<h2 className={s.cardTitle}>Where it is coming from</h2>
-						</div>
-						<ul className={s.list}>
-							{chains.map((c) => (
-								<li key={c.name} className={s.listRow}>
-									<div>
-										<div className={s.rowLabel}>{c.name}</div>
-										<div className={s.rowMeta}>{c.note}</div>
-									</div>
-									<div className={s.rowRight}>
-										{c.status === "live" ? (
-											<button
-												type="button"
-												className={picked === c.name ? "btn-secondary" : "btn-link"}
-												onClick={() => setPicked(c.name)}
-											>
-												{picked === c.name ? "Selected" : "Use this chain"}
-											</button>
-										) : (
-											<span className={s.pill}>Not yet</span>
-										)}
-									</div>
-								</li>
-							))}
 						</ul>
 					</section>
 
@@ -244,8 +214,7 @@ export default function Arrive() {
 							) : null}
 
 							<p className={s.cardNote}>
-								Only send supported assets on {chain.name} to this address.
-								Anything else can be lost, and no one can get it back for you.
+								Supported {chain.name} assets only. Anything else is lost.
 							</p>
 							<div className={s.actions}>
 								<button
