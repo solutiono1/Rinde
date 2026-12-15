@@ -1,8 +1,11 @@
 import { Hono } from "hono"
 import { cors } from "hono/cors"
+import { pool } from "./db.js"
 import { env } from "./env.js"
 import { checkAvailability } from "./handles.js"
-import { pool } from "./db.js"
+import { sameOrigin, withSession, type AppEnv } from "./middleware.js"
+import { authRoutes } from "./routes/auth.js"
+import { meRoutes } from "./routes/me.js"
 
 /**
  * The HTTP surface.
@@ -14,7 +17,7 @@ import { pool } from "./db.js"
  */
 
 export function createApp() {
-	const app = new Hono()
+	const app = new Hono<AppEnv>()
 
 	/* The browser sends the session cookie, so the origin has to be named
 	   exactly and credentials allowed. A wildcard would not carry it. */
@@ -27,11 +30,13 @@ export function createApp() {
 			allowMethods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
 		}),
 	)
+	app.use("/v1/*", sameOrigin)
+	app.use("/v1/*", withSession)
 
 	app.get("/v1/health", async (c) => {
 		try {
 			await pool.query("select 1")
-			return c.json({ ok: true, db: "up" })
+			return c.json({ ok: true, db: "up", google: env.google !== null })
 		} catch {
 			return c.json({ ok: false, db: "down" }, 503)
 		}
@@ -46,9 +51,11 @@ export function createApp() {
 	 * the screen.
 	 */
 	app.get("/v1/handles/:handle", async (c) => {
-		const verdict = await checkAvailability(c.req.param("handle"))
-		return c.json(verdict)
+		return c.json(await checkAvailability(c.req.param("handle")))
 	})
+
+	app.route("/v1/auth", authRoutes())
+	app.route("/v1/me", meRoutes())
 
 	app.notFound((c) => c.json({ error: "Not found." }, 404))
 

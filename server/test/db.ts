@@ -12,7 +12,10 @@ export function schema() {
 /** Empties everything a test could have written, keeping the seeded rows. */
 export async function reset() {
 	await schema()
-	await sql("truncate sessions, handles, accounts restart identity cascade")
+	await sql(
+		`truncate sessions, handles, accounts, oauth_identities, oauth_states,
+		          email_verifications, rate_limits restart identity cascade`,
+	)
 }
 
 export async function close() {

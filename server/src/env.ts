@@ -3,6 +3,10 @@
  *
  * A missing DATABASE_URL should stop the process at boot with a sentence a
  * person can act on, not fail later inside a request with a stack trace.
+ *
+ * Google and the email provider are optional on purpose. The code for both is
+ * here and finished; what is missing is credentials, and the honest behaviour
+ * without them is to say so at the endpoint rather than pretend.
  */
 
 function required(name: string): string {
@@ -15,13 +19,28 @@ function required(name: string): string {
 	return value
 }
 
+const google =
+	process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
+		? {
+				clientId: process.env.GOOGLE_CLIENT_ID,
+				clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+			}
+		: null
+
 export const env = {
 	databaseUrl: required("DATABASE_URL"),
+	/** Where the browser app runs. CORS and OAuth redirects both need it. */
 	appOrigin: process.env.APP_ORIGIN ?? "http://localhost:5173",
+	/** Where this API is reachable. Google redirects back to it. */
+	apiOrigin: process.env.API_ORIGIN ?? "http://localhost:8787",
 	port: Number(process.env.PORT ?? 8787),
 	/* Secure cookies need HTTPS. Development runs on http://localhost, so the
 	   flag comes off there and nowhere else. */
 	production: process.env.NODE_ENV === "production",
+	google,
+	/** Null means verification emails are logged rather than sent. */
+	resendApiKey: process.env.RESEND_API_KEY ?? null,
+	emailFrom: process.env.EMAIL_FROM ?? "Rinde <hello@rinde.app>",
 }
 
 export type Env = typeof env

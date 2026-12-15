@@ -196,9 +196,31 @@ First three tables are real and migrated, in `server/migrations/001_init.sql`:
   `expires_at`, `revoked_at`, `rotated_from`. Revocable per row, which is what
   makes "sign out everywhere" a single UPDATE.
 
+Second migration, `002_auth.sql`, adds what signing in needs:
+
+- `oauth_identities` — (provider, subject) primary key. Google is a row beside
+  the account, not a column inside it, so Apple or anything else later needs no
+  migration.
+- `oauth_states` — state and PKCE verifier per sign-in attempt, hashed, single
+  use, ten minute life. A callback carrying a state we never issued is refused.
+- `email_verifications` — token hash, single use, 24 hours.
+- `rate_limits` — fixed window counters per bucket. In the database rather than
+  in memory, because the deployed shape is many short-lived workers.
+
+Endpoints built: `/v1/auth/{signup,login,logout,logout-all,verify}`,
+`/v1/auth/google` and its callback, `/v1/me` (GET and PATCH), `/v1/me/handle`,
+`/v1/handles/:handle`, `/v1/health`.
+
+Google sign-in is finished code with no credentials. `/v1/auth/google` answers
+503 and says so until `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set,
+and a deployed redirect URI needs the real domain
+(`ROADMAP.md` prerequisites). Same for verification email: without
+`RESEND_API_KEY` the link is logged, never sent and never returned in a
+response.
+
 Stack as built: Node + TypeScript, Hono (runs unchanged on Workers later),
 `pg`, plain SQL migrations with a `migrations` table, `hash-wasm` for Argon2id,
-Vitest against a real Postgres. 31 tests.
+Zod at every request boundary, Vitest against a real Postgres. 69 tests.
 
 ## 6. Stack (confirmed; `server/` built on it 2026-12-15)
 

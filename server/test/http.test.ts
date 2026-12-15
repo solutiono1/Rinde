@@ -19,7 +19,10 @@ describe("GET /v1/health", () => {
 	it("reports the database it is actually talking to", async () => {
 		const res = await get("/v1/health")
 		expect(res.status).toBe(200)
-		expect(await res.json()).toEqual({ ok: true, db: "up" })
+		/* google says whether this deployment holds Google credentials. False
+		   here, and false is the truthful answer rather than a hidden failure
+		   at the first redirect. */
+		expect(await res.json()).toEqual({ ok: true, db: "up", google: false })
 	})
 })
 

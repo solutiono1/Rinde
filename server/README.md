@@ -11,10 +11,13 @@ That line is in the schema on purpose, so it stays true.
 
 | Piece | File | What it is |
 |---|---|---|
-| Schema | `migrations/001_init.sql` | accounts, handles, sessions, reserved names |
+| Schema | `migrations/` | accounts, handles, sessions, Google links, rate limits |
 | Accounts | `src/accounts.ts` | create, look up, Argon2id passwords |
 | Handles | `src/handles.ts` | the registry, claiming, suggestions |
 | Sessions | `src/sessions.ts` | issue, read, rotate, revoke, the cookie |
+| Google | `src/oauth/google.ts` | authorization code flow with PKCE |
+| Rate limits | `src/lib/rate-limit.ts` | fixed window counters, in the database |
+| Email | `src/lib/email.ts` | verification tokens, Resend when configured |
 | HTTP | `src/app.ts` | Hono app, runs on Node now and Workers later |
 
 ## Running it
@@ -80,10 +83,35 @@ DATABASE_URL=postgres://rinde@127.0.0.1:5432/rinde_test npm test
 
 | Method | Path | What it does |
 |---|---|---|
-| GET | `/v1/health` | says whether the database is reachable |
+| GET | `/v1/health` | database reachable, Google configured |
 | GET | `/v1/handles/:handle` | free, taken, reserved or invalid, with suggestions |
+| POST | `/v1/auth/signup` | email and password, issues the session |
+| POST | `/v1/auth/login` | email and password, issues the session |
+| POST | `/v1/auth/logout` | revokes this session, clears the cookie |
+| POST | `/v1/auth/logout-all` | revokes every session on the account |
+| POST | `/v1/auth/verify` | spends an email verification token |
+| GET | `/v1/auth/google` | redirects to Google |
+| GET | `/v1/auth/google/callback` | Google sends the person back here |
+| GET | `/v1/me` | the account behind the cookie, and its handle |
+| PATCH | `/v1/me` | change the display name |
+| POST | `/v1/me/handle` | claim the handle |
 
-Auth endpoints land next. See `internal/PLAN.md`.
+Every route that changes something refuses a request whose `Origin` is not the
+app or the API. Sign-up is limited per IP, sign-in per address and per IP.
+
+## Google sign-in
+
+Without `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, `/v1/auth/google`
+answers 503 and says so. That is deliberate: the flow is finished, the
+credentials are not ours to invent.
+
+To turn it on: Google Cloud console, APIs and Services, Credentials, create an
+OAuth client ID of type Web application, and add
+`http://localhost:8787/v1/auth/google/callback` as an authorised redirect URI.
+Put the two values in `.env`.
+
+Google needs a real domain for a deployed redirect URI, so the hosted version
+needs the domain before this works outside localhost.
 
 ## Rules that are not negotiable here
 
@@ -98,3 +126,7 @@ Auth endpoints land next. See `internal/PLAN.md`.
   money. That is the PIN gate, and it is a separate lock.
 - `src/lib/handle.ts` is the authority on handle rules. The browser's copy is a
   convenience, and `test/handle-parity.test.ts` fails if the two drift.
+- A wrong password and an unknown address give the same reply and take the same
+  time, so neither tells an attacker whether an address is real.
+- An ID token from Google is checked for issuer, audience, expiry and a
+  verified address before it counts as proof of anything.
