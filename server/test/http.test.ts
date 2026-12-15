@@ -21,8 +21,15 @@ describe("GET /v1/health", () => {
 		expect(res.status).toBe(200)
 		/* google says whether this deployment holds Google credentials. False
 		   here, and false is the truthful answer rather than a hidden failure
-		   at the first redirect. */
-		expect(await res.json()).toEqual({ ok: true, db: "up", google: false })
+		   at the first redirect. The custodian and the network are here for the
+		   same reason: a build should never have to be guessed at. */
+		expect(await res.json()).toEqual({
+			ok: true,
+			db: "up",
+			google: false,
+			network: "testnet",
+			custodian: "local-dev",
+		})
 	})
 })
 

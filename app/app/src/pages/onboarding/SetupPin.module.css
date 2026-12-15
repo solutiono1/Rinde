@@ -17,3 +17,13 @@
 	color: var(--color-error);
 	margin: 0;
 }
+
+/* The one line under the form. Quiet, and the only text on the card that is
+   not a label or a button. */
+.note {
+	margin: 0;
+	font-size: var(--body-sm);
+	line-height: 1.5;
+	color: var(--color-text-muted);
+	text-align: center;
+}

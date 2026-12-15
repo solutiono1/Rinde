@@ -14,7 +14,8 @@ export async function reset() {
 	await schema()
 	await sql(
 		`truncate sessions, handles, accounts, oauth_identities, oauth_states,
-		          email_verifications, rate_limits restart identity cascade`,
+		          email_verifications, rate_limits, chain_accounts, account_pins,
+		          signing_grants, signing_log restart identity cascade`,
 	)
 }
 

@@ -7,3 +7,8 @@
  */
 process.env.DATABASE_URL ??= "postgres://rinde@127.0.0.1:5433/rinde_test"
 process.env.NODE_ENV ??= "test"
+
+/* The local custodian needs a master key. Tests use a fixed one so a failure
+   is reproducible, and it guards nothing real: the keys it wraps are testnet
+   keys generated inside the test run. */
+process.env.CUSTODY_MASTER_KEY ??= "test-only-custody-master-key"

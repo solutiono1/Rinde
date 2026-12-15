@@ -81,6 +81,41 @@ export type Me = {
 	session: { id: string; expiresAt: string }
 }
 
+/** What the server says about the account's own Stellar address. */
+export type StellarAccountFromServer = {
+	publicKey: string
+	network: "testnet" | "mainnet"
+	custodian: string
+	custodyNote: string
+	funded: boolean
+	/** False when Horizon could not be read. The balances are then unknown, not zero. */
+	chainReadable: boolean
+	exists: boolean | null
+	balances: { asset: string; amount: string }[]
+}
+
+/**
+ * A pass through the PIN gate.
+ *
+ * Held in memory and nowhere else. It is single use, it expires in minutes,
+ * and it only fits the one payment it was asked for, so there is nothing worth
+ * keeping it for.
+ */
+export type SigningGrant = {
+	grant: string
+	action: string
+	expiresAt: string
+	validForMinutes: number
+}
+
+export type SigningLogEntry = {
+	id: string
+	action: string
+	outcome: "signed" | "refused" | "failed"
+	detail: string | null
+	at: string
+}
+
 export type HandleVerdictFromServer =
 	| { state: "free"; handle: string }
 	| { state: "taken"; handle: string; message: string; suggestions: string[] }
@@ -91,7 +126,13 @@ export type HandleVerdictFromServer =
 
 export const api = {
 	health: () =>
-		call<{ ok: boolean; db: string; google: boolean }>("/v1/health"),
+		call<{
+			ok: boolean
+			db: string
+			google: boolean
+			network?: string
+			custodian?: string
+		}>("/v1/health"),
 
 	me: () => call<Me>("/v1/me"),
 
@@ -119,6 +160,40 @@ export const api = {
 
 	setName: (name: string) =>
 		call<{ account: ApiAccount }>("/v1/me", { method: "PATCH", body: { name } }),
+
+	/* ------------------------------------------------------------ custody */
+
+	pinStatus: () =>
+		call<{ set: boolean; minLength: number; maxLength: number }>("/v1/custody/pin"),
+
+	setPin: (pin: string) => call<{ set: true }>("/v1/custody/pin", { body: { pin } }),
+
+	changePin: (current: string, next: string) =>
+		call<{ set: true }>("/v1/custody/pin", {
+			method: "PUT",
+			body: { current, next },
+		}),
+
+	/**
+	 * Confirms the PIN for one exact action.
+	 *
+	 * `details` has to be the same values the payment will carry, because the
+	 * server hashes them into the grant. That is what stops a confirmation for
+	 * a small payment being reused for a large one.
+	 */
+	verifyPin: (pin: string, action: string, details: Record<string, unknown>) =>
+		call<SigningGrant>("/v1/custody/pin/verify", {
+			body: { pin, action, details },
+		}),
+
+	stellarAccount: () => call<StellarAccountFromServer>("/v1/custody/account"),
+
+	pay: (grant: string, destination: string, amount: string) =>
+		call<{ hash: string; createdAccount: boolean }>("/v1/custody/pay", {
+			body: { grant, destination, amount },
+		}),
+
+	signingLog: () => call<{ entries: SigningLogEntry[] }>("/v1/custody/log"),
 
 	/** Where the browser goes to start Google sign-in. A full navigation. */
 	googleUrl: (redirect = "/home") =>

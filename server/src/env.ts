@@ -38,6 +38,16 @@ export const env = {
 	   flag comes off there and nowhere else. */
 	production: process.env.NODE_ENV === "production",
 	google,
+	/**
+	 * Which Stellar network everything signs against.
+	 *
+	 * SECURITY.md section 2.5 keeps testnet and mainnet apart, so this is one
+	 * value read once rather than a parameter any caller can pass. A build
+	 * points at one network and cannot be talked into the other mid-request.
+	 */
+	network: (process.env.STELLAR_NETWORK === "mainnet" ? "mainnet" : "testnet") as
+		| "testnet"
+		| "mainnet",
 	/** Null means verification emails are logged rather than sent. */
 	resendApiKey: process.env.RESEND_API_KEY ?? null,
 	emailFrom: process.env.EMAIL_FROM ?? "Rinde <hello@rinde.app>",

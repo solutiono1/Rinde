@@ -46,6 +46,14 @@ export default function Settings() {
 	const [draftName, setDraftName] = useState(name)
 	const [saved, setSaved] = useState(false)
 	const [tokenLabel, setTokenLabel] = useState("")
+	/* Changing the PIN is a form on this page rather than a page of its own.
+	   It is three fields and it closes itself. */
+	const [changingPin, setChangingPin] = useState(false)
+	const [currentPin, setCurrentPin] = useState("")
+	const [nextPin, setNextPin] = useState("")
+	const [pinError, setPinError] = useState<string | null>(null)
+	const [pinSaving, setPinSaving] = useState(false)
+	const [pinDone, setPinDone] = useState(false)
 	const [confirmDelete, setConfirmDelete] = useState(false)
 
 	function copyAddress() {
@@ -57,6 +65,39 @@ export default function Settings() {
 			},
 			() => setCopied(false),
 		)
+	}
+
+	const digits = (value: string) => value.replace(/\D/g, "").slice(0, 6)
+
+	/**
+	 * Changes the PIN.
+	 *
+	 * The old one is required, and a wrong one counts against the lockout the
+	 * server keeps. That is the same brake that protects the gate in front of
+	 * a payment, so it has to apply here too.
+	 */
+	async function changePin(ev: React.FormEvent) {
+		ev.preventDefault()
+		if (nextPin.length < 4) {
+			setPinError("Use 4 to 6 digits.")
+			return
+		}
+		setPinSaving(true)
+		try {
+			await api.changePin(currentPin, nextPin)
+			setChangingPin(false)
+			setCurrentPin("")
+			setNextPin("")
+			setPinError(null)
+			setPinDone(true)
+			window.setTimeout(() => setPinDone(false), 2200)
+		} catch (error) {
+			setPinError(
+				error instanceof Error && error.message ? error.message : "That did not work.",
+			)
+		} finally {
+			setPinSaving(false)
+		}
 	}
 
 	function saveName(ev: React.FormEvent) {
@@ -228,21 +269,71 @@ export default function Settings() {
 						</span>
 					</div>
 					<p className={s.empty}>
-						Your PIN or biometric is asked for every time money moves, on top of
-						signing in. These are two different locks on purpose, and changing one
-						does not change the other.
+						Your PIN is asked for every time money moves, on top of signing in.
+						Two locks on purpose, and changing one does not change the other.
 					</p>
-					<div className={s.actions}>
-						<button type="button" className="btn-secondary" disabled>
-							Change PIN
-						</button>
-						<button type="button" className="btn-link" disabled>
-							Re-register biometric
-						</button>
-					</div>
+
+					{changingPin ? (
+						<form className={t.nameForm} onSubmit={changePin}>
+							<div className={t.nameRow}>
+								<input
+									className="rinde-input"
+									type="password"
+									inputMode="numeric"
+									autoComplete="current-password"
+									placeholder="Current PIN"
+									value={currentPin}
+									onChange={(e) => setCurrentPin(digits(e.target.value))}
+									required
+								/>
+								<input
+									className="rinde-input"
+									type="password"
+									inputMode="numeric"
+									autoComplete="new-password"
+									placeholder="New PIN"
+									value={nextPin}
+									onChange={(e) => setNextPin(digits(e.target.value))}
+									required
+								/>
+							</div>
+							{pinError && <p className={s.cardNote}>{pinError}</p>}
+							<div className={s.actions}>
+								<button type="submit" className="btn-primary" disabled={pinSaving}>
+									{pinSaving ? "Saving" : "Save PIN"}
+								</button>
+								<button
+									type="button"
+									className="btn-link"
+									onClick={() => {
+										setChangingPin(false)
+										setPinError(null)
+									}}
+								>
+									Cancel
+								</button>
+							</div>
+						</form>
+					) : (
+						<div className={s.actions}>
+							<button
+								type="button"
+								className="btn-secondary"
+								onClick={() => setChangingPin(true)}
+								disabled={!online || !pinSet}
+							>
+								{pinDone ? "PIN changed" : "Change PIN"}
+							</button>
+							<button type="button" className="btn-link" disabled>
+								Re-register biometric
+							</button>
+						</div>
+					)}
+
 					<p className={s.cardNote}>
-						Both are off in this build because there is no account service behind
-						them yet.
+						{online
+							? "Five wrong tries locks the gate for fifteen minutes."
+							: "No server here, so the PIN cannot be changed."}
 					</p>
 				</section>
 
@@ -396,13 +487,17 @@ export default function Settings() {
 						<h2 className={s.cardTitle}>What custody means here</h2>
 					</div>
 					<p className={s.empty}>
-						Rinde holds the keys to your account, so there is no phrase for you to
-						lose. The key is never whole in one place: it is split with threshold
-						signatures, and a signature needs more than one share to exist. That
-						is a real trade. You get recovery and a normal sign in, and you are
-						trusting us with custody. Rinde is not a bank, your balance is not a
-						deposit, and nothing here is insured. This build runs on Stellar
-						testnet, so the {usd(balance)} above is test funds.
+						Rinde holds the key to your account, so there is no phrase for you to
+						lose. You get recovery and a normal sign in, and you are trusting us
+						with custody. Rinde is not a bank, your balance is not a deposit, and
+						nothing here is insured. This build runs on Stellar testnet, so the{" "}
+						{usd(balance)} above is test funds.
+					</p>
+					<p className={s.cardNote}>
+						On launch the key is split with threshold signatures, so no single
+						machine can sign alone. This testnet build is not that yet: the key is
+						generated and held on our own server. It is written here rather than
+						implied.
 					</p>
 				</section>
 

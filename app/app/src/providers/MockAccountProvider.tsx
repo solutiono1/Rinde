@@ -199,7 +199,8 @@ interface MockAccountState {
 	claimHandle: (handle: string) => Promise<HandleClaim>
 	/** Where the Google button goes. Null when there is no server to go to. */
 	googleSignInUrl: string | null
-	setPin: () => void
+	/** Null on success, otherwise the sentence to show under the form. */
+	setPin: (pin: string) => Promise<string | null>
 	finishOnboarding: () => void
 	simulateFunding: () => void
 	sendMoney: (to: string, amount: number, note: string) => string
@@ -457,6 +458,13 @@ export function MockAccountProvider({ children }: { children: ReactNode }) {
 	const [email, setEmail] = useState("")
 	const [handle, setHandleValue] = useState("")
 	const [pinSet, setPinSet] = useState(false)
+	/**
+	 * The account's real Stellar address, once the server has made it.
+	 *
+	 * Null offline, where there is nobody to make one. The demo address in
+	 * CHAINS stands in then, and the screens say they are on demo data.
+	 */
+	const [stellarAddress, setStellarAddress] = useState<string | null>(null)
 	const [balance, setBalance] = useState(0)
 	const [benjiAmount, setBenjiAmount] = useState(0)
 	const [activity, setActivity] = useState<ActivityEvent[]>([])
@@ -539,11 +547,15 @@ export function MockAccountProvider({ children }: { children: ReactNode }) {
 				setEmail(me.account.email)
 				setNameValue(me.account.name)
 				setHandleValue(me.handle ?? "")
-				/* The server does not know about the PIN yet. It belongs with
-				   custody, which is the next thing built, so until then a
-				   session that already has a handle is treated as set up. */
-				setPinSet(me.handle !== null)
-				setStep(me.handle ? "accountReady" : "signedUp")
+				/* The PIN is the server's to answer now. A handle without a
+				   PIN means onboarding stopped halfway, and the guard sends
+				   that session back to the PIN step rather than into the app. */
+				const pin = await api.pinStatus().catch(() => ({ set: false }))
+				if (cancelled) return
+				setPinSet(pin.set)
+				setStep(
+					!me.handle ? "signedUp" : pin.set ? "accountReady" : "handleSet",
+				)
 				if (readDemoFunded()) {
 					setFunded(true)
 					loadDemoData()
@@ -565,6 +577,37 @@ export function MockAccountProvider({ children }: { children: ReactNode }) {
 			cancelled = true
 		}
 	}, [loadDemoData])
+
+	/**
+	 * The account's address on Stellar.
+	 *
+	 * Asked for once the account is through onboarding, because the call makes
+	 * the key if there is not one yet and funds it on testnet. Before that
+	 * there is nothing to show it on.
+	 *
+	 * A failure here is not fatal and is not hidden either: the address stays
+	 * null, the screens keep the demo one, and the offline note is already
+	 * telling the person what they are looking at.
+	 */
+	useEffect(() => {
+		if (!online || step !== "accountReady") return
+		let cancelled = false
+
+		api.stellarAccount().then(
+			(account) => {
+				if (!cancelled) setStellarAddress(account.publicKey)
+			},
+			(error) => {
+				if (!(error instanceof ApiError) || error.status !== 401) {
+					console.error("Could not read the Stellar address", error)
+				}
+			},
+		)
+
+		return () => {
+			cancelled = true
+		}
+	}, [online, step])
 
 	/**
 	 * What still has to be remembered in the browser.
@@ -661,7 +704,14 @@ export function MockAccountProvider({ children }: { children: ReactNode }) {
 			leashes,
 			pledges,
 			splits,
-			chains: CHAINS,
+			/* One list, with the real address dropped into the Stellar row when
+			   there is one. Everything that shows an address reads this, so
+			   there is no second place to keep in step. */
+			chains: stellarAddress
+				? CHAINS.map((chain) =>
+						chain.name === "Stellar" ? { ...chain, address: stellarAddress } : chain,
+					)
+				: CHAINS,
 			sessions: SESSIONS,
 			notifications,
 			unread: notifications.filter((n) => !n.read).length,
@@ -724,8 +774,11 @@ export function MockAccountProvider({ children }: { children: ReactNode }) {
 						setEmail(account.email)
 						setNameValue(account.name)
 						setHandleValue(me.handle ?? "")
-						setPinSet(me.handle !== null)
-						setStep(me.handle ? "accountReady" : "signedUp")
+						const pin = await api.pinStatus().catch(() => ({ set: false }))
+						setPinSet(pin.set)
+						setStep(
+							!me.handle ? "signedUp" : pin.set ? "accountReady" : "handleSet",
+						)
 						if (readDemoFunded()) {
 							setFunded(true)
 							loadDemoData()
@@ -823,9 +876,24 @@ export function MockAccountProvider({ children }: { children: ReactNode }) {
 				setStep("handleSet")
 				return { ok: true, handle: newHandle }
 			},
-			setPin: () => {
+			/**
+			 * Sets the PIN.
+			 *
+			 * On the server, hashed, where it belongs. The browser never keeps
+			 * it: what comes back is only whether it was accepted, and the
+			 * reason when it was not.
+			 */
+			setPin: async (pin: string) => {
+				if (online) {
+					try {
+						await api.setPin(pin)
+					} catch (error) {
+						return messageFor(error)
+					}
+				}
 				setPinSet(true)
 				setStep("pinSet")
+				return null
 			},
 			finishOnboarding: () => {
 				setStep("accountReady")
@@ -970,6 +1038,7 @@ export function MockAccountProvider({ children }: { children: ReactNode }) {
 			email,
 			handle,
 			pinSet,
+			stellarAddress,
 			balance,
 			benjiAmount,
 			activity,

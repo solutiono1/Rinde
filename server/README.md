@@ -95,6 +95,13 @@ DATABASE_URL=postgres://rinde@127.0.0.1:5432/rinde_test npm test
 | GET | `/v1/me` | the account behind the cookie, and its handle |
 | PATCH | `/v1/me` | change the display name |
 | POST | `/v1/me/handle` | claim the handle |
+| GET | `/v1/custody/account` | the account's Stellar address, made and funded on first ask |
+| GET | `/v1/custody/pin` | whether a PIN is set |
+| POST | `/v1/custody/pin` | set it, once |
+| PUT | `/v1/custody/pin` | change it, with the old one |
+| POST | `/v1/custody/pin/verify` | confirm the PIN for one exact action, and get a grant |
+| POST | `/v1/custody/pay` | send XLM, spending that grant |
+| GET | `/v1/custody/log` | what has signed, or tried to |
 
 Every route that changes something refuses a request whose `Origin` is not the
 app or the API. Sign-up is limited per IP, sign-in per address and per IP.
@@ -113,6 +120,41 @@ Put the two values in `.env`.
 Google needs a real domain for a deployed redirect URI, so the hosted version
 needs the domain before this works outside localhost.
 
+## Custody
+
+Every account gets a real Stellar address. The key behind it is made by a
+custodian, and which custodian is holding it is in the `chain_accounts` row
+and in `/v1/health`, so a build never has to be guessed at.
+
+Today that custodian is `local-dev`: the key is generated here and encrypted
+with `CUSTODY_MASTER_KEY`. The keys and the signatures are real. The custody
+is not, because whoever holds this server and this database can sign. It
+refuses to start when `NODE_ENV` is production, and that refusal is not
+configurable.
+
+Turnkey is the one SECURITY.md section 2.1 locks in. `src/custody/turnkey.ts`
+holds its place and refuses every call with the reason, rather than shipping a
+client written from memory against an API nobody checked.
+
+### The gate
+
+Signing in gets you the app. Moving money needs the PIN as well, checked on
+the signing call rather than on the screen that asks for it:
+
+1. `POST /v1/custody/pin/verify` with the PIN, the action, and the exact
+   details of what it moves.
+2. The server hashes those details into a grant: single use, five minutes, and
+   bound to that one action.
+3. `POST /v1/custody/pay` spends the grant. The transaction is built here from
+   the same values, so a grant for two dollars cannot sign two thousand.
+
+The browser never sends a transaction, only an intent. A grant arrives in the
+response body and belongs in memory, never in a cookie, because a cookie would
+ride along with every request and carry the second lock with it.
+
+Five wrong PINs lock the gate for fifteen minutes, and a locked gate does not
+look at the PIN at all.
+
 ## Rules that are not negotiable here
 
 - Every query is parameterised. There is no string interpolation of values
@@ -130,3 +172,8 @@ needs the domain before this works outside localhost.
   time, so neither tells an attacker whether an address is real.
 - An ID token from Google is checked for issuer, audience, expiry and a
   verified address before it counts as proof of anything.
+- The PIN is Argon2id, like the password, and is never stored or logged.
+- A signing grant is spent by the UPDATE that checks it, so two requests racing
+  with one grant produce one signature and one refusal.
+- Every attempt to sign is logged, successful or not. Never the payload and
+  never the signature.

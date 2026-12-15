@@ -1,10 +1,12 @@
 import { Hono } from "hono"
 import { cors } from "hono/cors"
+import { custodian } from "./custody/index.js"
 import { pool } from "./db.js"
 import { env } from "./env.js"
 import { checkAvailability } from "./handles.js"
 import { sameOrigin, withSession, type AppEnv } from "./middleware.js"
 import { authRoutes } from "./routes/auth.js"
+import { custodyRoutes } from "./routes/custody.js"
 import { meRoutes } from "./routes/me.js"
 
 /**
@@ -27,7 +29,7 @@ export function createApp() {
 			origin: env.appOrigin,
 			credentials: true,
 			allowHeaders: ["Content-Type"],
-			allowMethods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+			allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
 		}),
 	)
 	app.use("/v1/*", sameOrigin)
@@ -36,7 +38,13 @@ export function createApp() {
 	app.get("/v1/health", async (c) => {
 		try {
 			await pool.query("select 1")
-			return c.json({ ok: true, db: "up", google: env.google !== null })
+			return c.json({
+				ok: true,
+				db: "up",
+				google: env.google !== null,
+				network: env.network,
+				custodian: custodian().name,
+			})
 		} catch {
 			return c.json({ ok: false, db: "down" }, 503)
 		}
@@ -56,6 +64,7 @@ export function createApp() {
 
 	app.route("/v1/auth", authRoutes())
 	app.route("/v1/me", meRoutes())
+	app.route("/v1/custody", custodyRoutes())
 
 	app.notFound((c) => c.json({ error: "Not found." }, 404))
 

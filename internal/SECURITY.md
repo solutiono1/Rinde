@@ -82,6 +82,30 @@ radius of a compromised session cookie alone: an attacker with a stolen
 session still can't move funds without also passing the device-bound
 biometric or the PIN.
 
+### 2.3a Built, 2026-12-15 — the gate, in code
+
+Migration `003_custody.sql` and `server/src/{pins,grants,payments,chain-accounts}.ts`.
+
+- PIN is Argon2id in `account_pins`, never stored and never logged. 4 to 6
+  digits; obvious ones refused; five wrong tries lock the row for fifteen
+  minutes, and a locked row is not checked against the PIN at all.
+- A pass through the gate issues a row in `signing_grants`: token stored as
+  SHA-256, single use, five minutes, bound to `action` plus a SHA-256 of the
+  action's details.
+- Spending it is the UPDATE that checks it, so two requests racing with one
+  grant produce one signature and one refusal.
+- The browser never sends a transaction. `POST /v1/custody/pay` takes a
+  destination and an amount and the server builds the transaction from them,
+  hashing the same values it checks the grant against. This is the difference
+  between the PIN gating the action and the PIN gating a screen.
+- `signing_log` records every attempt with its outcome. Never the payload,
+  never the signature.
+
+What is **not** done: the custodian is `local-dev`, which generates the key on
+this server and wraps it under `CUSTODY_MASTER_KEY`. Real keys, real
+signatures, not real custody. It refuses to run when `NODE_ENV` is production.
+Turnkey (2.1) is still the ship-blocking item for mainnet.
+
 ### 2.4 Post-quantum signatures (ML-DSA, Protocol 30) — locked decision
 
 Adopted for a reason specific to being custodial, not as a generic feature:

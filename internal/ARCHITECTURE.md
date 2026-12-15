@@ -228,9 +228,8 @@ What moved off localStorage and onto the server: who you are, whether you are
 signed in, and which handle you hold. `MockAccountProvider` asks `/v1/me` at
 boot instead of reading a cookie it wrote itself.
 
-What is still local, and still demo: every number. Balance, activity, leashes,
-pledges, splits and the PIN. There is no money backend yet, and the PIN belongs
-with custody.
+What is still local, and still demo: the numbers. Balance, activity, leashes,
+pledges and splits. The PIN moved to the server with step 3, below.
 
 **The offline fallback is visible, not silent.** If `/v1/health` does not
 answer, the app runs on its own demo data and every screen carries a "No
@@ -239,7 +238,40 @@ a lie about what you are looking at.
 
 Stack as built: Node + TypeScript, Hono (runs unchanged on Workers later),
 `pg`, plain SQL migrations with a `migrations` table, `hash-wasm` for Argon2id,
-Zod at every request boundary, Vitest against a real Postgres. 69 tests.
+Zod at every request boundary, Vitest against a real Postgres.
+
+### 5.3 Custody and the gate, 2026-12-15 — step 3
+
+Migration `003_custody.sql`: `chain_accounts`, `account_pins`,
+`signing_grants`, `signing_log`.
+
+**Who holds the key.** `src/custody/` is one interface with two
+implementations. `local.ts` generates an ed25519 Stellar key here and wraps it
+with AES-256-GCM under `CUSTODY_MASTER_KEY`; it throws in its constructor when
+`NODE_ENV` is production. `turnkey.ts` is the one SECURITY.md 2.1 locks in and
+is **not built**: it refuses every call and names what is missing, rather than
+carrying a client written from memory against an API nobody verified.
+`custody/index.ts` picks one at boot, and refuses to boot in production without
+Turnkey. `chain_accounts.custodian` and `/v1/health` both say which is running.
+
+**The gate.** `POST /v1/custody/pin/verify` takes the PIN plus the exact action
+and its details, and returns a grant: single use, five minutes, bound to a
+SHA-256 of those details. `POST /v1/custody/pay` spends it. The transaction is
+built on the server from the same values, so the browser never sends an XDR and
+a grant for two dollars cannot sign two thousand. The grant is in the response
+body, held in memory; a cookie would ride along with every request and carry
+the second lock with it.
+
+PIN: Argon2id, 4 to 6 digits, obvious ones refused, five wrong tries locks it
+for fifteen minutes, and a locked gate does not look at the PIN. Every attempt
+to sign is logged, successful or not, without the payload or the signature.
+
+**Proven on testnet, 2026-12-15.** Address
+`GDXJKYC3T3KKSR4AWDY2K6AXFRNWDFGCBWPCGDCLW7MNBGW2SWSXMXK6` sent 25 XLM to
+another Rinde account, transaction
+`ed8ba5f90c1b50f306a0b2eca2059769564837325496e5c572d67da245935bd9`, ledger
+6264148. The same grant was refused for a larger amount before that and refused
+again as a replay after it. 117 tests.
 
 ## 6. Stack (confirmed; `server/` built on it 2026-12-15)
 

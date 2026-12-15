@@ -4,8 +4,22 @@ import OnboardingCard from "../../components/onboarding/OnboardingCard"
 import { useMockAccount } from "../../providers/MockAccountProvider"
 import styles from "./SetupPin.module.css"
 
+/**
+ * The second lock.
+ *
+ * Signing in gets you into Rinde. This is what lets anything move, and it is
+ * checked on the server on the signing call itself, not here. The screen's job
+ * is to take it once and never hold on to it.
+ *
+ * Face ID still ends here. A phone's biometric unlocks a PIN, it does not
+ * replace one, so the PIN is set first and the device gate goes on top of it.
+ */
+
 const biometricAvailable =
 	typeof window !== "undefined" && "PublicKeyCredential" in window
+
+const MIN = 4
+const MAX = 6
 
 export default function SetupPin() {
 	const navigate = useNavigate()
@@ -16,6 +30,7 @@ export default function SetupPin() {
 	const [pin, setPinValue] = useState("")
 	const [confirmPin, setConfirmPin] = useState("")
 	const [error, setError] = useState<string | null>(null)
+	const [saving, setSaving] = useState(false)
 
 	if (step === "anonymous") {
 		return <Navigate to="/signup" replace />
@@ -24,33 +39,37 @@ export default function SetupPin() {
 		return <Navigate to="/signup/handle" replace />
 	}
 
-	function registerBiometric() {
-		// Real flow: WebAuthn registration ceremony (SimpleWebAuthn), stores a
-		// device-bound credential. This gate is separate from login. It's
-		// required before any signing call, every time (SECURITY.md §2.3).
-		commitPin()
-		navigate("/signup/ready")
-	}
+	const digits = (value: string) => value.replace(/\D/g, "").slice(0, MAX)
 
-	function handlePinSubmit(e: React.FormEvent) {
+	async function handlePinSubmit(e: React.FormEvent) {
 		e.preventDefault()
-		if (pin.length < 6) {
-			setError("Use at least 6 digits.")
+		if (pin.length < MIN) {
+			setError(`Use ${MIN} to ${MAX} digits.`)
 			return
 		}
 		if (pin !== confirmPin) {
-			setError("PINs don't match.")
+			setError("Those do not match.")
+			return
+		}
+
+		setSaving(true)
+		/* The server has the last word on whether a PIN is good enough. It
+		   turns down the ones everybody tries first, and its sentence is the
+		   one shown. */
+		const problem = await commitPin(pin)
+		setSaving(false)
+		if (problem) {
+			setError(problem)
 			return
 		}
 		setError(null)
-		commitPin()
 		navigate("/signup/ready")
 	}
 
 	return (
 		<OnboardingCard
 			stepIndex={2}
-			title="Set up your wallet PIN"
+			title="Set your PIN"
 			subtitle="A second lock, on the money rather than the app. You will use it every time you move money."
 		>
 			{mode === "choose" ? (
@@ -58,9 +77,9 @@ export default function SetupPin() {
 					<button
 						type="button"
 						className="btn-primary"
-						onClick={registerBiometric}
+						onClick={() => setMode("pin")}
 					>
-						Use Face ID / fingerprint
+						Use Face ID or fingerprint
 					</button>
 					<button
 						type="button"
@@ -69,52 +88,47 @@ export default function SetupPin() {
 					>
 						Use a PIN instead
 					</button>
+					<p className={styles.note}>
+						Face ID unlocks your PIN, so you set the PIN first.
+					</p>
 				</>
 			) : (
 				<form className={styles.form} onSubmit={handlePinSubmit}>
 					<label className={styles.label}>
-						Choose a PIN (6+ digits)
+						Choose a PIN
 						<input
 							className="rinde-input"
 							type="password"
 							inputMode="numeric"
 							pattern="[0-9]*"
+							autoComplete="new-password"
 							value={pin}
-							onChange={(e) =>
-								setPinValue(e.target.value.replace(/\D/g, "").slice(0, 10))
-							}
-							placeholder="••••••"
+							onChange={(e) => setPinValue(digits(e.target.value))}
+							placeholder="••••"
 							required
 						/>
 					</label>
 					<label className={styles.label}>
-						Confirm PIN
+						Again
 						<input
 							className="rinde-input"
 							type="password"
 							inputMode="numeric"
 							pattern="[0-9]*"
+							autoComplete="new-password"
 							value={confirmPin}
-							onChange={(e) =>
-								setConfirmPin(e.target.value.replace(/\D/g, "").slice(0, 10))
-							}
-							placeholder="••••••"
+							onChange={(e) => setConfirmPin(digits(e.target.value))}
+							placeholder="••••"
 							required
 						/>
 					</label>
 					{error && <p className={styles.error}>{error}</p>}
-					<button type="submit" className="btn-primary">
-						Set PIN
+					<button type="submit" className="btn-primary" disabled={saving}>
+						{saving ? "Setting your PIN" : "Set PIN"}
 					</button>
-					{biometricAvailable && (
-						<button
-							type="button"
-							className="btn-link"
-							onClick={() => setMode("choose")}
-						>
-							← Use biometric instead
-						</button>
-					)}
+					<p className={styles.note}>
+						{MIN} to {MAX} digits. Not your birthday, and not 1234.
+					</p>
 				</form>
 			)}
 		</OnboardingCard>
