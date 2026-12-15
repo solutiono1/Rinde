@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { Bell, Check, Search } from "lucide-react"
 import { useMockAccount } from "../../providers/MockAccountProvider"
-import { greet, localTime, localZone } from "../../lib/greeting"
+import { greet } from "../../lib/greeting"
 import CommandPalette from "./CommandPalette"
 import s from "./TopBar.module.css"
 
@@ -26,8 +26,8 @@ export default function TopBar() {
 	const [bellOpen, setBellOpen] = useState(false)
 	const bell = useRef<HTMLDivElement>(null)
 
-	/* The clock has to be the viewer's own, and it has to keep up: a session
-	   left open across 17:00 should stop saying good afternoon. */
+	/* The greeting is the viewer's own time of day, and it has to keep up: a
+	   session left open across 17:00 should stop saying good afternoon. */
 	const [now, setNow] = useState(() => new Date())
 	useEffect(() => {
 		const id = window.setInterval(() => setNow(new Date()), 60_000)
@@ -75,17 +75,15 @@ export default function TopBar() {
 		}
 	}, [bellOpen])
 
-	const zone = localZone()
-
 	return (
 		<>
+			{/* The palette dims and blurs the page behind it. The bell now does the
+			    same, so the two overlays read as one behaviour rather than two. */}
+			{bellOpen ? <div className={s.scrim} aria-hidden="true" /> : null}
+
 			<header className={s.bar}>
 				<div className={s.greetBlock}>
 					<p className={s.greet}>{greet(name, now)}</p>
-					<p className={s.clock}>
-						{localTime(now)}
-						{zone ? ` · ${zone.replace(/_/g, " ")}` : ""}
-					</p>
 				</div>
 
 				<button
@@ -100,7 +98,10 @@ export default function TopBar() {
 				</button>
 
 				<div className={s.right}>
-					<div className={s.bellWrap} ref={bell}>
+					<div
+						className={`${s.bellWrap} ${bellOpen ? s.bellWrapOpen : ""}`}
+						ref={bell}
+					>
 						<button
 							type="button"
 							className={s.icon}

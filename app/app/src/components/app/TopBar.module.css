@@ -1,3 +1,12 @@
+/* The same dim and blur the command palette uses. One behaviour, two panels. */
+.scrim {
+	position: fixed;
+	inset: 0;
+	z-index: 60;
+	background: rgba(14, 26, 20, 0.32);
+	backdrop-filter: blur(2px);
+}
+
 .bar {
 	display: flex;
 	align-items: center;
@@ -25,14 +34,6 @@
 	text-overflow: ellipsis;
 }
 
-.clock {
-	font-size: var(--body-sm);
-	color: var(--ink-muted);
-	margin: 2px 0 0;
-	white-space: nowrap;
-	overflow: hidden;
-	text-overflow: ellipsis;
-}
 
 /* ---------------------------------------------------------------- search */
 
@@ -91,6 +92,12 @@
 
 .bellWrap {
 	position: relative;
+}
+
+/* Lifted over the scrim while the panel is open, so the bell stays clickable
+   and the panel stays sharp while everything behind it dims. */
+.bellWrapOpen {
+	z-index: 61;
 }
 
 .icon {
@@ -263,9 +270,6 @@
 		font-size: 18px;
 	}
 
-	.clock {
-		display: none;
-	}
 
 	.searchLabel,
 	.kbd {

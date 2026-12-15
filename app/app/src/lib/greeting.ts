@@ -18,19 +18,3 @@ export function greet(name: string, date: Date = new Date()) {
 	const base = greetingFor(date)
 	return name ? `${base}, ${name}` : base
 }
-
-/** The viewer's time zone, e.g. "Asia/Qatar". Used to say where that clock is. */
-export function localZone() {
-	try {
-		return Intl.DateTimeFormat().resolvedOptions().timeZone || ""
-	} catch {
-		return ""
-	}
-}
-
-/** Short local clock, e.g. "6:10 pm". */
-export function localTime(date: Date = new Date()) {
-	return date
-		.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
-		.toLowerCase()
-}
