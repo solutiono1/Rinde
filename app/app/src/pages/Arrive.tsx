@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react"
+import { Link } from "react-router-dom"
 import { QRCodeSVG } from "qrcode.react"
 import {
 	Banknote,
 	Building2,
 	Check,
-	ChevronRight,
 	Copy,
 	Link2,
 	QrCode,
@@ -358,7 +358,9 @@ export default function Arrive() {
 										Straight out to an address on Stellar.
 									</div>
 								</div>
-								<ChevronRight size={18} className={s.chevron} aria-hidden="true" />
+								<Link to="/send-out" className="btn-link">
+									Send out
+								</Link>
 							</li>
 							<li className={a.doorRow}>
 								<span className={s.chip}>

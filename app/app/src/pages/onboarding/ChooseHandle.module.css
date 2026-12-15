@@ -66,3 +66,53 @@
 .statusTaken {
 	color: var(--error);
 }
+
+/* A taken name is a dead end unless you hand back somewhere to go. Three
+   chips, free at the moment they are drawn, one tap to take one. */
+.ideas {
+	display: flex;
+	flex-direction: column;
+	gap: var(--s-2);
+}
+
+.ideasLead {
+	font-size: var(--body-sm);
+	color: var(--ink-muted);
+	margin: 0;
+}
+
+.ideaRow {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--s-2);
+}
+
+/* Two classes and the same pseudo-class count as the scaffold's own button
+   rule, or its grey hover wins on specificity. */
+.ideaRow .idea {
+	border: 1px solid var(--hairline);
+	border-radius: 999px;
+	background: var(--canvas-alt);
+	color: var(--ink);
+	font-size: var(--body-sm);
+	font-weight: 600;
+	padding: 6px 14px;
+	cursor: pointer;
+	transition:
+		border-color var(--dur-ui) var(--ease),
+		background var(--dur-ui) var(--ease);
+}
+
+.ideaRow .idea:hover:not(:disabled) {
+	border-color: var(--accent);
+	background: var(--accent-soft);
+	color: var(--accent-ink, var(--ink));
+}
+
+.note {
+	font-size: var(--body-sm);
+	line-height: 1.55;
+	color: var(--ink-muted);
+	margin: 0;
+	text-align: center;
+}

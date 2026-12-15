@@ -91,6 +91,19 @@ In `app/app/src/lib/handle.ts`, so the page only renders the verdict:
   second reading that collapses repeated letters so `fuuuck` and `a_s_s` are
   caught too. A short allowlist runs first, or the filter refuses Scunthorpe,
   analysis and shiitake.
+- **A handle is unique across Rinde, so it is scarce.** The registry in the
+  same file holds the names that are gone, and `claimHandle` adds the one you
+  take, so a second account cannot have it. The live version is a unique index
+  on the server, checked at claim time, not only at keystroke time.
+- **A taken name comes back with three that are free.** `suggestHandles` builds
+  the candidates a person would have tried anyway (`name1`, `realname`,
+  `name26`, `itsname`, `name_`, `namehq`, ...) and runs every one back through
+  `checkHandle`, so a suggestion is never reserved, blocked or already held.
+  One tap fills the field.
+- **It is a Rinde handle, not a name service.** It works between Rinde accounts
+  and nowhere else. It is not an ENS or SNS domain, not `name.rinde`, not
+  `name@rinde`, and not a wallet address. The page says so under the field so
+  nobody expects to resolve it from another app.
 - **It is a screen, not a guarantee.** The live build still needs a report
   path and a server-side list.
 

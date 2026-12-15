@@ -65,6 +65,7 @@ export default function CommandPalette({
 			["/leash", "Leash", "Spend caps for other people", "allowance cap limit", Link2],
 			["/pledge", "Pledge", "Lock money behind a goal", "commit goal stake", PieChart],
 			["/arrive", "Add money", "Cash, crypto or a card", "deposit fund top up cash out", Plus],
+			["/send-out", "Send out", "To an address on a chain", "withdraw out address chain stellar", Plus],
 			["/settings", "Settings", "Account and security", "profile account pin", Settings],
 			["/debug", "Contracts", "Soroban contract console", "developer soroban", LifeBuoy],
 		].map(([to, label, hint, keywords, icon]) => ({

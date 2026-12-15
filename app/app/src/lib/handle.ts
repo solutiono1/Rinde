@@ -40,8 +40,61 @@ const RESERVED = new Set([
 	"undefined",
 ])
 
-/** Handles another account already holds. Real version is a live lookup. */
-const TAKEN = new Set(["jules", "mira", "corner", "ade01", "nadia"])
+/**
+ * Handles another account already holds.
+ *
+ * A handle is unique across the whole of Rinde, so it is scarce: the first
+ * person to claim a name keeps it and nobody else can have it. This list
+ * stands in for the registry until there is one, and it is deliberately long
+ * enough that short common names are gone, which is what the real thing will
+ * feel like on day one.
+ */
+const TAKEN = new Set([
+	"jules", "mira", "nadia", "kofi", "amara", "chidi", "zara", "yusuf",
+	"omar", "fatima", "layla", "noah", "liam", "emma", "olivia", "ava",
+	"sofia", "lucas", "mateo", "diego", "hana", "yuki", "sakura", "wei",
+	"chen", "priya", "arjun", "rohan", "aisha", "ibrahim", "musa", "amina",
+	"grace", "faith", "hope", "peace", "blessing", "miracle", "gift",
+	"money", "cash", "bank", "pay", "send", "wallet", "crypto", "stellar",
+	"bitcoin", "ether", "solana", "trade", "trader", "invest", "fund",
+	"alpha", "beta", "delta", "omega", "nova", "atlas", "orbit", "comet",
+	"pilot", "captain", "legend", "king", "queen", "boss", "chief", "prime",
+	"first", "one", "two", "zero", "nine", "lucky", "lion", "tiger", "eagle",
+	"shark", "wolf", "bear", "bull", "fox", "hawk", "cobra", "viper",
+	"john", "james", "david", "mike", "sarah", "mary", "anna", "lisa",
+	"alex", "sam", "max", "leo", "ray", "kim", "lee", "ali", "ade", "tobi",
+	"dami", "femi", "seun", "kemi", "bola", "tunde", "chika", "ngozi",
+	"solution", "builder", "maker", "dev", "design", "studio", "labs",
+	"hello", "world", "test", "demo", "user", "me", "you", "us",
+])
+
+const CLAIMED_KEY = "rinde.handles"
+
+/** Handles claimed on this browser. Part of the same scarcity, same session. */
+function claimedHere(): string[] {
+	try {
+		const raw = window.localStorage.getItem(CLAIMED_KEY)
+		return raw ? (JSON.parse(raw) as string[]) : []
+	} catch {
+		return []
+	}
+}
+
+/** Called when a handle is actually taken, so nobody else gets it after. */
+export function claimHandleLocally(handle: string) {
+	try {
+		const list = claimedHere()
+		if (!list.includes(handle)) {
+			window.localStorage.setItem(CLAIMED_KEY, JSON.stringify([...list, handle]))
+		}
+	} catch {
+		// No storage, no registry. The rest of the rules still apply.
+	}
+}
+
+function isTaken(handle: string) {
+	return TAKEN.has(handle) || claimedHere().includes(handle)
+}
 
 /**
  * Long enough that a legitimate word is unlikely to contain one. Checked
@@ -255,8 +308,45 @@ export function checkHandle(raw: string): HandleVerdict {
 	if (RESERVED.has(value)) {
 		return { state: "taken", message: `@${value} is reserved.` }
 	}
-	if (TAKEN.has(value)) {
+	if (isTaken(value)) {
 		return { state: "taken", message: `@${value} is taken.` }
 	}
 	return { state: "free", message: `@${value} is available.` }
+}
+
+/**
+ * Three names close to the one that was taken, and actually free.
+ *
+ * Every candidate goes back through checkHandle, so a suggestion can never be
+ * reserved, too short, blocked by the word filter or already claimed. The
+ * order is deliberate: the ones a person would have tried themselves first.
+ */
+export function suggestHandles(raw: string, count = 3): string[] {
+	const base = cleanHandle(raw).slice(0, MAX_LENGTH - 4)
+	if (!base) return []
+
+	const year = new Date().getFullYear() % 100
+	const candidates = [
+		`${base}1`,
+		`real${base}`,
+		`${base}${year}`,
+		`its${base}`,
+		`${base}_`,
+		`${base}hq`,
+		`the${base}`,
+		`${base}pay`,
+		`${base}00`,
+		`my${base}`,
+		`${base}x`,
+		`${base}${Math.floor(Math.random() * 90) + 10}`,
+	]
+
+	const out: string[] = []
+	for (const candidate of candidates) {
+		if (out.length === count) break
+		const cleaned = cleanHandle(candidate)
+		if (out.includes(cleaned)) continue
+		if (checkHandle(cleaned).state === "free") out.push(cleaned)
+	}
+	return out
 }

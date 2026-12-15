@@ -12,6 +12,7 @@ import Legal from "./pages/Legal"
 import Pledge from "./pages/Pledge"
 import Receive from "./pages/Receive"
 import Send from "./pages/Send"
+import SendOut from "./pages/SendOut"
 import Settings from "./pages/Settings"
 import Split from "./pages/Split"
 import Wallet from "./pages/Wallet"
@@ -48,6 +49,7 @@ function App() {
 				<Route path="/earn" element={<Earn />} />
 				<Route path="/receive" element={<Receive />} />
 				<Route path="/send" element={<Send />} />
+				<Route path="/send-out" element={<SendOut />} />
 				<Route path="/split" element={<Split />} />
 				<Route path="/leash" element={<Leash />} />
 				<Route path="/pledge" element={<Pledge />} />

@@ -8,6 +8,7 @@ import {
 	useState,
 } from "react"
 import type { ReactNode } from "react"
+import { claimHandleLocally } from "../lib/handle"
 import {
 	clearSession,
 	findKnownAccount,
@@ -194,6 +195,8 @@ interface MockAccountState {
 	) => void
 	settleShare: (splitId: string, handle: string) => void
 	cashOut: (amount: number, destination: string) => string
+	/** Outbound to an address on a chain. UX.md section 8. */
+	sendOut: (chain: string, address: string, amount: number) => string
 	earnMore: (amount: number) => void
 	moveToBalance: (amount: number) => void
 	createGoal: (name: string, target: number) => void
@@ -626,6 +629,12 @@ export function MockAccountProvider({ children }: { children: ReactNode }) {
 				setNameValue("")
 			},
 			claimHandle: (newHandle) => {
+				/* A handle is unique across the whole of Rinde, so claiming it
+				   has to take it off the board for everybody else. The real
+				   version is a unique index on the server; this writes it into
+				   the browser registry so the scarcity is at least honest for
+				   as long as this browser lives. */
+				claimHandleLocally(newHandle)
 				setHandleValue(newHandle)
 				setStep("handleSet")
 			},
@@ -693,6 +702,12 @@ export function MockAccountProvider({ children }: { children: ReactNode }) {
 			},
 			cashOut: (amount, destination) =>
 				spend(amount, "send", `Cashed out to ${destination}`),
+			sendOut: (chain, address, amount) =>
+				spend(
+					amount,
+					"send",
+					`Sent out to ${chain}, ${address.slice(0, 4)}…${address.slice(-4)}`,
+				),
 			earnMore: (amount) => {
 				setBenjiAmount((b) => Math.min(balance, b + amount))
 			},

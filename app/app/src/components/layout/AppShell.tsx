@@ -7,6 +7,7 @@ import {
 	PieChart,
 	Settings,
 	PiggyBank,
+	Rocket,
 	Split,
 	Wallet,
 	type LucideIcon,
@@ -30,6 +31,7 @@ const NAV_MAIN: Entry[] = [
 ]
 
 const NAV_MORE: Entry[] = [
+	{ to: "/send-out", label: "Send out", icon: Rocket },
 	{ to: "/leash", label: "Leash", icon: Link2 },
 	{ to: "/pledge", label: "Pledge", icon: PieChart },
 ]

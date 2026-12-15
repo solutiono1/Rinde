@@ -2,14 +2,19 @@ import { useEffect, useState } from "react"
 import { Navigate, useNavigate } from "react-router-dom"
 import OnboardingCard from "../../components/onboarding/OnboardingCard"
 import { useMockAccount } from "../../providers/MockAccountProvider"
-import { MIN_LENGTH, checkHandle, cleanHandle } from "../../lib/handle"
+import { MIN_LENGTH, checkHandle, cleanHandle, suggestHandles } from "../../lib/handle"
 import type { HandleVerdict } from "../../lib/handle"
 import styles from "./ChooseHandle.module.css"
 
 /* The rules themselves live in lib/handle.ts: a four character floor, a
-   charset, the reserved list and the word filter. This page only shows what
-   they decided. The availability check is still a fake round trip, so the
-   delay reads the way a real lookup will. */
+   charset, the reserved list, the word filter and the registry. This page only
+   shows what they decided. The availability check is still a fake round trip,
+   so the delay reads the way a real lookup will.
+
+   A handle is unique across Rinde, which means it is scarce: once somebody
+   holds a name, nobody else can. A dead end is a bad screen, so a taken name
+   comes back with three near misses that are actually free, which is how every
+   name service worth using handles it. */
 
 export default function ChooseHandle() {
 	const navigate = useNavigate()
@@ -17,6 +22,7 @@ export default function ChooseHandle() {
 	const [value, setValue] = useState("")
 	const [checking, setChecking] = useState(false)
 	const [verdict, setVerdict] = useState<HandleVerdict>({ state: "empty" })
+	const [ideas, setIdeas] = useState<string[]>([])
 
 	useEffect(() => {
 		const local = checkHandle(value)
@@ -25,8 +31,10 @@ export default function ChooseHandle() {
 		if (local.state !== "free") {
 			setChecking(false)
 			setVerdict(local)
+			setIdeas(local.state === "taken" ? suggestHandles(value) : [])
 			return
 		}
+		setIdeas([])
 		setChecking(true)
 		const timer = setTimeout(() => {
 			setVerdict(local)
@@ -83,9 +91,30 @@ export default function ChooseHandle() {
 						{checking ? "Checking availability" : verdict.message}
 					</p>
 				)}
+				{ideas.length > 0 && !checking && (
+					<div className={styles.ideas}>
+						<p className={styles.ideasLead}>These are free:</p>
+						<div className={styles.ideaRow}>
+							{ideas.map((idea) => (
+								<button
+									key={idea}
+									type="button"
+									className={styles.idea}
+									onClick={() => setValue(idea)}
+								>
+									@{idea}
+								</button>
+							))}
+						</div>
+					</div>
+				)}
 				<button type="submit" className="btn-primary" disabled={!free}>
 					Continue
 				</button>
+				<p className={styles.note}>
+					Your handle works inside Rinde, between Rinde accounts. It is not
+					a wallet address and not a domain name.
+				</p>
 			</form>
 		</OnboardingCard>
 	)

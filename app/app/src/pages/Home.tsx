@@ -9,6 +9,7 @@ import {
 	PiggyBank,
 	Plus,
 	Receipt,
+	Rocket,
 	Split,
 	type LucideIcon,
 } from "lucide-react"
@@ -31,6 +32,7 @@ const ACTIONS: { to: string; label: string; icon: LucideIcon }[] = [
 	{ to: "/arrive", label: "Add money", icon: Plus },
 	{ to: "/send", label: "Send", icon: ArrowUpRight },
 	{ to: "/receive", label: "Receive", icon: ArrowDownLeft },
+	{ to: "/send-out", label: "Send out", icon: Rocket },
 	{ to: "/split", label: "Split", icon: Split },
 	{ to: "/leash", label: "Leash", icon: Link2 },
 	{ to: "/pledge", label: "Pledge", icon: PieChart },
