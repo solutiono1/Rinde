@@ -260,12 +260,12 @@ export default function Home() {
 						<Icon3D name="3d-coin" size={44} />
 					</div>
 					<p className={styles.earnBody}>
-						Your balance sits in BENJI, a tokenized money market fund. Spending
-						redeems only what that payment needs.
+						Your balance sits in a money market fund and earns while it waits.
+						Spending redeems only what that payment needs.
 					</p>
 					<dl className={styles.earnStats}>
 						<div>
-							<dt>Held in BENJI</dt>
+							<dt>Earning</dt>
 							<dd className={show ? "numeric" : styles.masked}>
 								{show ? usd(benjiAmount) : MASK}
 							</dd>

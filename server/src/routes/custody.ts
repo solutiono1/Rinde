@@ -9,6 +9,7 @@ import {
 } from "../chain-accounts.js"
 import { custodian } from "../custody/index.js"
 import { env } from "../env.js"
+import { coverPayment } from "../fund/spend.js"
 import {
 	actionHash,
 	consumeGrant,
@@ -270,6 +271,26 @@ export function custodyRoutes() {
 			return c.json({ error: GRANT_MESSAGE[spent.reason] }, 403)
 		}
 
+		/* Most of the balance is earning, so the cash on hand is usually less
+		   than the balance on screen. Redeem exactly the shortfall, under this
+		   payment's own grant, and leave the rest earning. Nobody is asked to
+		   move money out of the fund first; that would be the invest button
+		   backwards. */
+		const covered = await coverPayment(account, paymentDetails(intent).amount, meta(c))
+		if (!covered.ok) {
+			await logSigning({
+				accountId: session.accountId,
+				chain: "stellar",
+				network: env.network,
+				action: "stellar.payment",
+				custodian: account.custodian,
+				outcome: "refused",
+				detail: `short ${covered.short}, earning ${covered.earning}`,
+				...meta(c),
+			})
+			return c.json({ error: "That is more than you have.", short: covered.short }, 400)
+		}
+
 		const result = await sendPayment(account, intent, {
 			action: "stellar.payment",
 			...meta(c),
@@ -277,7 +298,14 @@ export function custodyRoutes() {
 		if (!result.ok) {
 			return c.json({ error: PAYMENT_MESSAGE[result.problem], detail: result.detail }, 400)
 		}
-		return c.json({ hash: result.hash, createdAccount: result.createdAccount })
+		return c.json({
+			hash: result.hash,
+			createdAccount: result.createdAccount,
+			/* Said out loud, because the person should know their earning
+			   balance went down by exactly this and not by more. */
+			redeemed: covered.redeemed,
+			redeemHash: covered.hash,
+		})
 	})
 
 	/** What has signed, or tried to. Settings shows this. */

@@ -27,6 +27,8 @@ export const ACTIONS = [
 	"pledge.create",
 	"split.create",
 	"account.setup",
+	"fund.deposit",
+	"fund.redeem",
 ] as const
 
 export type Action = (typeof ACTIONS)[number]

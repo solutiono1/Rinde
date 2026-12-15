@@ -118,3 +118,12 @@
 		grid-column: 2;
 	}
 }
+
+/* The PIN field only shows when a move will actually sign something, so it
+   sits under the amount row rather than taking a place in it. */
+.pinRow {
+	display: grid;
+	gap: var(--space-2);
+	margin-top: var(--space-3);
+	max-width: 12rem;
+}

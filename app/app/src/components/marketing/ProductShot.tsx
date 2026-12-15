@@ -79,9 +79,9 @@ const SCREENS: Record<View, Screen> = {
 		],
 		sideTitle: "Yield and earn",
 		sideBody:
-			"Your balance sits in BENJI, a tokenized money market fund. Spending redeems only what that payment needs.",
+			"Your balance sits in a money market fund. Spending redeems only what that payment needs.",
 		sideStats: [
-			["Held in BENJI", "$1,284.60"],
+			["Earning", "$1,284.60"],
 			["Earned so far", "$2.94"],
 		],
 		sideCta: "Open Earn",
@@ -153,10 +153,10 @@ const SCREENS: Record<View, Screen> = {
 		earned: "$2.94",
 		listTitle: "Earnings",
 		rows: [
-			{ label: "Today", meta: "BENJI", amount: "+$0.11", tone: "in" },
-			{ label: "Yesterday", meta: "BENJI", amount: "+$0.10", tone: "in" },
-			{ label: "This week", meta: "BENJI", amount: "+$0.68", tone: "in" },
-			{ label: "This month", meta: "BENJI", amount: "+$2.94", tone: "in" },
+			{ label: "Today", meta: "Fund", amount: "+$0.11", tone: "in" },
+			{ label: "Yesterday", meta: "Fund", amount: "+$0.10", tone: "in" },
+			{ label: "This week", meta: "Fund", amount: "+$0.68", tone: "in" },
+			{ label: "This month", meta: "Fund", amount: "+$2.94", tone: "in" },
 		],
 		sideTitle: "Yield and earn",
 		sideBody:
@@ -182,7 +182,7 @@ const SCREENS: Record<View, Screen> = {
 		rows: [
 			{ label: "Amount", meta: "USDC", amount: "$24.00" },
 			{ label: "Network fee", meta: "Stellar", amount: "$0.00001" },
-			{ label: "Redeemed from", meta: "BENJI", amount: "$24.00" },
+			{ label: "Redeemed from", meta: "Fund", amount: "$24.00" },
 			{ label: "Arrives", meta: "Stellar", amount: "Instant" },
 		],
 		sideTitle: "What it costs you",

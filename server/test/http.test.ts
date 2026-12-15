@@ -29,6 +29,7 @@ describe("GET /v1/health", () => {
 			google: false,
 			network: "testnet",
 			custodian: "local-dev",
+			fund: "rinde-fund-testnet",
 		})
 	})
 })

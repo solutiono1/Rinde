@@ -19,7 +19,7 @@ const RPC_URL = "https://soroban-testnet.stellar.org"
 export const EXPLORER = "https://stellar.expert/explorer/testnet/contract"
 
 export type RindeContract = {
-	key: "account" | "leash" | "pledge" | "split"
+	key: "account" | "leash" | "pledge" | "split" | "fund"
 	name: string
 	id: string
 	/** One line. What it is for, not how it works. */
@@ -50,6 +50,12 @@ export const CONTRACTS: RindeContract[] = [
 		name: "Split",
 		id: "CBBN64WD22RFQZD77EMLLMJQFMV7HO4U4Z5JG6M5A34GDPMRPQFVDYMJ",
 		what: "A group tab. Each person settles their own share, straight to whoever paid.",
+	},
+	{
+		key: "fund",
+		name: "Fund",
+		id: "CDCT33FTZ6L4LRUEHG6MAKNCPQSDTJ4TQQO6CQ4SX4WUEUHYPH6SMEXR",
+		what: "Where an idle balance earns. A testnet stand-in for BENJI, which is mainnet only.",
 	},
 ]
 

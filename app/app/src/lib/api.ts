@@ -116,6 +116,43 @@ export type SigningLogEntry = {
 	at: string
 }
 
+/**
+ * The productive balance, as the server reports it.
+ *
+ * The rate is split in three on purpose. `grossBps` is what the fund pays,
+ * `spreadBps` is what Rinde keeps, and `netBps` is what the person actually
+ * earns. Showing only the last one would be honest; showing only the first
+ * would not, and hiding the middle one is how every other app does it.
+ */
+export type FundPositionFromServer = {
+	shares: string
+	pending: string
+	grossBps: number
+	spreadBps: number
+	netBps: number
+	since: number | null
+}
+
+export type FundFromServer = {
+	/** Which fund is actually behind the balance. */
+	fund: string
+	asset: string
+	/** False when it cannot be used, which is true of BENJI today. */
+	configured: boolean
+	/** One sentence about where the money is. Shown, not hidden. */
+	note: string
+	/** Cash kept back so the account can still pay a fee. */
+	float: number
+	minimum: number
+	ready: boolean
+	position: FundPositionFromServer | null
+	error?: string
+}
+
+export type SweepResult =
+	| { moved: false; why: string; idle: string }
+	| { moved: true; amount: string; hash: string }
+
 export type HandleVerdictFromServer =
 	| { state: "free"; handle: string }
 	| { state: "taken"; handle: string; message: string; suggestions: string[] }
@@ -189,8 +226,29 @@ export const api = {
 	stellarAccount: () => call<StellarAccountFromServer>("/v1/custody/account"),
 
 	pay: (grant: string, destination: string, amount: string) =>
-		call<{ hash: string; createdAccount: boolean }>("/v1/custody/pay", {
+		call<{
+			hash: string
+			createdAccount: boolean
+			/** What the payment took out of the fund. Null when it took nothing. */
+			redeemed: string | null
+			redeemHash: string | null
+		}>("/v1/custody/pay", {
 			body: { grant, destination, amount },
+		}),
+
+	fund: () => call<FundFromServer>("/v1/fund"),
+
+	/** Puts idle cash to work. Safe to call again; it moves nothing twice. */
+	sweep: () => call<SweepResult>("/v1/fund/sweep", { body: {} }),
+
+	fundDeposit: (grant: string, amount: string) =>
+		call<{ amount: string; hash: string }>("/v1/fund/deposit", {
+			body: { grant, amount },
+		}),
+
+	fundRedeem: (grant: string, amount: string) =>
+		call<{ amount: string; hash: string }>("/v1/fund/redeem", {
+			body: { grant, amount },
 		}),
 
 	signingLog: () => call<{ entries: SigningLogEntry[] }>("/v1/custody/log"),

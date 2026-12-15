@@ -12,8 +12,10 @@ import e from "./Earn.module.css"
 
 export default function Earn() {
 	const {
+		online,
 		balance,
 		benjiAmount,
+		fundInfo,
 		earnApy,
 		earnedToDate,
 		goals,
@@ -29,13 +31,19 @@ export default function Earn() {
 	const cash = Math.max(0, Math.round((balance - benjiAmount) * 100) / 100)
 	const [amount, setAmount] = useState("")
 	const [moveError, setMoveError] = useState("")
+	/* Online, moving money by hand signs, so it needs the PIN. Offline there
+	   is nothing to sign and the field stays out of the way. */
+	const [pin, setPin] = useState("")
+	const [busy, setBusy] = useState(false)
+	const position = fundInfo?.position ?? null
+	const needsPin = online && position !== null
 
 	const [goalOpen, setGoalOpen] = useState(false)
 	const [goalName, setGoalName] = useState("")
 	const [goalTarget, setGoalTarget] = useState("")
 	const [goalError, setGoalError] = useState("")
 
-	function move(direction: "in" | "out") {
+	async function move(direction: "in" | "out") {
 		const value = Number(amount)
 		if (!Number.isFinite(value) || value <= 0) {
 			setMoveError("Enter an amount above zero.")
@@ -49,10 +57,23 @@ export default function Earn() {
 			setMoveError(`You have ${usd(benjiAmount)} in the fund.`)
 			return
 		}
+		if (needsPin && !pin) {
+			setMoveError("Confirm with your PIN.")
+			return
+		}
 		setMoveError("")
+		setBusy(true)
+		const problem =
+			direction === "in"
+				? await earnMore(value, pin || undefined)
+				: await moveToBalance(value, pin || undefined)
+		setBusy(false)
+		setPin("")
+		if (problem) {
+			setMoveError(problem)
+			return
+		}
 		setAmount("")
-		if (direction === "in") earnMore(value)
-		else moveToBalance(value)
 	}
 
 	function submitGoal(ev: React.FormEvent) {
@@ -92,8 +113,12 @@ export default function Earn() {
 							</div>
 						</div>
 						<span className={e.apy}>
-							{(earnApy * 100).toFixed(1)}% a year
-							<span className={e.apyNote}>indicative</span>
+							{(earnApy * 100).toFixed(2)}% a year
+							<span className={e.apyNote}>
+								{position
+									? `after Rinde's ${(position.spreadBps / 100).toFixed(2)}%`
+									: "indicative"}
+							</span>
 						</span>
 					</div>
 
@@ -127,6 +152,7 @@ export default function Earn() {
 								type="button"
 								className="btn-primary"
 								onClick={() => move("in")}
+								disabled={busy}
 							>
 								<ArrowDownToLine size={16} strokeWidth={2} aria-hidden="true" />
 								Earn more
@@ -135,18 +161,38 @@ export default function Earn() {
 								type="button"
 								className="btn-secondary"
 								onClick={() => move("out")}
+								disabled={busy}
 							>
 								<ArrowUpToLine size={16} strokeWidth={2} aria-hidden="true" />
 								Move to balance
 							</button>
 						</div>
+						{needsPin ? (
+							<div className={e.pinRow}>
+								<label className={s.label} htmlFor="earn-pin">
+									PIN
+								</label>
+								<input
+									id="earn-pin"
+									className="rinde-input"
+									type="password"
+									inputMode="numeric"
+									autoComplete="off"
+									placeholder="••••"
+									value={pin}
+									onChange={(ev) => setPin(ev.target.value)}
+								/>
+							</div>
+						) : null}
 						{moveError ? <p className={s.error}>{moveError}</p> : null}
 					</div>
 
 					<p className={s.cardNote}>
-						Nothing is locked. Spending redeems only what that payment needs, so
-						the rest keeps earning. The rate is published by the fund and moves
-						with short term interest rates, which means it is not a promise.
+						Nothing is locked, and nothing had to be moved here by hand. Money
+						that arrives goes to work on its own, and spending redeems only what
+						that payment needs, so the rest keeps earning. The rate is the
+						fund's and moves with short term interest rates, which means it is
+						not a promise.
 					</p>
 				</section>
 
@@ -156,19 +202,27 @@ export default function Earn() {
 					</div>
 
 					<ul className={s.list}>
+						{/* What is actually behind the balance, named as it is. On
+						    testnet that is a stand-in contract, because BENJI is a real
+						    fund on mainnet whose issuer authorizes every holder. Saying
+						    "Live" next to Franklin Templeton here would be a lie. */}
 						<li className={e.venueRow}>
 							<span className={`${s.chip} ${s.chipAccent}`}>
 								<Target size={18} strokeWidth={1.75} aria-hidden="true" />
 							</span>
 							<div>
-								<div className={s.rowLabel}>BENJI</div>
+								<div className={s.rowLabel}>
+									{position ? "Rinde fund, testnet" : "BENJI"}
+								</div>
 								<div className={s.rowMeta}>
-									Franklin Templeton's tokenized government money market fund, held
-									on Stellar.
+									{fundInfo?.note ??
+										"Franklin Templeton's tokenized government money market fund, held on Stellar."}
 								</div>
 							</div>
 							<div className={s.rowRight}>
-								<span className={`${s.pill} ${s.pillLive}`}>Live</span>
+								<span className={`${s.pill} ${position ? s.pillLive : ""}`}>
+									{position ? "Live" : "Mainnet"}
+								</span>
 								<span className="numeric">
 									{hideAmounts ? MASK : usd(benjiAmount)}
 								</span>
@@ -179,10 +233,10 @@ export default function Earn() {
 								<Plus size={18} strokeWidth={1.75} aria-hidden="true" />
 							</span>
 							<div>
-								<div className={s.rowLabel}>More venues</div>
+								<div className={s.rowLabel}>BENJI</div>
 								<div className={s.rowMeta}>
-									One fund today. Others get added only after they clear the same
-									custody review.
+									Franklin Templeton's fund, on mainnet. Its issuer authorizes
+									every holder, so Rinde holds it once that is in place.
 								</div>
 							</div>
 							<div className={s.rowRight}>

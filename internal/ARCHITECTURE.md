@@ -145,6 +145,7 @@ printing a list somebody typed.
 | `rinde-leash` | `CDQKKYMASVFBVWO44DT7BJEASD5YMXRS53CJ46MOPZLEFMDFDNGI52AS` | |
 | `rinde-pledge` | `CAYSDT54HGL4LWOVECQ2HT2TANCWUDXJDRRCSVL5EN7OUYNHHUJP3UNK` | |
 | `rinde-split` | `CBBN64WD22RFQZD77EMLLMJQFMV7HO4U4Z5JG6M5A34GDPMRPQFVDYMJ` | |
+| `rinde-fund` | `CDCT33FTZ6L4LRUEHG6MAKNCPQSDTJ4TQQO6CQ4SX4WUEUHYPH6SMEXR` | added in step 5; a testnet stand-in for BENJI, never deployed to mainnet |
 
 **`rinde-account`** is a Soroban custom account, which is why an address can
 outlive the keys behind it. Owner keys never expire; session keys do, and
@@ -182,6 +183,71 @@ with funds stuck in the middle.
 Not done here: the Leash, Pledge and Split screens still run on demo data.
 Pointing them at these contracts needs the server to build and sign contract
 calls behind the PIN gate, which belongs with the money work in steps 5 and 6.
+
+### 3.2 The productive balance, 2026-12-15 — step 5
+
+The locked product decision was: money goes to work by itself, there is no
+invest button, and the instant somebody spends, exactly the amount being spent
+is redeemed and the rest keeps earning. All three are now true on testnet and
+proved on the ledger.
+
+**Why there is a fifth contract at all.** BENJI cannot be integrated yet, and
+that is a fact about Franklin Templeton's issuer rather than an opinion.
+CONTEXT.md carries the three findings and the sources. Short version: the
+issuer sets `auth_required`, `auth_revocable` and `auth_clawback_enabled`, so
+no trustline works without their authorization; BENJI is not on testnet; and
+65 mainnet issuers use the code `BENJI`, so the issuer is pinned in source and
+the code is never matched on its own.
+
+**`rinde-fund`** is the stand-in: stable share price, one share per unit in,
+yield accrued by the second as new shares, paid out of a pot the admin topped
+up. Those are BENJI's mechanics with none of its substance, and the contract
+says so in its own header. 16 tests. It is configured at 384 basis points
+gross with an 84 point Rinde spread, which is FOBXX's 3.84% seven-day yield of
+2026-11-27 and leaves the holder 3.00%.
+
+**The server side**, in `server/src/fund/`:
+
+| File | What it is |
+|---|---|
+| `types.ts` | the `Fund` interface, so nothing above knows which fund is behind a balance |
+| `benji.ts` | the real one, refusing every call, with the reasons and a six item list of what has to exist first |
+| `demo.ts` | the stand-in, talking to the contract |
+| `sweep.ts` | idle cash into the fund, no PIN, with the reasoning written out |
+| `spend.ts` | redeem exactly what a payment is short, and nothing else |
+| `index.ts` | one choice, made at boot, printed at `/v1/health` |
+
+`server/src/soroban.ts` is new and does the two shapes of contract call: a read
+is a simulation on an account that does not exist, costing nothing and signing
+nothing; a write goes through the custodian, which is the only thing that can
+sign, so it is already behind the PIN gate by construction.
+
+**Where the PIN is and is not.** A deposit into the fund does not need one.
+The contract only pays out to the account that paid in, so the money has not
+left the person's control and no grant would make it safer; requiring a PIN
+there would be the invest button in disguise. A payment does need one, and the
+redemption that funds it rides on that payment's own grant rather than asking
+twice. A hand-made deposit or redemption on the Earn screen is a deliberate
+move, so it goes through the gate like anything else that signs on purpose.
+
+**Endpoints.** `GET /v1/fund` reads position and rates, split into what the
+fund pays and what Rinde keeps. `POST /v1/fund/sweep` puts idle cash to work
+and is safe to call again. `POST /v1/fund/deposit` and `POST /v1/fund/redeem`
+are grant-gated. `POST /v1/custody/pay` now covers its own shortfall first.
+
+**Proved on testnet**, through the running API rather than in a test:
+friendbot funded 10000 XLM, the sweep moved 9996.99 into the fund with no
+button pressed and kept 2.998 as cash. A 25 XLM payment out of that 2.998
+redeemed **23.0116194** to the stroop, left 9973.978 earning, and the
+accrual was already running. Asking for 99999 was refused before a transaction
+was built, naming the shortfall. A hand redemption needed the PIN; a bogus
+grant and a replay were both refused. The signing log holds all five lines.
+
+**What is still open.** The 2 XLM float and the 1 XLM minimum are picked, not
+derived. The sweep runs when the balance screen loads; step 6, the arrival
+router, is what will call it the moment money actually lands, which is what
+"deposit on arrival" means in full. And the Leash, Pledge and Split screens
+still run on demo data.
 
 ## 4. The liquidation / arrival router (cross-chain "Arrive" flow)
 

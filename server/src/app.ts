@@ -1,12 +1,14 @@
 import { Hono } from "hono"
 import { cors } from "hono/cors"
 import { custodian } from "./custody/index.js"
+import { fund } from "./fund/index.js"
 import { pool } from "./db.js"
 import { env } from "./env.js"
 import { checkAvailability } from "./handles.js"
 import { sameOrigin, withSession, type AppEnv } from "./middleware.js"
 import { authRoutes } from "./routes/auth.js"
 import { custodyRoutes } from "./routes/custody.js"
+import { fundRoutes } from "./routes/fund.js"
 import { meRoutes } from "./routes/me.js"
 
 /**
@@ -44,6 +46,7 @@ export function createApp() {
 				google: env.google !== null,
 				network: env.network,
 				custodian: custodian().name,
+				fund: fund().name,
 			})
 		} catch {
 			return c.json({ ok: false, db: "down" }, 503)
@@ -65,6 +68,7 @@ export function createApp() {
 	app.route("/v1/auth", authRoutes())
 	app.route("/v1/me", meRoutes())
 	app.route("/v1/custody", custodyRoutes())
+	app.route("/v1/fund", fundRoutes())
 
 	app.notFound((c) => c.json({ error: "Not found." }, 404))
 

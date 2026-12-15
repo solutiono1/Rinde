@@ -85,7 +85,7 @@ const ITEMS = [
 	},
 	{
 		q: "What is BENJI?",
-		a: "A tokenized money market fund run by Franklin Templeton. Rinde holds your balance in it so it is not idle.",
+		a: "A tokenized money market fund run by Franklin Templeton, issued on Stellar. It is where Rinde holds balances on mainnet. Its issuer authorizes every holder, so that is in progress, and testnet runs on a stand-in.",
 	},
 	{
 		q: "How much does it earn?",

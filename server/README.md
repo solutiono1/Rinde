@@ -102,6 +102,10 @@ DATABASE_URL=postgres://rinde@127.0.0.1:5432/rinde_test npm test
 | POST | `/v1/custody/pin/verify` | confirm the PIN for one exact action, and get a grant |
 | POST | `/v1/custody/pay` | send XLM, spending that grant |
 | GET | `/v1/custody/log` | what has signed, or tried to |
+| GET | `/v1/fund` | what is earning, and at what rate, split into the fund's and Rinde's |
+| POST | `/v1/fund/sweep` | put idle cash to work. No PIN, and `src/fund/sweep.ts` says why |
+| POST | `/v1/fund/deposit` | deposit a chosen amount, spending a grant |
+| POST | `/v1/fund/redeem` | take a chosen amount back to cash, spending a grant |
 
 Every route that changes something refuses a request whose `Origin` is not the
 app or the API. Sign-up is limited per IP, sign-in per address and per IP.
@@ -155,6 +159,25 @@ ride along with every request and carry the second lock with it.
 Five wrong PINs lock the gate for fifteen minutes, and a locked gate does not
 look at the PIN at all.
 
+## The productive balance
+
+Money that is sitting in cash above a small float goes into a money market
+fund on its own. There is no invest button, and spending redeems exactly what
+that payment is short and not a unit more, so the rest never stops earning.
+
+On mainnet the fund is BENJI, Franklin Templeton's tokenized government money
+market fund on Stellar. `src/fund/benji.ts` implements it and refuses every
+call, because its issuer sets `auth_required` and no trustline works until
+Franklin Templeton authorizes it, and because BENJI does not exist on testnet.
+The file lists what has to be true before it can stop refusing. On testnet the
+fund is `rinde-fund`, a stand-in contract with the same mechanics and nothing
+behind it, which says so on screen.
+
+The PIN sits where money leaves your control. A deposit does not need one: the
+contract pays out only to the account that paid in, so nobody else can move
+those shares and no grant makes that safer. A payment does need one, and the
+redemption that funds it rides on that same grant rather than asking twice.
+
 ## Rules that are not negotiable here
 
 - Every query is parameterised. There is no string interpolation of values
@@ -177,3 +200,9 @@ look at the PIN at all.
   with one grant produce one signature and one refusal.
 - Every attempt to sign is logged, successful or not. Never the payload and
   never the signature.
+- A fund is pinned by issuer address, never matched by asset code. Sixty five
+  mainnet issuers use the code `BENJI` and one of them is Franklin Templeton.
+- The stand-in fund never runs on mainnet. `FUND_CONTRACT.mainnet` is null and
+  asking for it throws rather than falling back to something.
+- A rate on screen is split into what the fund pays and what Rinde keeps.
+  Showing only the net number would be honest; hiding the spread is not.

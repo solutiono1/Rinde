@@ -37,7 +37,7 @@ const STEPS = [
 		tab: "It earns",
 		tint: styles.tintCream,
 		title: "It works while it sits",
-		body: "Your balance is held in BENJI, a tokenized money market fund. Rates vary and are shown live.",
+		body: "Your balance sits in a tokenized money market fund and earns while it waits. Rates vary and are shown live.",
 		link: "How custody works",
 		to: "#custody",
 	},

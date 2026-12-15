@@ -149,7 +149,7 @@ export default function Send() {
 							) : null}
 						</ul>
 						<p className={s.cardNote}>
-							This redeems ${money(value)} from BENJI at the moment it sends.
+							This redeems ${money(value)} from your earning balance as it sends.
 							The rest of your balance keeps earning.
 						</p>
 						<div style={{ marginTop: "var(--s-6)" }}>

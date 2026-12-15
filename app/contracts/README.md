@@ -1,6 +1,6 @@
 # Rinde contracts
 
-Four Soroban contracts. Rust 1.93, soroban-sdk 28.0.0, built for
+Five Soroban contracts. Rust 1.93, soroban-sdk 28.0.0, built for
 `wasm32v1-none`.
 
 | Crate | What it is |
@@ -9,6 +9,7 @@ Four Soroban contracts. Rust 1.93, soroban-sdk 28.0.0, built for
 | `rinde-leash` | A capped, revocable allowance, backed by the token's own allowance. |
 | `rinde-pledge` | Locked funds, a witness, a deadline, and a permissionless keeper call. |
 | `rinde-split` | A group tab. Each person settles their own share. |
+| `rinde-fund` | A stable price money market fund, for testnet only. Stands in for BENJI, which is mainnet only and whose issuer authorizes every holder. |
 
 Deployed ids are in `../scaffold.yml` and on the app's `/debug` page, which
 reads them back off the ledger rather than printing a list.

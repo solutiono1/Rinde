@@ -10,6 +10,7 @@ import {
 import type { ReactNode } from "react"
 import { claimHandleLocally } from "../lib/handle"
 import { ApiError, ApiUnreachable, api, serverIsUp } from "../lib/api"
+import type { FundFromServer } from "../lib/api"
 import {
 	clearSession,
 	findKnownAccount,
@@ -187,6 +188,14 @@ interface MockAccountState {
 	displayCurrency: string
 	earnApy: number
 	earnedToDate: number
+	/**
+	 * The real fund behind the balance, or null when there is none to read.
+	 *
+	 * The Earn screen reads this to name the fund, show Rinde's spread, and
+	 * say plainly when what is behind the balance is a testnet stand-in rather
+	 * than Franklin Templeton's fund.
+	 */
+	fundInfo: FundFromServer | null
 	/** Null on success, otherwise the sentence to show under the form. */
 	signUp: (
 		method: AuthMethod,
@@ -216,8 +225,10 @@ interface MockAccountState {
 	cashOut: (amount: number, destination: string) => string
 	/** Outbound to an address on a chain. UX.md section 8. */
 	sendOut: (chain: string, address: string, amount: number) => string
-	earnMore: (amount: number) => void
-	moveToBalance: (amount: number) => void
+	/** Null on success, otherwise the sentence to show under the form. */
+	earnMore: (amount: number, pin?: string) => Promise<string | null>
+	/** Null on success, otherwise the sentence to show under the form. */
+	moveToBalance: (amount: number, pin?: string) => Promise<string | null>
 	createGoal: (name: string, target: number) => void
 	addToGoal: (id: string, amount: number) => void
 	setName: (name: string) => void
@@ -465,8 +476,24 @@ export function MockAccountProvider({ children }: { children: ReactNode }) {
 	 * CHAINS stands in then, and the screens say they are on demo data.
 	 */
 	const [stellarAddress, setStellarAddress] = useState<string | null>(null)
+	/**
+	 * Cash on the real Stellar account, in XLM, as Horizon reported it.
+	 *
+	 * Null until it has been read. Separate from the demo balance because the
+	 * two must never be added together: one is a number on this machine and
+	 * the other is money.
+	 */
+	const [chainCash, setChainCash] = useState<number | null>(null)
 	const [balance, setBalance] = useState(0)
 	const [benjiAmount, setBenjiAmount] = useState(0)
+	/**
+	 * The real productive balance, once the server has read it off Stellar.
+	 *
+	 * Null offline and null while it is being read. Everything derived from it
+	 * falls back to the demo numbers in that case, and the offline note on the
+	 * screen is already saying so.
+	 */
+	const [fundInfo, setFundInfo] = useState<FundFromServer | null>(null)
 	const [activity, setActivity] = useState<ActivityEvent[]>([])
 	const [leashes, setLeashes] = useState<Leash[]>([])
 	const [pledges, setPledges] = useState<PledgeRecord[]>([])
@@ -595,7 +622,15 @@ export function MockAccountProvider({ children }: { children: ReactNode }) {
 
 		api.stellarAccount().then(
 			(account) => {
-				if (!cancelled) setStellarAddress(account.publicKey)
+				if (cancelled) return
+				setStellarAddress(account.publicKey)
+				/* Only trust a balance Horizon actually answered with. An
+				   unreadable chain leaves this null, which the screens read as
+				   unknown rather than as zero. */
+				if (account.chainReadable) {
+					const native = account.balances.find((entry) => entry.asset === "XLM")
+					setChainCash(native ? Number(native.amount) : 0)
+				}
 			},
 			(error) => {
 				if (!(error instanceof ApiError) || error.status !== 401) {
@@ -608,6 +643,124 @@ export function MockAccountProvider({ children }: { children: ReactNode }) {
 			cancelled = true
 		}
 	}, [online, step])
+
+	/**
+	 * The productive balance, read for real.
+	 *
+	 * The sweep goes first, because CONTEXT.md decided there is no invest
+	 * button: money that is sitting in cash above the float goes to work by
+	 * itself, and the person finds out by seeing it already earning. It moves
+	 * nothing when there is nothing idle, so calling it on arrival at the
+	 * screen is safe and is what "deposit on arrival" looks like until step 6
+	 * can call it the moment money actually lands.
+	 *
+	 * Then the position is read. A read never signs anything, so a failure
+	 * here leaves the screens on demo numbers rather than on a wrong balance.
+	 */
+	const sweepThenRead = async () => {
+		try {
+			await api.sweep()
+		} catch (error) {
+			/* A sweep that could not run is not a reason to hide the balance. */
+			if (!(error instanceof ApiError) || error.status !== 401) {
+				console.error("Could not put idle cash to work", error)
+			}
+		}
+		/* Both sides, after the sweep. The cash balance read before it is the
+		   balance of a moment that has passed, and showing it beside a position
+		   taken after it makes the two add up to more than the person has. */
+		const [info, account] = await Promise.all([
+			api.fund().catch((error) => {
+				if (!(error instanceof ApiError) || error.status !== 401) {
+					console.error("Could not read the productive balance", error)
+				}
+				return null
+			}),
+			api.stellarAccount().catch(() => null),
+		])
+		if (account?.chainReadable) {
+			const native = account.balances.find((entry) => entry.asset === "XLM")
+			setChainCash(native ? Number(native.amount) : 0)
+		}
+		return info
+	}
+
+	const fundRead = useRef<Promise<FundFromServer | null> | null>(null)
+
+	const readFund = useCallback(() => {
+		/* One sweep at a time, and one answer shared by everyone waiting.
+		   React mounts effects twice in development, and two sweeps racing each
+		   other means the second one reads the position before the first one's
+		   deposit has landed, which shows a balance of nothing for money that is
+		   already earning. Sharing the promise is what stops that. */
+		if (!fundRead.current) {
+			fundRead.current = sweepThenRead().finally(() => {
+				fundRead.current = null
+			})
+		}
+		return fundRead.current
+	}, [])
+
+	/**
+	 * One hand-made move into or out of the fund.
+	 *
+	 * The PIN is confirmed against this exact amount, so the grant that comes
+	 * back fits nothing else. Then the position is read again, because the
+	 * number on screen should be the one on the ledger and not an optimistic
+	 * guess that a failed transaction would leave behind.
+	 */
+	const moveFund = useCallback(
+		async (direction: "deposit" | "redeem", amount: number, pin: string) => {
+			const asked = amount.toFixed(7)
+			const action = direction === "deposit" ? "fund.deposit" : "fund.redeem"
+			try {
+				const { grant } = await api.verifyPin(pin, action, {
+					amount: asked,
+					asset: "XLM",
+				})
+				if (direction === "deposit") await api.fundDeposit(grant, asked)
+				else await api.fundRedeem(grant, asked)
+			} catch (error) {
+				if (error instanceof ApiError) return error.message
+				if (error instanceof ApiUnreachable) return "Rinde cannot reach the server."
+				throw error
+			}
+			/* Read both sides back. Moving money changes the cash balance as
+			   well as the position, and a screen showing one of them stale is
+			   a screen that disagrees with itself. */
+			const [position, account] = await Promise.all([
+				api.fund().catch(() => null),
+				api.stellarAccount().catch(() => null),
+			])
+			setFundInfo(position)
+			if (account?.chainReadable) {
+				const native = account.balances.find((entry) => entry.asset === "XLM")
+				setChainCash(native ? Number(native.amount) : 0)
+			}
+			return null
+		},
+		[],
+	)
+
+	useEffect(() => {
+		/* Waits for the address. The sweep needs an account to sweep into, and
+		   the call above is the only thing that makes one, so running before it
+		   has answered just burns a request and reads a position of nothing. */
+		if (!online || step !== "accountReady" || !stellarAddress) return
+		let cancelled = false
+
+		readFund()
+			.then((info) => {
+				if (!cancelled && info) setFundInfo(info)
+			})
+			.catch((error: unknown) => {
+				console.error("Could not read the productive balance", error)
+			})
+
+		return () => {
+			cancelled = true
+		}
+	}, [online, step, stellarAddress, readFund])
 
 	/**
 	 * What still has to be remembered in the browser.
@@ -649,14 +802,27 @@ export function MockAccountProvider({ children }: { children: ReactNode }) {
 
 	/* The wallet reads assets, not raw numbers. Cash is whatever is not
 	   sitting in the fund; the fee reserve is held back from both. */
+	/**
+	 * What is actually earning, and what is actually spendable.
+	 *
+	 * Real numbers when the server answered with them, demo numbers otherwise,
+	 * and never a mixture of the two. `balance` is the sum of the two parts so
+	 * the home screen and the earn screen cannot disagree about the total.
+	 */
+	const live = online && fundInfo?.position != null && chainCash != null
+	const earning = live ? Number(fundInfo!.position!.shares) : benjiAmount
+	const spendable = live ? chainCash! : Math.max(0, balance - benjiAmount)
+	const total = live ? earning + chainCash! : balance
+
 	const assets = useMemo<Asset[]>(() => {
-		const cash = Math.max(0, Math.round((balance - benjiAmount) * 100) / 100)
 		return [
 			{
-				symbol: "BENJI",
-				name: "Franklin money market fund",
+				symbol: live ? "FUND" : "BENJI",
+				name: live
+					? "Money market fund, testnet stand-in"
+					: "Franklin money market fund",
 				logo: null,
-				units: benjiAmount,
+				units: earning,
 				price: 1,
 				change: 0,
 				note: "Earns while it sits. Redeemed only when you spend.",
@@ -666,7 +832,7 @@ export function MockAccountProvider({ children }: { children: ReactNode }) {
 				symbol: "USDC",
 				name: "Cash",
 				logo: "usdc",
-				units: cash,
+				units: spendable,
 				price: 1,
 				change: 0,
 				note: "Ready to send straight away.",
@@ -676,14 +842,14 @@ export function MockAccountProvider({ children }: { children: ReactNode }) {
 				symbol: "XLM",
 				name: "Network fee reserve",
 				logo: "xlm",
-				units: balance > 0 ? 2.5 : 0,
+				units: total > 0 ? 2.5 : 0,
 				price: 0.11,
 				change: 0,
 				note: "Held back for Stellar fees. Not part of your balance.",
 				kind: "fee",
 			},
 		]
-	}, [balance, benjiAmount])
+	}, [earning, live, spendable, total])
 
 	const displayName =
 		name || (handle ? handle[0].toUpperCase() + handle.slice(1) : "")
@@ -697,9 +863,9 @@ export function MockAccountProvider({ children }: { children: ReactNode }) {
 			email,
 			handle,
 			pinSet,
-			balance,
-			benjiAmount,
-			isYielding: benjiAmount > 0,
+			balance: total,
+			benjiAmount: earning,
+			isYielding: earning > 0,
 			activity,
 			leashes,
 			pledges,
@@ -723,8 +889,17 @@ export function MockAccountProvider({ children }: { children: ReactNode }) {
 			hideAmounts,
 			roundUp,
 			displayCurrency,
-			earnApy: EARN_APY,
-			earnedToDate: benjiAmount > 0 ? EARNED_TO_DATE : 0,
+			/* The rate the person earns, after Rinde's cut, straight off the
+			   contract. The demo number is only for the offline walkthrough. */
+			earnApy: fundInfo?.position
+				? fundInfo.position.netBps / 10_000
+				: EARN_APY,
+			earnedToDate: live
+				? Number(fundInfo!.position!.pending)
+				: earning > 0
+					? EARNED_TO_DATE
+					: 0,
+			fundInfo,
 			/**
 			 * Opens the account.
 			 *
@@ -961,11 +1136,30 @@ export function MockAccountProvider({ children }: { children: ReactNode }) {
 					"send",
 					`Sent out to ${chain}, ${address.slice(0, 4)}…${address.slice(-4)}`,
 				),
-			earnMore: (amount) => {
-				setBenjiAmount((b) => Math.min(balance, b + amount))
+			/**
+			 * Moving money into the fund by hand.
+			 *
+			 * Offline this is the demo number moving. Online it is a real
+			 * deposit, and because it signs, it goes through the PIN the same
+			 * way a payment does: confirm, get a grant for this exact amount,
+			 * spend the grant. Most money never comes through here at all; the
+			 * sweep already put it to work.
+			 */
+			earnMore: async (amount, pin) => {
+				if (!online) {
+					setBenjiAmount((b) => Math.min(balance, b + amount))
+					return null
+				}
+				if (!pin) return "Confirm with your PIN."
+				return moveFund("deposit", amount, pin)
 			},
-			moveToBalance: (amount) => {
-				setBenjiAmount((b) => Math.max(0, b - amount))
+			moveToBalance: async (amount, pin) => {
+				if (!online) {
+					setBenjiAmount((b) => Math.max(0, b - amount))
+					return null
+				}
+				if (!pin) return "Confirm with your PIN."
+				return moveFund("redeem", amount, pin)
 			},
 			createGoal: (name, target) => {
 				setGoals((list) => [
@@ -1041,6 +1235,11 @@ export function MockAccountProvider({ children }: { children: ReactNode }) {
 			stellarAddress,
 			balance,
 			benjiAmount,
+			fundInfo,
+			live,
+			earning,
+			total,
+			moveFund,
 			activity,
 			leashes,
 			pledges,

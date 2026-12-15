@@ -1124,6 +1124,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "rinde-fund"
+version = "0.0.2"
+dependencies = [
+ "soroban-sdk",
+]
+
+[[package]]
 name = "rinde-leash"
 version = "0.0.2"
 dependencies = [

@@ -95,6 +95,18 @@ contracts:
         type: contract
         source: CBBN64WD22RFQZD77EMLLMJQFMV7HO4U4Z5JG6M5A34GDPMRPQFVDYMJ
 
+  # The testnet stand-in for BENJI. Franklin Templeton's fund is mainnet only
+  # and its issuer requires authorization, so a testnet demo of the productive
+  # balance needs this instead. Mainnet reads BENJI and never deploys this.
+  rinde-fund:
+    networks:
+      testnet:
+        type: contract
+        source: CDCT33FTZ6L4LRUEHG6MAKNCPQSDTJ4TQQO6CQ4SX4WUEUHYPH6SMEXR
+      testnet-dev:
+        type: contract
+        source: CDCT33FTZ6L4LRUEHG6MAKNCPQSDTJ4TQQO6CQ4SX4WUEUHYPH6SMEXR
+
   # ------------------------------------------- Scaffold Stellar examples
   guess-the-number:
     networks:
