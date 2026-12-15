@@ -1,0 +1,61 @@
+import { Hono } from "hono"
+import { cors } from "hono/cors"
+import { env } from "./env.js"
+import { checkAvailability } from "./handles.js"
+import { pool } from "./db.js"
+
+/**
+ * The HTTP surface.
+ *
+ * Hono because it runs unchanged on Node now and on Cloudflare Workers later,
+ * which is where ARCHITECTURE.md section 6 puts this service. Routes are
+ * versioned from the first one, so the browser app never has to guess which
+ * shape it is talking to.
+ */
+
+export function createApp() {
+	const app = new Hono()
+
+	/* The browser sends the session cookie, so the origin has to be named
+	   exactly and credentials allowed. A wildcard would not carry it. */
+	app.use(
+		"/v1/*",
+		cors({
+			origin: env.appOrigin,
+			credentials: true,
+			allowHeaders: ["Content-Type"],
+			allowMethods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+		}),
+	)
+
+	app.get("/v1/health", async (c) => {
+		try {
+			await pool.query("select 1")
+			return c.json({ ok: true, db: "up" })
+		} catch {
+			return c.json({ ok: false, db: "down" }, 503)
+		}
+	})
+
+	/**
+	 * Is this handle free?
+	 *
+	 * The browser asks this while you type. It is also the only honest answer
+	 * about a name, because the browser cannot see the registry. The reply
+	 * carries suggestions when the name is gone, so a dead end never reaches
+	 * the screen.
+	 */
+	app.get("/v1/handles/:handle", async (c) => {
+		const verdict = await checkAvailability(c.req.param("handle"))
+		return c.json(verdict)
+	})
+
+	app.notFound((c) => c.json({ error: "Not found." }, 404))
+
+	app.onError((error, c) => {
+		console.error(error)
+		return c.json({ error: "Something went wrong on our side." }, 500)
+	})
+
+	return app
+}

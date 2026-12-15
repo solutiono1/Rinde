@@ -180,7 +180,27 @@ Key tables (not exhaustive — refine during build):
   account, for the "% of balance held productively" success metric (see
   `PRD.md` §7).
 
-## 6. Stack (proposed — confirm before scaffolding)
+### 5.1 Built, 2026-12-15 — `server/`
+
+First three tables are real and migrated, in `server/migrations/001_init.sql`:
+
+- `accounts` — id, email, Argon2id password hash (null for Google-only),
+  name, email_verified_at. Unique index on `lower(email)`.
+- `handles` — `handle` is the primary key, which is the uniqueness guarantee.
+  A row means the name is gone, whoever holds it. `account_id` is nullable so
+  a released name stays reserved rather than returning to the pool. Partial
+  unique index on `account_id` enforces one handle per account.
+- `reserved_handles` — seeded with the brand, impersonation and partner names,
+  in the table rather than in code so it grows without a deploy.
+- `sessions` — `token_hash` (SHA-256 of the cookie value, never the value),
+  `expires_at`, `revoked_at`, `rotated_from`. Revocable per row, which is what
+  makes "sign out everywhere" a single UPDATE.
+
+Stack as built: Node + TypeScript, Hono (runs unchanged on Workers later),
+`pg`, plain SQL migrations with a `migrations` table, `hash-wasm` for Argon2id,
+Vitest against a real Postgres. 31 tests.
+
+## 6. Stack (confirmed; `server/` built on it 2026-12-15)
 
 - **Frontend:** Next.js + React, same framework family as FLOAT (consistency
   for the user's own future maintenance, and a framework the user already

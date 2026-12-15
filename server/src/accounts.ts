@@ -1,0 +1,108 @@
+import { one, sql } from "./db.js"
+import { newId } from "./lib/ids.js"
+import { hashPassword } from "./lib/password.js"
+
+/**
+ * Accounts.
+ *
+ * An account is identity and nothing else: who you are, how you sign in, and
+ * the handle people pay. No balance, no key, no address. Money lives on chain
+ * and keys live with the custodian (SECURITY.md section 2.1), and keeping that
+ * line visible in the schema is how it stays true.
+ */
+
+export type Account = {
+	id: string
+	email: string
+	name: string
+	emailVerifiedAt: Date | null
+	hasPassword: boolean
+	createdAt: Date
+}
+
+type Row = {
+	id: string
+	email: string
+	name: string
+	email_verified_at: Date | null
+	password_hash: string | null
+	created_at: Date
+}
+
+function toAccount(row: Row): Account {
+	return {
+		id: row.id,
+		email: row.email,
+		name: row.name,
+		emailVerifiedAt: row.email_verified_at,
+		hasPassword: row.password_hash !== null,
+		createdAt: row.created_at,
+	}
+}
+
+const COLUMNS =
+	"id, email, name, email_verified_at, password_hash, created_at"
+
+export class EmailTaken extends Error {
+	constructor() {
+		super("An account with that email already exists.")
+	}
+}
+
+export async function createAccount(input: {
+	email: string
+	password?: string | null
+	name?: string
+	emailVerified?: boolean
+}): Promise<Account> {
+	const email = input.email.trim()
+	const passwordHash = input.password ? await hashPassword(input.password) : null
+
+	try {
+		const row = await one<Row>(
+			`insert into accounts (id, email, password_hash, name, email_verified_at)
+			 values ($1, $2, $3, $4, $5)
+			 returning ${COLUMNS}`,
+			[
+				newId("acc"),
+				email,
+				passwordHash,
+				input.name ?? "",
+				input.emailVerified ? new Date() : null,
+			],
+		)
+		return toAccount(row as Row)
+	} catch (error) {
+		/* 23505 is unique_violation. The index is on lower(email), so this is
+		   the only place that decides an address is already in use. */
+		if ((error as { code?: string }).code === "23505") throw new EmailTaken()
+		throw error
+	}
+}
+
+export async function findByEmail(email: string) {
+	const row = await one<Row>(
+		`select ${COLUMNS} from accounts where lower(email) = lower($1)`,
+		[email.trim()],
+	)
+	return row ? { account: toAccount(row), passwordHash: row.password_hash } : null
+}
+
+export async function findById(id: string) {
+	const row = await one<Row>(`select ${COLUMNS} from accounts where id = $1`, [id])
+	return row ? toAccount(row) : null
+}
+
+export async function setName(id: string, name: string) {
+	await sql("update accounts set name = $2, updated_at = now() where id = $1", [
+		id,
+		name,
+	])
+}
+
+export async function markEmailVerified(id: string) {
+	await sql(
+		"update accounts set email_verified_at = now(), updated_at = now() where id = $1",
+		[id],
+	)
+}
