@@ -56,7 +56,7 @@ export default function Send() {
 	}
 
 	return (
-		<div className={s.page}>
+		<div className={`${s.page} ${s.pageNarrow}`}>
 			<PageHead
 				icon="at"
 				title="Send"

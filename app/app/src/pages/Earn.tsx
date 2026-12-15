@@ -82,74 +82,117 @@ export default function Earn() {
 			/>
 
 			{/* ------------------------------------------------ earn balance */}
-			<section className={s.card}>
-				<div className={e.balanceTop}>
-					<div>
-						<span className={s.label}>Earning</span>
-						<div className={`numeric ${e.balance}`}>
-							{hideAmounts ? MASK : usd(benjiAmount)}
+			<div className={`${s.cols} ${s.colsLead}`}>
+				<section className={s.card}>
+					<div className={e.balanceTop}>
+						<div>
+							<span className={s.label}>Earning</span>
+							<div className={`numeric ${e.balance}`}>
+								{hideAmounts ? MASK : usd(benjiAmount)}
+							</div>
 						</div>
-					</div>
-					<span className={e.apy}>
-						{(earnApy * 100).toFixed(1)}% a year
-						<span className={e.apyNote}>indicative</span>
-					</span>
-				</div>
-
-				<div className={e.statRow}>
-					<div className={e.stat}>
-						<span className={s.label}>Earned so far</span>
-						<span className="numeric">
-							{hideAmounts ? MASK : usd(earnedToDate)}
+						<span className={e.apy}>
+							{(earnApy * 100).toFixed(1)}% a year
+							<span className={e.apyNote}>indicative</span>
 						</span>
 					</div>
-					<div className={e.stat}>
-						<span className={s.label}>In cash</span>
-						<span className="numeric">{hideAmounts ? MASK : usd(cash)}</span>
+
+					<div className={e.statRow}>
+						<div className={e.stat}>
+							<span className={s.label}>Earned so far</span>
+							<span className="numeric">
+								{hideAmounts ? MASK : usd(earnedToDate)}
+							</span>
+						</div>
+						<div className={e.stat}>
+							<span className={s.label}>In cash</span>
+							<span className="numeric">{hideAmounts ? MASK : usd(cash)}</span>
+						</div>
 					</div>
-				</div>
 
-				<div className={e.moveBox}>
-					<label className={s.label} htmlFor="earn-amount">
-						Amount
-					</label>
-					<div className={e.moveRow}>
-						<input
-							id="earn-amount"
-							className="rinde-input"
-							inputMode="decimal"
-							placeholder="0.00"
-							value={amount}
-							onChange={(ev) => setAmount(ev.target.value)}
-						/>
-						<button
-							type="button"
-							className="btn-primary"
-							onClick={() => move("in")}
-						>
-							<ArrowDownToLine size={16} strokeWidth={2} aria-hidden="true" />
-							Earn more
-						</button>
-						<button
-							type="button"
-							className="btn-secondary"
-							onClick={() => move("out")}
-						>
-							<ArrowUpToLine size={16} strokeWidth={2} aria-hidden="true" />
-							Move to balance
-						</button>
+					<div className={e.moveBox}>
+						<label className={s.label} htmlFor="earn-amount">
+							Amount
+						</label>
+						<div className={e.moveRow}>
+							<input
+								id="earn-amount"
+								className="rinde-input"
+								inputMode="decimal"
+								placeholder="0.00"
+								value={amount}
+								onChange={(ev) => setAmount(ev.target.value)}
+							/>
+							<button
+								type="button"
+								className="btn-primary"
+								onClick={() => move("in")}
+							>
+								<ArrowDownToLine size={16} strokeWidth={2} aria-hidden="true" />
+								Earn more
+							</button>
+							<button
+								type="button"
+								className="btn-secondary"
+								onClick={() => move("out")}
+							>
+								<ArrowUpToLine size={16} strokeWidth={2} aria-hidden="true" />
+								Move to balance
+							</button>
+						</div>
+						{moveError ? <p className={s.error}>{moveError}</p> : null}
 					</div>
-					{moveError ? <p className={s.error}>{moveError}</p> : null}
-				</div>
 
-				<p className={s.cardNote}>
-					Nothing is locked. Spending redeems only what that payment needs, so
-					the rest keeps earning. The rate is published by the fund and moves
-					with short term interest rates, which means it is not a promise.
-				</p>
-			</section>
+					<p className={s.cardNote}>
+						Nothing is locked. Spending redeems only what that payment needs, so
+						the rest keeps earning. The rate is published by the fund and moves
+						with short term interest rates, which means it is not a promise.
+					</p>
+				</section>
 
-			{/* -------------------------------------------------- projection */}
+				<section className={s.card}>
+					<div className={s.cardHead}>
+						<h2 className={s.cardTitle}>Where your money earns</h2>
+					</div>
+
+					<ul className={s.list}>
+						<li className={e.venueRow}>
+							<span className={`${s.chip} ${s.chipAccent}`}>
+								<Target size={18} strokeWidth={1.75} aria-hidden="true" />
+							</span>
+							<div>
+								<div className={s.rowLabel}>BENJI</div>
+								<div className={s.rowMeta}>
+									Franklin Templeton's tokenized government money market fund, held
+									on Stellar.
+								</div>
+							</div>
+							<div className={s.rowRight}>
+								<span className={`${s.pill} ${s.pillLive}`}>Live</span>
+								<span className="numeric">
+									{hideAmounts ? MASK : usd(benjiAmount)}
+								</span>
+							</div>
+						</li>
+						<li className={e.venueRow}>
+							<span className={s.chip}>
+								<Plus size={18} strokeWidth={1.75} aria-hidden="true" />
+							</span>
+							<div>
+								<div className={s.rowLabel}>More venues</div>
+								<div className={s.rowMeta}>
+									One fund today. Others get added only after they clear the same
+									custody review.
+								</div>
+							</div>
+							<div className={s.rowRight}>
+								<span className={s.pill}>Not yet</span>
+							</div>
+						</li>
+					</ul>
+				</section>
+			</div>
+
 			<section className={s.card}>
 				<ProjectionChart
 					principal={benjiAmount > 0 ? benjiAmount : 100}
@@ -157,206 +200,166 @@ export default function Earn() {
 				/>
 			</section>
 
-			{/* ----------------------------------------------- where it earns */}
-			<section className={s.card}>
-				<div className={s.cardHead}>
-					<h2 className={s.cardTitle}>Where your money earns</h2>
-				</div>
-
-				<ul className={s.list}>
-					<li className={e.venueRow}>
-						<span className={`${s.chip} ${s.chipAccent}`}>
-							<Target size={18} strokeWidth={1.75} aria-hidden="true" />
-						</span>
-						<div>
-							<div className={s.rowLabel}>BENJI</div>
-							<div className={s.rowMeta}>
-								Franklin Templeton's tokenized government money market fund, held
-								on Stellar.
-							</div>
-						</div>
-						<div className={s.rowRight}>
-							<span className={`${s.pill} ${s.pillLive}`}>Live</span>
-							<span className="numeric">
-								{hideAmounts ? MASK : usd(benjiAmount)}
-							</span>
-						</div>
-					</li>
-					<li className={e.venueRow}>
-						<span className={s.chip}>
-							<Plus size={18} strokeWidth={1.75} aria-hidden="true" />
-						</span>
-						<div>
-							<div className={s.rowLabel}>More venues</div>
-							<div className={s.rowMeta}>
-								One fund today. Others get added only after they clear the same
-								custody review.
-							</div>
-						</div>
-						<div className={s.rowRight}>
-							<span className={s.pill}>Not yet</span>
-						</div>
-					</li>
-				</ul>
-			</section>
-
-			{/* -------------------------------------------------------- goals */}
-			<section className={s.card}>
-				<div className={s.cardHead}>
-					<h2 className={s.cardTitle}>Goals</h2>
-					{goals.length > 0 && !goalOpen ? (
-						<button
-							type="button"
-							className="btn-link"
-							onClick={() => setGoalOpen(true)}
-						>
-							<Plus size={14} strokeWidth={2} aria-hidden="true" />
-							New goal
-						</button>
-					) : null}
-				</div>
-
-				{goals.length === 0 && !goalOpen ? (
-					<div className={e.emptyGoals}>
-						<span className={`${s.chip} ${s.chipAccent}`}>
-							<Target size={20} strokeWidth={1.75} aria-hidden="true" />
-						</span>
-						<p className={e.emptyTitle}>No goals yet</p>
-						<p className={s.tileSub}>
-							Name something you are saving for and put part of your balance
-							behind it.
-						</p>
-						<button
-							type="button"
-							className="btn-primary"
-							onClick={() => setGoalOpen(true)}
-						>
-							Create a goal
-						</button>
-					</div>
-				) : null}
-
-				{goalOpen ? (
-					<form className={s.form} onSubmit={submitGoal}>
-						<div className={s.field}>
-							<label className={s.label} htmlFor="goal-name">
-								What for
-							</label>
-							<input
-								id="goal-name"
-								className="rinde-input"
-								value={goalName}
-								onChange={(ev) => setGoalName(ev.target.value)}
-								placeholder="Rent buffer"
-							/>
-						</div>
-						<div className={s.field}>
-							<label className={s.label} htmlFor="goal-target">
-								Target
-							</label>
-							<input
-								id="goal-target"
-								className="rinde-input"
-								inputMode="decimal"
-								value={goalTarget}
-								onChange={(ev) => setGoalTarget(ev.target.value)}
-								placeholder="500.00"
-							/>
-						</div>
-						{goalError ? <p className={s.error}>{goalError}</p> : null}
-						<div className={s.actions}>
-							<button type="submit" className="btn-primary">
-								Save goal
-							</button>
+			<div className={s.cols}>
+				{/* -------------------------------------------------------- goals */}
+				<section className={s.card}>
+					<div className={s.cardHead}>
+						<h2 className={s.cardTitle}>Goals</h2>
+						{goals.length > 0 && !goalOpen ? (
 							<button
 								type="button"
 								className="btn-link"
-								onClick={() => {
-									setGoalOpen(false)
-									setGoalError("")
-								}}
+								onClick={() => setGoalOpen(true)}
 							>
-								Cancel
+								<Plus size={14} strokeWidth={2} aria-hidden="true" />
+								New goal
 							</button>
-						</div>
-					</form>
-				) : null}
+						) : null}
+					</div>
 
-				{goals.length > 0 ? (
-					<ul className={s.list}>
-						{goals.map((g) => (
-							<li key={g.id} className={s.listRow}>
-								<div>
-									<div className={s.rowLabel}>{g.name}</div>
-									<div className={s.rowMeta}>
-										{hideAmounts ? MASK : `${usd(g.saved)} of ${usd(g.target)}`}
-									</div>
-									<span className={s.bar}>
-										<span
-											className={s.barFill}
-											style={{
-												width: `${Math.min(100, (g.saved / g.target) * 100)}%`,
-											}}
-										/>
-									</span>
-								</div>
-								<div className={s.rowRight}>
-									<button
-										type="button"
-										className="btn-link"
-										onClick={() => addToGoal(g.id, 10)}
-									>
-										Add 10.00
-									</button>
-								</div>
-							</li>
-						))}
-					</ul>
-				) : null}
-			</section>
-
-			{/* ------------------------------------------------------- rules */}
-			<section className={s.card}>
-				<div className={s.cardHead}>
-					<h2 className={s.cardTitle}>Rules</h2>
-				</div>
-
-				<ul className={s.list}>
-					<li className={s.listRow}>
-						<div>
-							<div className={s.rowLabel}>Round up and save</div>
-							<div className={s.rowMeta}>
-								Round every payment up to the next dollar and put the difference
-								behind a goal. Needs card spending, which is not in this build.
-							</div>
-						</div>
-						<div className={s.rowRight}>
+					{goals.length === 0 && !goalOpen ? (
+						<div className={e.emptyGoals}>
+							<span className={`${s.chip} ${s.chipAccent}`}>
+								<Target size={20} strokeWidth={1.75} aria-hidden="true" />
+							</span>
+							<p className={e.emptyTitle}>No goals yet</p>
+							<p className={s.tileSub}>
+								Name something you are saving for and put part of your balance
+								behind it.
+							</p>
 							<button
 								type="button"
-								className={roundUp ? s.switchOn : s.switchOff}
-								role="switch"
-								aria-checked={roundUp}
-								aria-label="Round up and save"
-								onClick={toggleRoundUp}
+								className="btn-primary"
+								onClick={() => setGoalOpen(true)}
 							>
-								<span className={s.knob} />
+								Create a goal
 							</button>
 						</div>
-					</li>
-					<li className={s.listRow}>
-						<div>
-							<div className={s.rowLabel}>Move spare cash into the fund</div>
-							<div className={s.rowMeta}>
-								Already on. Anything that lands in your balance starts earning
-								the same day.
+					) : null}
+
+					{goalOpen ? (
+						<form className={s.form} onSubmit={submitGoal}>
+							<div className={s.field}>
+								<label className={s.label} htmlFor="goal-name">
+									What for
+								</label>
+								<input
+									id="goal-name"
+									className="rinde-input"
+									value={goalName}
+									onChange={(ev) => setGoalName(ev.target.value)}
+									placeholder="Rent buffer"
+								/>
 							</div>
-						</div>
-						<div className={s.rowRight}>
-							<span className={`${s.pill} ${s.pillLive}`}>On</span>
-						</div>
-					</li>
-				</ul>
-			</section>
+							<div className={s.field}>
+								<label className={s.label} htmlFor="goal-target">
+									Target
+								</label>
+								<input
+									id="goal-target"
+									className="rinde-input"
+									inputMode="decimal"
+									value={goalTarget}
+									onChange={(ev) => setGoalTarget(ev.target.value)}
+									placeholder="500.00"
+								/>
+							</div>
+							{goalError ? <p className={s.error}>{goalError}</p> : null}
+							<div className={s.actions}>
+								<button type="submit" className="btn-primary">
+									Save goal
+								</button>
+								<button
+									type="button"
+									className="btn-link"
+									onClick={() => {
+										setGoalOpen(false)
+										setGoalError("")
+									}}
+								>
+									Cancel
+								</button>
+							</div>
+						</form>
+					) : null}
+
+					{goals.length > 0 ? (
+						<ul className={s.list}>
+							{goals.map((g) => (
+								<li key={g.id} className={s.listRow}>
+									<div>
+										<div className={s.rowLabel}>{g.name}</div>
+										<div className={s.rowMeta}>
+											{hideAmounts ? MASK : `${usd(g.saved)} of ${usd(g.target)}`}
+										</div>
+										<span className={s.bar}>
+											<span
+												className={s.barFill}
+												style={{
+													width: `${Math.min(100, (g.saved / g.target) * 100)}%`,
+												}}
+											/>
+										</span>
+									</div>
+									<div className={s.rowRight}>
+										<button
+											type="button"
+											className="btn-link"
+											onClick={() => addToGoal(g.id, 10)}
+										>
+											Add 10.00
+										</button>
+									</div>
+								</li>
+							))}
+						</ul>
+					) : null}
+				</section>
+
+				{/* ------------------------------------------------------- rules */}
+
+				<section className={s.card}>
+					<div className={s.cardHead}>
+						<h2 className={s.cardTitle}>Rules</h2>
+					</div>
+
+					<ul className={s.list}>
+						<li className={s.listRow}>
+							<div>
+								<div className={s.rowLabel}>Round up and save</div>
+								<div className={s.rowMeta}>
+									Round every payment up to the next dollar and put the difference
+									behind a goal. Needs card spending, which is not in this build.
+								</div>
+							</div>
+							<div className={s.rowRight}>
+								<button
+									type="button"
+									className={roundUp ? s.switchOn : s.switchOff}
+									role="switch"
+									aria-checked={roundUp}
+									aria-label="Round up and save"
+									onClick={toggleRoundUp}
+								>
+									<span className={s.knob} />
+								</button>
+							</div>
+						</li>
+						<li className={s.listRow}>
+							<div>
+								<div className={s.rowLabel}>Move spare cash into the fund</div>
+								<div className={s.rowMeta}>
+									Already on. Anything that lands in your balance starts earning
+									the same day.
+								</div>
+							</div>
+							<div className={s.rowRight}>
+								<span className={`${s.pill} ${s.pillLive}`}>On</span>
+							</div>
+						</li>
+					</ul>
+				</section>
+			</div>
 		</div>
 	)
 }

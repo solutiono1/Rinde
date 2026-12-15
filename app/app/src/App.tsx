@@ -10,6 +10,7 @@ import Landing from "./pages/Landing"
 import Leash from "./pages/Leash"
 import Legal from "./pages/Legal"
 import Pledge from "./pages/Pledge"
+import Receive from "./pages/Receive"
 import Send from "./pages/Send"
 import Settings from "./pages/Settings"
 import Split from "./pages/Split"
@@ -19,6 +20,7 @@ import AccountReady from "./pages/onboarding/AccountReady"
 import ChooseHandle from "./pages/onboarding/ChooseHandle"
 import FundAccount from "./pages/onboarding/FundAccount"
 import SetupPin from "./pages/onboarding/SetupPin"
+import LogIn from "./pages/onboarding/LogIn"
 import SignUp from "./pages/onboarding/SignUp"
 
 function App() {
@@ -32,6 +34,7 @@ function App() {
 			</Route>
 
 			<Route element={<OnboardingLayout />}>
+				<Route path="/login" element={<LogIn />} />
 				<Route path="/signup" element={<SignUp />} />
 				<Route path="/signup/handle" element={<ChooseHandle />} />
 				<Route path="/signup/pin" element={<SetupPin />} />
@@ -43,6 +46,7 @@ function App() {
 				<Route path="/home" element={<Home />} />
 				<Route path="/wallet" element={<Wallet />} />
 				<Route path="/earn" element={<Earn />} />
+				<Route path="/receive" element={<Receive />} />
 				<Route path="/send" element={<Send />} />
 				<Route path="/split" element={<Split />} />
 				<Route path="/leash" element={<Leash />} />

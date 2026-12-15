@@ -1,4 +1,4 @@
-import { NavLink, Outlet } from "react-router-dom"
+import { NavLink, Navigate, Outlet, useLocation } from "react-router-dom"
 import {
 	ArrowUpRight,
 	House,
@@ -12,6 +12,7 @@ import {
 	type LucideIcon,
 } from "lucide-react"
 import TopBar from "../app/TopBar"
+import { useMockAccount } from "../../providers/MockAccountProvider"
 import styles from "./AppShell.module.css"
 
 /* Haawi's dashboard shape: a dark rail down the left, the work on the right.
@@ -51,6 +52,17 @@ function Item({ to, label, icon: Icon }: Entry) {
 }
 
 export default function AppShell() {
+	const { step, hydrated } = useMockAccount()
+	const { pathname } = useLocation()
+
+	/* The signed in half of the app is behind the session. Wait for the cookie
+	   to be read before deciding, or a reload would bounce a signed in person
+	   out to the door they already came through. */
+	if (!hydrated) return null
+	if (step !== "accountReady") {
+		return <Navigate to="/login" replace state={{ from: pathname }} />
+	}
+
 	return (
 		<div className={styles.layout}>
 			<aside className={styles.rail}>

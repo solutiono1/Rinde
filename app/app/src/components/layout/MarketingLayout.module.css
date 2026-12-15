@@ -359,3 +359,11 @@
 .mainOnSky {
 	margin-top: 0;
 }
+
+/* The X link is a mark, not a word, so it needs to sit on the same baseline
+   as Terms and Privacy beside it. */
+.footerIcon {
+	display: inline-flex;
+	align-items: center;
+	line-height: 1;
+}

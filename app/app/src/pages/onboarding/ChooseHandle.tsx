@@ -2,29 +2,36 @@ import { useEffect, useState } from "react"
 import { Navigate, useNavigate } from "react-router-dom"
 import OnboardingCard from "../../components/onboarding/OnboardingCard"
 import { useMockAccount } from "../../providers/MockAccountProvider"
+import { MIN_LENGTH, checkHandle, cleanHandle } from "../../lib/handle"
+import type { HandleVerdict } from "../../lib/handle"
 import styles from "./ChooseHandle.module.css"
 
-// Handles that read as "taken" in this mock check. Real version is a live
-// lookup against Rinde's handle registry (PRD.md §4).
-const TAKEN_HANDLES = new Set(["rinde", "admin", "support", "jules"])
+/* The rules themselves live in lib/handle.ts: a four character floor, a
+   charset, the reserved list and the word filter. This page only shows what
+   they decided. The availability check is still a fake round trip, so the
+   delay reads the way a real lookup will. */
 
 export default function ChooseHandle() {
 	const navigate = useNavigate()
 	const { step, claimHandle } = useMockAccount()
 	const [value, setValue] = useState("")
 	const [checking, setChecking] = useState(false)
-	const [available, setAvailable] = useState<boolean | null>(null)
+	const [verdict, setVerdict] = useState<HandleVerdict>({ state: "empty" })
 
 	useEffect(() => {
-		if (!value) {
-			setAvailable(null)
+		const local = checkHandle(value)
+		/* Length and spelling are ours to answer at once. Only availability
+		   has to go and ask. */
+		if (local.state !== "free") {
+			setChecking(false)
+			setVerdict(local)
 			return
 		}
 		setChecking(true)
 		const timer = setTimeout(() => {
-			setAvailable(!TAKEN_HANDLES.has(value.toLowerCase()))
+			setVerdict(local)
 			setChecking(false)
-		}, 350)
+		}, 320)
 		return () => clearTimeout(timer)
 	}, [value])
 
@@ -32,9 +39,11 @@ export default function ChooseHandle() {
 		return <Navigate to="/signup" replace />
 	}
 
+	const free = verdict.state === "free" && !checking
+
 	function handleSubmit(e: React.FormEvent) {
 		e.preventDefault()
-		if (!available) return
+		if (!free) return
 		claimHandle(value)
 		navigate("/signup/pin")
 	}
@@ -51,36 +60,30 @@ export default function ChooseHandle() {
 					<input
 						className="rinde-input"
 						value={value}
-						onChange={(e) =>
-							setValue(e.target.value.replace(/[^a-z0-9_]/gi, "").toLowerCase())
-						}
+						onChange={(e) => setValue(cleanHandle(e.target.value))}
 						placeholder="yourhandle"
-						maxLength={20}
+						autoComplete="off"
+						spellCheck={false}
+						minLength={MIN_LENGTH}
 						required
 					/>
 				</div>
-				{value && (
+				{verdict.state !== "empty" && (
 					<p
 						className={
 							checking
 								? styles.statusChecking
-								: available
+								: verdict.state === "free"
 									? styles.statusOk
-									: styles.statusTaken
+									: verdict.state === "taken"
+										? styles.statusTaken
+										: styles.statusHint
 						}
 					>
-						{checking
-							? "Checking availability…"
-							: available
-								? `@${value} is available`
-								: `@${value} is taken`}
+						{checking ? "Checking availability" : verdict.message}
 					</p>
 				)}
-				<button
-					type="submit"
-					className="btn-primary"
-					disabled={!available || checking}
-				>
+				<button type="submit" className="btn-primary" disabled={!free}>
 					Continue
 				</button>
 			</form>

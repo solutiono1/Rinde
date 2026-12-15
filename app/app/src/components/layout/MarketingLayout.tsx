@@ -2,11 +2,16 @@ import { useEffect, useRef, useState } from "react"
 import { Link, Outlet, useLocation } from "react-router-dom"
 import { motion, AnimatePresence } from "motion/react"
 import styles from "./MarketingLayout.module.css"
+import { useMockAccount } from "../../providers/MockAccountProvider"
 
 /* Barister's move, measured from the recording: the headline lands first and
    the chrome arrives after it settles. On the landing page the headline is
    four words, so the nav waits 0.76s. Everywhere else it is already there. */
 const NAV_DELAY = 0.76
+
+/* Where the project talks. Change this one line when the account moves; the
+   footer reads it rather than holding the URL inline. */
+const X_URL = "https://x.com/rinde_app"
 
 /* Every destination below exists. Nothing here points at a dead anchor. */
 const DEV_MENU = [
@@ -30,6 +35,15 @@ const DEV_MENU = [
 		],
 	},
 ]
+
+/* X's own mark, used to label the link to the account there. */
+function XMark() {
+	return (
+		<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+			<path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+		</svg>
+	)
+}
 
 function Caret({ open }: { open: boolean }) {
 	return (
@@ -58,6 +72,10 @@ export default function MarketingLayout() {
 	/* Haawi runs the sky behind its own header, so the header there carries no
 	   surface of its own. Every other page keeps the cream bar. */
 	const onSky = pathname === "/"
+	/* With a session in the browser the door is already open, so the bar says
+	   so rather than asking a signed in person to sign up again. */
+	const { step, hydrated } = useMockAccount()
+	const signedIn = hydrated && step === "accountReady"
 	const [open, setOpen] = useState(false)
 	const wrap = useRef<HTMLDivElement>(null)
 	const closeTimer = useRef<number | undefined>(undefined)
@@ -125,14 +143,35 @@ export default function MarketingLayout() {
 							<Caret open={open} />
 						</button>
 						</div>
-						<Link
-							to="/signup"
-							className={styles.barCta}
-							onMouseEnter={hide}
-							onFocus={hide}
-						>
-							Get started
-						</Link>
+						{signedIn ? (
+							<Link
+								to="/home"
+								className={styles.barCta}
+								onMouseEnter={hide}
+								onFocus={hide}
+							>
+								Open app
+							</Link>
+						) : (
+							<>
+								<Link
+									to="/login"
+									className={styles.barLink}
+									onMouseEnter={hide}
+									onFocus={hide}
+								>
+									Log in
+								</Link>
+								<Link
+									to="/signup"
+									className={styles.barCta}
+									onMouseEnter={hide}
+									onFocus={hide}
+								>
+									Get started
+								</Link>
+							</>
+						)}
 					</nav>
 
 					<AnimatePresence>
@@ -223,11 +262,13 @@ export default function MarketingLayout() {
 						<Link to="/terms">Terms</Link>
 						<Link to="/privacy">Privacy</Link>
 						<a
-							href="https://github.com/solutiono1/rinde"
+							href={X_URL}
 							target="_blank"
 							rel="noreferrer noopener"
+							aria-label="Rinde on X"
+							className={styles.footerIcon}
 						>
-							GitHub
+							<XMark />
 						</a>
 					</nav>
 					<span className={styles.footerNote}>

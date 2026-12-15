@@ -2,16 +2,17 @@
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	gap: 1rem;
-	padding: 1.5rem 0;
+	gap: var(--s-4);
+	padding: var(--s-6) 0;
+	color: var(--ink-muted);
 }
 
 .spinner {
 	width: 2rem;
 	height: 2rem;
 	border-radius: 999px;
-	border: 3px solid var(--color-border);
-	border-top-color: var(--color-accent);
+	border: 3px solid var(--hairline);
+	border-top-color: var(--accent);
 	animation: spin 0.8s linear infinite;
 }
 
@@ -21,7 +22,39 @@
 	}
 }
 
+/* The burst is thrown from the top of the star, so the layer has to be able
+   to position against this block rather than the viewport. */
+/* Stretched, so the burst is thrown from the middle of the panel rather than
+   from the middle of a 92px star and off the left edge of it. */
+.celebration {
+	position: relative;
+	align-self: stretch;
+	margin-bottom: var(--s-2);
+}
+
+.star {
+	animation: land 620ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+@keyframes land {
+	from {
+		opacity: 0;
+		transform: scale(0.4) rotate(-24deg);
+	}
+	to {
+		opacity: 1;
+		transform: scale(1) rotate(0deg);
+	}
+}
+
 .readyBody {
-	color: var(--color-text-muted);
+	color: var(--ink-muted);
+	font-size: var(--body-lg);
+	line-height: 1.6;
 	margin: 0;
+}
+
+.handle {
+	color: var(--ink);
+	font-weight: 600;
 }

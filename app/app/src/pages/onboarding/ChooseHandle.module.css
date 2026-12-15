@@ -1,34 +1,68 @@
 .form {
 	display: flex;
 	flex-direction: column;
-	gap: 0.75rem;
+	gap: var(--s-4);
 }
 
+/* The @ is part of the field, not a label beside it, so the handle reads the
+   way it will read everywhere else in the app. */
 .inputRow {
 	display: flex;
 	align-items: center;
-	gap: 0.5rem;
+	gap: var(--s-2);
+	padding-left: var(--s-4);
+	border: 1px solid var(--hairline);
+	border-radius: var(--radius-btn);
+	background: var(--canvas);
+	transition: border-color var(--dur-ui) var(--ease);
+}
+
+.inputRow:focus-within {
+	border-color: var(--accent);
+	box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .at {
+	font-size: var(--body-lg);
 	font-weight: 600;
-	color: var(--color-text-muted);
+	color: var(--ink-muted);
 }
 
-.statusChecking {
-	font-size: 0.85rem;
-	color: var(--color-text-muted);
+.inputRow .rinde-input,
+.inputRow input {
+	flex: 1;
+	min-width: 0;
+	border: none;
+	background: none;
+	box-shadow: none;
+	padding-left: 0;
+}
+
+.inputRow input:focus {
+	outline: none;
+	box-shadow: none;
+}
+
+.status,
+.statusChecking,
+.statusHint,
+.statusOk,
+.statusTaken {
+	font-size: var(--body-sm);
+	line-height: 1.5;
 	margin: 0;
+}
+
+.statusChecking,
+.statusHint {
+	color: var(--ink-muted);
 }
 
 .statusOk {
-	font-size: 0.85rem;
-	color: var(--color-success);
-	margin: 0;
+	color: var(--accent);
+	font-weight: 600;
 }
 
 .statusTaken {
-	font-size: 0.85rem;
-	color: var(--color-error);
-	margin: 0;
+	color: var(--error);
 }

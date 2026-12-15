@@ -164,6 +164,7 @@ the page to be turned into an image.
 | `app/app/public/img/3d/link.png` | Chain link | realvjy/3dicons | Vijay Verma | CC0 1.0 | Held, the chain list it sat in was removed |
 | `app/app/public/img/3d/3d-coin.png` | Coin | realvjy/3dicons | Vijay Verma | CC0 1.0 | Home, yield and earn card |
 | `app/app/public/img/3d/rocket.png` | Rocket | realvjy/3dicons | Vijay Verma | CC0 1.0 | Held, not yet placed |
+| `app/app/public/img/3d/star.png` | Star | realvjy/3dicons | Vijay Verma | CC0 1.0 | Onboarding, account ready |
 
 Source repository: `https://github.com/realvjy/3dicons`, commit `8884d59`,
 `LICENSE` is the full CC0 1.0 Universal text.
@@ -180,7 +181,16 @@ What was changed, and why:
    ramp, `#042314` to `#f0fbf5`, so the original 3D shading is preserved and
    only the hue changes. A plain two point blend was tried first and went grey
    through the middle, which read as a rendering fault.
-2. **Trimmed and squared.** Transparent margin removed, then padded back to a
+2. **The star was recoloured a second way, to the same place.** The six stop
+   ramp above was not recorded stop by stop, so for the star the ramp was read
+   back out of the eight already shipped: every opaque pixel of those files,
+   pooled, as a table of output luminance to output RGB in five point buckets.
+   The star's own clay luminance was stretched onto that table's range at the
+   1st and 99th percentile and looked up. Measured result: its opaque pixels
+   run `#095c37` to `#95e3bc`, inside the range the other eight occupy, and it
+   sits beside the coin and the wallet without reading as a different set. The
+   script is `scripts/recolour-3dicon.py`.
+3. **Trimmed and squared.** Transparent margin removed, then padded back to a
    square and resized to 384 x 384, so every icon carries the same optical
    weight at the same CSS size.
 

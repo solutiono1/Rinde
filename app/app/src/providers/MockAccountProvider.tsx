@@ -1,5 +1,20 @@
-import { createContext, useCallback, useContext, useMemo, useState } from "react"
+import {
+	createContext,
+	useCallback,
+	useContext,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react"
 import type { ReactNode } from "react"
+import {
+	clearSession,
+	findKnownAccount,
+	forgetEverything,
+	readSession,
+	writeSession,
+} from "../lib/session"
 
 /**
  * Client-side-only mock account state for the UX flow prototype.
@@ -11,7 +26,8 @@ import type { ReactNode } from "react"
  * on purpose: there is nothing real to persist yet.
  */
 
-export type AuthMethod = "google" | "email"
+export type { AuthMethod } from "../lib/session"
+import type { AuthMethod } from "../lib/session"
 
 export type OnboardingStep =
 	| "anonymous"
@@ -130,7 +146,11 @@ export interface AccessToken {
 
 interface MockAccountState {
 	step: OnboardingStep
+	/** False until the cookie has been read, so guards do not redirect early. */
+	hydrated: boolean
 	authMethod: AuthMethod | null
+	/** The address the account was opened with. Empty before sign up. */
+	email: string
 	handle: string
 	pinSet: boolean
 	balance: number
@@ -155,7 +175,10 @@ interface MockAccountState {
 	displayCurrency: string
 	earnApy: number
 	earnedToDate: number
-	signUp: (method: AuthMethod) => void
+	signUp: (method: AuthMethod, email?: string) => void
+	/** Returning user. False when this browser has never seen that address. */
+	logIn: (email: string) => boolean
+	signOut: () => void
 	claimHandle: (handle: string) => void
 	setPin: () => void
 	finishOnboarding: () => void
@@ -396,6 +419,7 @@ function nextId(prefix: string) {
 export function MockAccountProvider({ children }: { children: ReactNode }) {
 	const [step, setStep] = useState<OnboardingStep>("anonymous")
 	const [authMethod, setAuthMethod] = useState<AuthMethod | null>(null)
+	const [email, setEmail] = useState("")
 	const [handle, setHandleValue] = useState("")
 	const [pinSet, setPinSet] = useState(false)
 	const [balance, setBalance] = useState(0)
@@ -412,6 +436,59 @@ export function MockAccountProvider({ children }: { children: ReactNode }) {
 	const [hideAmounts, setHideAmounts] = useState(false)
 	const [roundUp, setRoundUp] = useState(false)
 	const [displayCurrency, setCurrency] = useState("USD")
+	const [funded, setFunded] = useState(false)
+	/** True once the first render has read the cookie, so we never flash. */
+	const [hydrated, setHydrated] = useState(false)
+	const booting = useRef(true)
+
+	/* The demo data set. Funding puts it in place; a returning session that was
+	   funded before puts it back, so the cookie survives a reload the way a
+	   real one would. */
+	const loadDemoData = useCallback(() => {
+		setBalance(310.5)
+		setBenjiAmount(310.5)
+		setActivity(DEMO_ACTIVITY)
+		setLeashes(DEMO_LEASHES)
+		setPledges(DEMO_PLEDGES)
+		setSplits(DEMO_SPLITS)
+		setNotifications(DEMO_NOTIFICATIONS)
+		setGoals(DEMO_GOALS)
+		setAgentPasses(DEMO_PASSES)
+		setAccessTokens(DEMO_TOKENS)
+	}, [])
+
+	/* Read the cookie once, before anything renders a redirect. Real version
+	   is a /me call against the HttpOnly cookie (SECURITY.md section 5). */
+	useEffect(() => {
+		const saved = readSession()
+		if (saved) {
+			setAuthMethod(saved.method)
+			setEmail(saved.email)
+			setHandleValue(saved.handle)
+			setNameValue(saved.name)
+			setPinSet(saved.pinSet)
+			setFunded(saved.funded)
+			setStep("accountReady")
+			if (saved.funded) loadDemoData()
+		}
+		setHydrated(true)
+		booting.current = false
+	}, [loadDemoData])
+
+	/* Write it back on every change that the server would persist. Skipped
+	   while the first read is still in flight, so boot cannot overwrite. */
+	useEffect(() => {
+		if (!hydrated || booting.current) return
+		if (step !== "accountReady") return
+		writeSession({
+			method: authMethod ?? "email",
+			email,
+			handle,
+			name: name || (handle ? handle[0].toUpperCase() + handle.slice(1) : ""),
+			pinSet,
+			funded,
+		})
+	}, [hydrated, step, authMethod, email, handle, name, pinSet, funded])
 
 	const spend = useCallback(
 		(amount: number, kind: ActivityEvent["kind"], label: string) => {
@@ -465,10 +542,15 @@ export function MockAccountProvider({ children }: { children: ReactNode }) {
 		]
 	}, [balance, benjiAmount])
 
+	const displayName =
+		name || (handle ? handle[0].toUpperCase() + handle.slice(1) : "")
+
 	const value = useMemo<MockAccountState>(
 		() => ({
 			step,
+			hydrated,
 			authMethod,
+			email,
 			handle,
 			pinSet,
 			balance,
@@ -486,15 +568,62 @@ export function MockAccountProvider({ children }: { children: ReactNode }) {
 			goals,
 			agentPasses,
 			accessTokens,
-			name: name || (handle ? handle[0].toUpperCase() + handle.slice(1) : ""),
+			name: displayName,
 			hideAmounts,
 			roundUp,
 			displayCurrency,
 			earnApy: EARN_APY,
 			earnedToDate: benjiAmount > 0 ? EARNED_TO_DATE : 0,
-			signUp: (method) => {
+			signUp: (method, address) => {
 				setAuthMethod(method)
+				setEmail(address ?? "")
+				setPinSet(false)
+				setFunded(false)
 				setStep("signedUp")
+			},
+			/* Log in only recognises accounts this browser has opened, because
+			   there is no account server yet. The real one checks the password
+			   or the Google token and then issues the cookie. */
+			logIn: (address) => {
+				const known = findKnownAccount(address)
+				if (!known) return false
+				setAuthMethod(known.method)
+				setEmail(known.email)
+				setHandleValue(known.handle)
+				setNameValue(known.name)
+				setPinSet(true)
+				setFunded(true)
+				setStep("accountReady")
+				loadDemoData()
+				writeSession({
+					method: known.method,
+					email: known.email,
+					handle: known.handle,
+					name: known.name,
+					pinSet: true,
+					funded: true,
+				})
+				return true
+			},
+			signOut: () => {
+				clearSession()
+				setStep("anonymous")
+				setAuthMethod(null)
+				setEmail("")
+				setHandleValue("")
+				setPinSet(false)
+				setFunded(false)
+				setBalance(0)
+				setBenjiAmount(0)
+				setActivity([])
+				setLeashes([])
+				setPledges([])
+				setSplits([])
+				setNotifications([])
+				setGoals([])
+				setAgentPasses([])
+				setAccessTokens([])
+				setNameValue("")
 			},
 			claimHandle: (newHandle) => {
 				setHandleValue(newHandle)
@@ -508,16 +637,8 @@ export function MockAccountProvider({ children }: { children: ReactNode }) {
 				setStep("accountReady")
 			},
 			simulateFunding: () => {
-				setBalance(310.5)
-				setBenjiAmount(310.5)
-				setActivity(DEMO_ACTIVITY)
-				setLeashes(DEMO_LEASHES)
-				setPledges(DEMO_PLEDGES)
-				setSplits(DEMO_SPLITS)
-				setNotifications(DEMO_NOTIFICATIONS)
-				setGoals(DEMO_GOALS)
-				setAgentPasses(DEMO_PASSES)
-				setAccessTokens(DEMO_TOKENS)
+				setFunded(true)
+				loadDemoData()
 			},
 			sendMoney: (to, amount, note) =>
 				spend(amount, "send", note ? `Sent to ${to}, ${note}` : `Sent to ${to}`),
@@ -618,8 +739,11 @@ export function MockAccountProvider({ children }: { children: ReactNode }) {
 			revokeToken: (id) =>
 				setAccessTokens((list) => list.filter((t) => t.id !== id)),
 			resetDemo: () => {
+				forgetEverything()
 				setStep("anonymous")
 				setAuthMethod(null)
+				setEmail("")
+				setFunded(false)
 				setHandleValue("")
 				setPinSet(false)
 				setBalance(0)
@@ -640,7 +764,9 @@ export function MockAccountProvider({ children }: { children: ReactNode }) {
 		}),
 		[
 			step,
+			hydrated,
 			authMethod,
+			email,
 			handle,
 			pinSet,
 			balance,
@@ -656,6 +782,9 @@ export function MockAccountProvider({ children }: { children: ReactNode }) {
 			agentPasses,
 			accessTokens,
 			name,
+			displayName,
+			funded,
+			loadDemoData,
 			hideAmounts,
 			roundUp,
 			displayCurrency,

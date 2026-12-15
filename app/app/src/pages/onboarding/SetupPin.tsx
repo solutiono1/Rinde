@@ -51,7 +51,7 @@ export default function SetupPin() {
 		<OnboardingCard
 			stepIndex={2}
 			title="Set up your wallet PIN"
-			subtitle="This confirms it's really you every time you move money. It's separate from signing in. Think of it as the lock on the money itself, not the app."
+			subtitle="A second lock, on the money rather than the app. You will use it every time you move money."
 		>
 			{mode === "choose" ? (
 				<>

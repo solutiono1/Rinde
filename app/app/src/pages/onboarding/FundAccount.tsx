@@ -1,64 +1,45 @@
-import { Navigate, useNavigate } from "react-router-dom"
+import { Link, Navigate } from "react-router-dom"
 import { useMockAccount } from "../../providers/MockAccountProvider"
 import styles from "./FundAccount.module.css"
 
+/* UX.md section 2, step 5. Three options, and the third is deliberately not
+   one of the other two: skipping is normal, so it reads as a line of text
+   rather than a third thing to weigh up.
+
+   Both buttons go somewhere real. Receive is the handle and its QR code; Add
+   money is the Arrive flow with the deposit addresses. Neither invents a
+   balance on the way. */
+
 export default function FundAccount() {
-	const navigate = useNavigate()
-	const { step, handle, simulateFunding } = useMockAccount()
+	const { step, handle } = useMockAccount()
 
 	if (step !== "accountReady") {
 		return <Navigate to="/signup" replace />
 	}
 
-	function receiveFromFriend() {
-		// Demo-only: simulates an inbound Send landing, so Home has something
-		// to show. Real version just surfaces @handle + a QR code to share.
-		simulateFunding()
-		navigate("/home")
-	}
-
-	function addMoney() {
-		simulateFunding()
-		navigate("/home")
-	}
-
 	return (
 		<div className={styles.wrap}>
 			<h1 className={styles.title}>Fund your account</h1>
-			<p className={styles.subtitle}>
-				Optional. Skip for now if you just want to look around.
-			</p>
+			<p className={styles.subtitle}>Optional. Have a look around first if you like.</p>
+
 			<div className={styles.options}>
-				<button
-					type="button"
-					className={`rinde-card ${styles.option}`}
-					onClick={receiveFromFriend}
-				>
-					<h3>Receive from a friend</h3>
-					<p>Share @{handle}. Anyone on Rinde can send you money instantly.</p>
-				</button>
-				<button
-					type="button"
-					className={`rinde-card ${styles.option}`}
-					onClick={addMoney}
-				>
-					<h3>
-						Add money <span className="testnet-tag">Testnet</span>
-					</h3>
-					<p>
-						Bring in crypto or tokenized stocks from Solana, Ethereum,
-						Robinhood Chain, and more. It arrives on Stellar automatically.
-					</p>
-				</button>
-				<button
-					type="button"
-					className={`rinde-card ${styles.option}`}
-					onClick={() => navigate("/home")}
-				>
-					<h3>Skip for now</h3>
-					<p>Go straight to your Home screen. You can fund anytime.</p>
-				</button>
+				<div className={styles.option}>
+					<Link to="/receive" className="btn-primary">
+						Receive from a friend
+					</Link>
+					<p className={styles.hint}>Share @{handle || "you"}.</p>
+				</div>
+				<div className={styles.option}>
+					<Link to="/arrive" className="btn-secondary">
+						Add money
+					</Link>
+					<p className={styles.hint}>From Solana, Ethereum and more.</p>
+				</div>
 			</div>
+
+			<p className={styles.skip}>
+				<Link to="/home">Skip for now</Link>
+			</p>
 		</div>
 	)
 }

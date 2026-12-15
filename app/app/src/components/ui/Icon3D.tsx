@@ -11,6 +11,7 @@ export type Icon3DName =
 	| "link"
 	| "3d-coin"
 	| "rocket"
+	| "star"
 
 export default function Icon3D({
 	name,

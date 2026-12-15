@@ -6,8 +6,12 @@
 	flex-direction: column;
 	gap: var(--s-6);
 	width: 100%;
-	max-width: 660px;
-	margin-inline: auto;
+}
+
+/* A page that is one form and nothing else. A field 1100px wide is harder to
+   fill in, not easier, so Send keeps a column. */
+.pageNarrow {
+	max-width: 680px;
 }
 
 .head {
@@ -112,6 +116,66 @@
 .tileRight {
 	text-align: right;
 	flex: none;
+}
+
+/* The two column body. Cards sit side by side above 1000px and stack below
+   it, in the order they are written. align-items: start so a short card next
+   to a tall one keeps its own height instead of stretching to match. */
+.cols {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: var(--s-6);
+	align-items: start;
+}
+
+/* When one side carries the page: a form, or the list everything else is
+   about. */
+.colsLead {
+	grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+}
+
+.colsTrail {
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+}
+
+@media (max-width: 999px) {
+	.cols,
+	.colsLead,
+	.colsTrail {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+/* ------------------------------------------------------------ empty state
+
+   Haawi's empty card, measured: a round glyph chip, one line of text under it
+   and the action under that, all centred in a card that keeps its height so
+   the page does not jump when the first row arrives. */
+.emptyState {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	text-align: center;
+	gap: var(--s-4);
+	padding: var(--s-12) var(--s-4);
+	min-height: 240px;
+}
+
+.emptyIcon {
+	display: grid;
+	place-items: center;
+	width: 56px;
+	height: 56px;
+	border-radius: 50%;
+	background: var(--canvas-alt);
+	color: var(--ink-muted);
+}
+
+.emptyLine {
+	font-size: var(--body-md);
+	color: var(--ink-muted);
+	margin: 0;
 }
 
 .grid2 {
