@@ -10,31 +10,42 @@ import s from "./auth.module.css"
 
 export default function SignUp() {
 	const navigate = useNavigate()
-	const { signUp, step, hydrated } = useMockAccount()
+	const { signUp, step, hydrated, googleSignInUrl } = useMockAccount()
 	const [email, setEmail] = useState("")
 	const [password, setPassword] = useState("")
 	const [error, setError] = useState<string | null>(null)
+	const [busy, setBusy] = useState(false)
 
 	/* Already signed in on this browser, so there is nothing to create. */
 	if (hydrated && step === "accountReady") {
 		return <Navigate to="/home" replace />
 	}
 
-	function withGoogle() {
-		// Real flow: Google OAuth code flow, then our own session cookie
-		// (SECURITY.md section 5). No chain or wallet step here at all.
-		signUp("google")
+	/* A full navigation, not a fetch: Google has to see the browser, and the
+	   session cookie comes back on the redirect to us. */
+	async function withGoogle() {
+		if (googleSignInUrl) {
+			window.location.href = googleSignInUrl
+			return
+		}
+		await signUp("google")
 		navigate("/signup/handle")
 	}
 
-	function withEmail(e: React.FormEvent) {
+	async function withEmail(e: React.FormEvent) {
 		e.preventDefault()
 		if (password.length < 12) {
 			setError("Use at least 12 characters.")
 			return
 		}
 		setError(null)
-		signUp("email", email.trim().toLowerCase())
+		setBusy(true)
+		const problem = await signUp("email", email.trim().toLowerCase(), password)
+		setBusy(false)
+		if (problem) {
+			setError(problem)
+			return
+		}
 		navigate("/signup/handle")
 	}
 
@@ -70,14 +81,23 @@ export default function SignUp() {
 					/>
 				</label>
 				{error ? <p className={s.error}>{error}</p> : null}
-				<button type="submit" className={`btn-primary ${s.submit}`}>
-					Create account
+				<button
+					type="submit"
+					className={`btn-primary ${s.submit}`}
+					disabled={busy}
+				>
+					{busy ? "Creating your account" : "Create account"}
 				</button>
 			</form>
 
 			<p className={s.divider}>or continue with Google</p>
 
-			<button type="button" className={s.google} onClick={withGoogle}>
+			<button
+				type="button"
+				className={s.google}
+				onClick={withGoogle}
+				disabled={busy}
+			>
 				<span className={s.googleText}>
 					<span className={s.googleName}>Continue with Google</span>
 				</span>

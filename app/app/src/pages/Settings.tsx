@@ -4,6 +4,7 @@ import { Check, Copy, ExternalLink, Plus, Trash2 } from "lucide-react"
 import { useMockAccount } from "../providers/MockAccountProvider"
 import PageHead from "../components/app/PageHead"
 import { usd } from "../lib/money"
+import { api } from "../lib/api"
 import s from "../styles/app-page.module.css"
 import t from "./Settings.module.css"
 
@@ -36,6 +37,7 @@ export default function Settings() {
 		revokeToken,
 		resetDemo,
 		signOut: endSession,
+		online,
 	} = useMockAccount()
 	const navigate = useNavigate()
 
@@ -66,8 +68,20 @@ export default function Settings() {
 
 	/* Signing out drops the session cookie and leaves the account where it
 	   is, so logging back in finds it. Reset demo is the one that forgets. */
-	function signOut() {
-		endSession()
+	/* Ends every session on the account, this browser included. One UPDATE on
+	   the server, which is what the sessions table is for. */
+	async function signOutEverywhere() {
+		try {
+			await api.logOutEverywhere()
+		} catch (error) {
+			console.error("Sign out everywhere did not reach the server", error)
+		}
+		await endSession()
+		navigate("/login")
+	}
+
+	async function signOut() {
+		await endSession()
 		navigate("/login")
 	}
 
@@ -401,6 +415,15 @@ export default function Settings() {
 						<button type="button" className="btn-secondary" onClick={signOut}>
 							Sign out
 						</button>
+						{online ? (
+							<button
+								type="button"
+								className="btn-link"
+								onClick={signOutEverywhere}
+							>
+								Sign out everywhere
+							</button>
+						) : null}
 						<button
 							type="button"
 							className="btn-link"

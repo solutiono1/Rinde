@@ -104,8 +104,13 @@ In `app/app/src/lib/handle.ts`, so the page only renders the verdict:
   and nowhere else. It is not an ENS or SNS domain, not `name.rinde`, not
   `name@rinde`, and not a wallet address. The page says so under the field so
   nobody expects to resolve it from another app.
-- **It is a screen, not a guarantee.** The live build still needs a report
-  path and a server-side list.
+- **Wired to the API, 2026-12-15.** Shape is answered in the browser as you
+  type; whether the name is free is a debounced call to
+  `GET /v1/handles/:handle`, and the claim is `POST /v1/me/handle`. If somebody
+  takes the name between the check and the claim, the unique index refuses it
+  and the screen shows the clash with fresh suggestions rather than pretending.
+- **It is a screen, not a guarantee.** The word filter still needs a report
+  path. The reserved list is now a table, not a bundle.
 
 ## 3. Home / Dashboard (the screen a returning user lands on)
 

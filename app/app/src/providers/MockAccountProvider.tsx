@@ -9,11 +9,14 @@ import {
 } from "react"
 import type { ReactNode } from "react"
 import { claimHandleLocally } from "../lib/handle"
+import { ApiError, ApiUnreachable, api, serverIsUp } from "../lib/api"
 import {
 	clearSession,
 	findKnownAccount,
 	forgetEverything,
+	readDemoFunded,
 	readSession,
+	writeDemoFunded,
 	writeSession,
 } from "../lib/session"
 
@@ -147,8 +150,16 @@ export interface AccessToken {
 
 interface MockAccountState {
 	step: OnboardingStep
-	/** False until the cookie has been read, so guards do not redirect early. */
+	/** False until we know who you are, so guards do not redirect early. */
 	hydrated: boolean
+	/**
+	 * True when the API answered at boot.
+	 *
+	 * False means the app is running on its own demo data because no server
+	 * was there. The screens say so out loud; a silent fallback would be a
+	 * lie about what you are looking at.
+	 */
+	online: boolean
 	authMethod: AuthMethod | null
 	/** The address the account was opened with. Empty before sign up. */
 	email: string
@@ -176,11 +187,18 @@ interface MockAccountState {
 	displayCurrency: string
 	earnApy: number
 	earnedToDate: number
-	signUp: (method: AuthMethod, email?: string) => void
-	/** Returning user. False when this browser has never seen that address. */
-	logIn: (email: string) => boolean
-	signOut: () => void
-	claimHandle: (handle: string) => void
+	/** Null on success, otherwise the sentence to show under the form. */
+	signUp: (
+		method: AuthMethod,
+		email?: string,
+		password?: string,
+	) => Promise<string | null>
+	/** Null on success, otherwise the sentence to show under the form. */
+	logIn: (email: string, password?: string) => Promise<string | null>
+	signOut: () => Promise<void>
+	claimHandle: (handle: string) => Promise<HandleClaim>
+	/** Where the Google button goes. Null when there is no server to go to. */
+	googleSignInUrl: string | null
 	setPin: () => void
 	finishOnboarding: () => void
 	simulateFunding: () => void
@@ -211,6 +229,20 @@ interface MockAccountState {
 	createToken: (label: string) => void
 	revokeToken: (id: string) => void
 	resetDemo: () => void
+}
+
+/** What claiming a handle came back with. */
+export type HandleClaim =
+	| { ok: true; handle: string }
+	| { ok: false; message: string; suggestions: string[] }
+
+/** One sentence from whatever the API threw. */
+function messageFor(error: unknown) {
+	if (error instanceof ApiUnreachable) {
+		return "Cannot reach the server. Check it is running."
+	}
+	if (error instanceof ApiError) return error.message
+	return "Something went wrong. Try again."
 }
 
 const MockAccountContext = createContext<MockAccountState | null>(null)
@@ -440,8 +472,10 @@ export function MockAccountProvider({ children }: { children: ReactNode }) {
 	const [roundUp, setRoundUp] = useState(false)
 	const [displayCurrency, setCurrency] = useState("USD")
 	const [funded, setFunded] = useState(false)
-	/** True once the first render has read the cookie, so we never flash. */
+	/** True once we know who you are, so no screen flashes the wrong state. */
 	const [hydrated, setHydrated] = useState(false)
+	/** True when the API answered at boot. False means demo data, said aloud. */
+	const [online, setOnline] = useState(false)
 	const booting = useRef(true)
 
 	/* The demo data set. Funding puts it in place; a returning session that was
@@ -460,28 +494,91 @@ export function MockAccountProvider({ children }: { children: ReactNode }) {
 		setAccessTokens(DEMO_TOKENS)
 	}, [])
 
-	/* Read the cookie once, before anything renders a redirect. Real version
-	   is a /me call against the HttpOnly cookie (SECURITY.md section 5). */
+	/**
+	 * Find out who you are, once, before anything renders a redirect.
+	 *
+	 * The session cookie is HttpOnly, so this code cannot read it. It asks the
+	 * server, which reads its own session row. That is the whole change from
+	 * the old localStorage stand-in: the answer now comes from somewhere a
+	 * person cannot edit in their own browser.
+	 *
+	 * If no server answers at all, the app falls back to the local demo state
+	 * and says so on screen. A silent fallback would be a lie about what you
+	 * are looking at.
+	 */
 	useEffect(() => {
-		const saved = readSession()
-		if (saved) {
-			setAuthMethod(saved.method)
-			setEmail(saved.email)
-			setHandleValue(saved.handle)
-			setNameValue(saved.name)
-			setPinSet(saved.pinSet)
-			setFunded(saved.funded)
-			setStep("accountReady")
-			if (saved.funded) loadDemoData()
+		let cancelled = false
+
+		async function boot() {
+			const up = await serverIsUp()
+			if (cancelled) return
+
+			if (!up) {
+				const saved = readSession()
+				if (saved) {
+					setAuthMethod(saved.method)
+					setEmail(saved.email)
+					setHandleValue(saved.handle)
+					setNameValue(saved.name)
+					setPinSet(saved.pinSet)
+					setFunded(saved.funded)
+					setStep("accountReady")
+					if (saved.funded) loadDemoData()
+				}
+				setOnline(false)
+				setHydrated(true)
+				booting.current = false
+				return
+			}
+
+			setOnline(true)
+			try {
+				const me = await api.me()
+				if (cancelled) return
+				setAuthMethod(me.account.hasPassword ? "email" : "google")
+				setEmail(me.account.email)
+				setNameValue(me.account.name)
+				setHandleValue(me.handle ?? "")
+				/* The server does not know about the PIN yet. It belongs with
+				   custody, which is the next thing built, so until then a
+				   session that already has a handle is treated as set up. */
+				setPinSet(me.handle !== null)
+				setStep(me.handle ? "accountReady" : "signedUp")
+				if (readDemoFunded()) {
+					setFunded(true)
+					loadDemoData()
+				}
+			} catch (error) {
+				/* 401 is the ordinary answer for somebody who is not signed in.
+				   Anything else is worth seeing in the console. */
+				if (!(error instanceof ApiError) || error.status !== 401) {
+					console.error("Could not read the session", error)
+				}
+			}
+			if (cancelled) return
+			setHydrated(true)
+			booting.current = false
 		}
-		setHydrated(true)
-		booting.current = false
+
+		void boot()
+		return () => {
+			cancelled = true
+		}
 	}, [loadDemoData])
 
-	/* Write it back on every change that the server would persist. Skipped
-	   while the first read is still in flight, so boot cannot overwrite. */
+	/**
+	 * What still has to be remembered in the browser.
+	 *
+	 * Online, that is one thing: whether the demo money was loaded. Identity
+	 * comes from the server now and is not written here at all. Offline, the
+	 * old local session is still the only place anything can live.
+	 */
 	useEffect(() => {
 		if (!hydrated || booting.current) return
+		if (online) {
+			writeDemoFunded(funded)
+			return
+		}
 		if (step !== "accountReady") return
 		writeSession({
 			method: authMethod ?? "email",
@@ -491,7 +588,7 @@ export function MockAccountProvider({ children }: { children: ReactNode }) {
 			pinSet,
 			funded,
 		})
-	}, [hydrated, step, authMethod, email, handle, name, pinSet, funded])
+	}, [hydrated, online, step, authMethod, email, handle, name, pinSet, funded])
 
 	const spend = useCallback(
 		(amount: number, kind: ActivityEvent["kind"], label: string) => {
@@ -552,6 +649,7 @@ export function MockAccountProvider({ children }: { children: ReactNode }) {
 		() => ({
 			step,
 			hydrated,
+			online,
 			authMethod,
 			email,
 			handle,
@@ -577,19 +675,71 @@ export function MockAccountProvider({ children }: { children: ReactNode }) {
 			displayCurrency,
 			earnApy: EARN_APY,
 			earnedToDate: benjiAmount > 0 ? EARNED_TO_DATE : 0,
-			signUp: (method, address) => {
+			/**
+			 * Opens the account.
+			 *
+			 * Online this is the real POST, and the session cookie comes back
+			 * in the response. Offline it is the old local stand-in, which is
+			 * the only thing a browser on its own can do.
+			 */
+			signUp: async (method, address, password) => {
+				if (online && method === "email") {
+					if (!address || !password) return "Fill in both fields."
+					try {
+						const { account } = await api.signUp(address, password)
+						setAuthMethod("email")
+						setEmail(account.email)
+						setNameValue(account.name)
+						setHandleValue("")
+						setPinSet(false)
+						setFunded(false)
+						setStep("signedUp")
+						return null
+					} catch (error) {
+						return messageFor(error)
+					}
+				}
 				setAuthMethod(method)
 				setEmail(address ?? "")
 				setPinSet(false)
 				setFunded(false)
 				setStep("signedUp")
+				return null
 			},
-			/* Log in only recognises accounts this browser has opened, because
-			   there is no account server yet. The real one checks the password
-			   or the Google token and then issues the cookie. */
-			logIn: (address) => {
+			/**
+			 * Signs a returning person in.
+			 *
+			 * Online the server checks the password and issues the cookie, and
+			 * a wrong password and an unknown address give the same answer on
+			 * purpose. Offline this browser can only recognise accounts it
+			 * opened itself, which it says plainly.
+			 */
+			logIn: async (address, password) => {
+				if (online) {
+					if (!password) return "Enter your password."
+					try {
+						const { account } = await api.logIn(address, password)
+						const me = await api.me()
+						setAuthMethod(account.hasPassword ? "email" : "google")
+						setEmail(account.email)
+						setNameValue(account.name)
+						setHandleValue(me.handle ?? "")
+						setPinSet(me.handle !== null)
+						setStep(me.handle ? "accountReady" : "signedUp")
+						if (readDemoFunded()) {
+							setFunded(true)
+							loadDemoData()
+						}
+						return null
+					} catch (error) {
+						return messageFor(error)
+					}
+				}
+
 				const known = findKnownAccount(address)
-				if (!known) return false
+				if (!known) {
+					return "No account here with that address yet."
+				}
 				setAuthMethod(known.method)
 				setEmail(known.email)
 				setHandleValue(known.handle)
@@ -606,9 +756,20 @@ export function MockAccountProvider({ children }: { children: ReactNode }) {
 					pinSet: true,
 					funded: true,
 				})
-				return true
+				return null
 			},
-			signOut: () => {
+			googleSignInUrl: online ? api.googleUrl("/home") : null,
+			signOut: async () => {
+				if (online) {
+					/* The cookie is the server's to clear. If the call fails we
+					   still drop the local state, because a person who pressed
+					   sign out should not be left looking at their balance. */
+					try {
+						await api.logOut()
+					} catch (error) {
+						console.error("Sign out did not reach the server", error)
+					}
+				}
 				clearSession()
 				setStep("anonymous")
 				setAuthMethod(null)
@@ -628,15 +789,39 @@ export function MockAccountProvider({ children }: { children: ReactNode }) {
 				setAccessTokens([])
 				setNameValue("")
 			},
-			claimHandle: (newHandle) => {
-				/* A handle is unique across the whole of Rinde, so claiming it
-				   has to take it off the board for everybody else. The real
-				   version is a unique index on the server; this writes it into
-				   the browser registry so the scarcity is at least honest for
-				   as long as this browser lives. */
+			/**
+			 * Takes the handle.
+			 *
+			 * Online the unique index on the server decides, so two people
+			 * racing for one free name both get an answer and only one gets
+			 * the name. Offline the browser registry stands in, which is
+			 * scarcity for as long as this browser lives and no longer.
+			 */
+			claimHandle: async (newHandle): Promise<HandleClaim> => {
+				if (online) {
+					try {
+						const { handle: claimed } = await api.claimHandle(newHandle)
+						setHandleValue(claimed)
+						setStep("handleSet")
+						return { ok: true, handle: claimed }
+					} catch (error) {
+						if (error instanceof ApiError) {
+							const body = error.body as
+								| { message?: string; suggestions?: string[] }
+								| null
+							return {
+								ok: false,
+								message: body?.message ?? error.message,
+								suggestions: body?.suggestions ?? [],
+							}
+						}
+						return { ok: false, message: messageFor(error), suggestions: [] }
+					}
+				}
 				claimHandleLocally(newHandle)
 				setHandleValue(newHandle)
 				setStep("handleSet")
+				return { ok: true, handle: newHandle }
 			},
 			setPin: () => {
 				setPinSet(true)
@@ -780,6 +965,7 @@ export function MockAccountProvider({ children }: { children: ReactNode }) {
 		[
 			step,
 			hydrated,
+			online,
 			authMethod,
 			email,
 			handle,

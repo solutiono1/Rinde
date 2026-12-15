@@ -148,3 +148,32 @@ export function forgetEverything() {
 	clearSession()
 	if (canUseStorage()) window.localStorage.removeItem(DIRECTORY_KEY)
 }
+
+
+/* ----------------------------------------------------------- demo money
+
+   One flag, and only a flag. Once the API is answering, identity comes from
+   the server and nothing about the account is written here. What is still
+   local is whether the demo balance was loaded, which is a fact about this
+   browser's demo and not about the account.
+
+   It goes when the money half of the backend exists. */
+
+const DEMO_FUNDED_KEY = "rinde.demoFunded"
+
+export function readDemoFunded() {
+	try {
+		return window.localStorage.getItem(DEMO_FUNDED_KEY) === "1"
+	} catch {
+		return false
+	}
+}
+
+export function writeDemoFunded(funded: boolean) {
+	try {
+		if (funded) window.localStorage.setItem(DEMO_FUNDED_KEY, "1")
+		else window.localStorage.removeItem(DEMO_FUNDED_KEY)
+	} catch {
+		// Storage off. The demo simply starts empty next time.
+	}
+}

@@ -56,16 +56,29 @@ function Item({ to, label, icon: Icon }: Entry) {
 	)
 }
 
+/** Where somebody who is signed in but not finished should be. */
+const ONBOARDING_STEP: Record<string, string> = {
+	signedUp: "/signup/handle",
+	handleSet: "/signup/pin",
+	pinSet: "/signup/ready",
+}
+
 export default function AppShell() {
 	const { step, hydrated } = useMockAccount()
 	const { pathname } = useLocation()
 
-	/* The signed in half of the app is behind the session. Wait for the cookie
-	   to be read before deciding, or a reload would bounce a signed in person
+	/* The signed in half of the app is behind the session. Wait until we know
+	   who you are before deciding, or a reload would bounce a signed in person
 	   out to the door they already came through. */
 	if (!hydrated) return null
-	if (step !== "accountReady") {
+	if (step === "anonymous") {
 		return <Navigate to="/login" replace state={{ from: pathname }} />
+	}
+	/* Signed in, but the account is not finished. Coming back from Google
+	   lands here with a session and no handle, and the right answer is the
+	   next step of signing up, not the sign in page again. */
+	if (step !== "accountReady") {
+		return <Navigate to={ONBOARDING_STEP[step]} replace />
 	}
 
 	return (

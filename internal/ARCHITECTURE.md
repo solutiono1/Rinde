@@ -218,6 +218,25 @@ and a deployed redirect URI needs the real domain
 `RESEND_API_KEY` the link is logged, never sent and never returned in a
 response.
 
+### 5.2 Frontend wired to it, 2026-12-15
+
+`app/app/src/lib/api.ts` is the only place the browser talks to the API. Every
+call sends the cookie (`credentials: "include"`), and no code in the browser
+can read it, because it is HttpOnly.
+
+What moved off localStorage and onto the server: who you are, whether you are
+signed in, and which handle you hold. `MockAccountProvider` asks `/v1/me` at
+boot instead of reading a cookie it wrote itself.
+
+What is still local, and still demo: every number. Balance, activity, leashes,
+pledges, splits and the PIN. There is no money backend yet, and the PIN belongs
+with custody.
+
+**The offline fallback is visible, not silent.** If `/v1/health` does not
+answer, the app runs on its own demo data and every screen carries a "No
+server. Demo data." badge. A fallback that looked like the real thing would be
+a lie about what you are looking at.
+
 Stack as built: Node + TypeScript, Hono (runs unchanged on Workers later),
 `pg`, plain SQL migrations with a `migrations` table, `hash-wasm` for Argon2id,
 Zod at every request boundary, Vitest against a real Postgres. 69 tests.
