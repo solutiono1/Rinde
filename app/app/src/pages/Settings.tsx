@@ -1,8 +1,9 @@
 import { useState } from "react"
 import { useNavigate } from "react-router-dom"
-import { Check, Copy, ExternalLink, Plus, Trash2 } from "lucide-react"
+import { Check, Code2, Copy, ExternalLink, KeyRound, Plus, Trash2 } from "lucide-react"
 import { useMockAccount } from "../providers/MockAccountProvider"
 import PageHead from "../components/app/PageHead"
+import Empty from "../components/app/Empty"
 import { usd } from "../lib/money"
 import { api } from "../lib/api"
 import s from "../styles/app-page.module.css"
@@ -135,7 +136,7 @@ export default function Settings() {
 			/>
 
 			{/* ------------------------------------------------------ profile */}
-			<div className={s.cols}>
+			<div className={s.pack}>
 				<section className={s.card}>
 					<div className={t.profile}>
 						<span className={t.avatar}>
@@ -268,9 +269,8 @@ export default function Settings() {
 							{pinSet ? "On" : "Not set"}
 						</span>
 					</div>
-					<p className={s.empty}>
-						Your PIN is asked for every time money moves, on top of signing in.
-						Two locks on purpose, and changing one does not change the other.
+					<p className={s.cardNote}>
+						Asked for every time money moves, on top of signing in.
 					</p>
 
 					{changingPin ? (
@@ -348,7 +348,7 @@ export default function Settings() {
 					</div>
 
 					{agentPasses.length === 0 ? (
-						<p className={s.empty}>No app holds a pass to this account.</p>
+						<Empty icon={KeyRound} line="No app holds a pass." />
 					) : (
 						<ul className={s.list}>
 							{agentPasses.map((pass) => (
@@ -414,7 +414,7 @@ export default function Settings() {
 					</form>
 
 					{accessTokens.length === 0 ? (
-						<p className={s.empty}>No tokens yet.</p>
+						<Empty icon={Code2} line="No tokens yet." />
 					) : (
 						<ul className={s.list}>
 							{accessTokens.map((token) => (
@@ -486,12 +486,10 @@ export default function Settings() {
 					<div className={s.cardHead}>
 						<h2 className={s.cardTitle}>What custody means here</h2>
 					</div>
-					<p className={s.empty}>
-						Rinde holds the key to your account, so there is no phrase for you to
-						lose. You get recovery and a normal sign in, and you are trusting us
-						with custody. Rinde is not a bank, your balance is not a deposit, and
-						nothing here is insured. This build runs on Stellar testnet, so the{" "}
-						{usd(balance)} above is test funds.
+					<p className={s.cardNote}>
+						Rinde holds the key, so there is no phrase to lose. Rinde is not a
+						bank and nothing here is insured. This build is testnet, so the{" "}
+						{usd(balance)} above is test money.
 					</p>
 					<p className={s.cardNote}>
 						On launch the key is split with threshold signatures, so no single

@@ -1,7 +1,9 @@
 import { useState } from "react"
+import { Users } from "lucide-react"
 import { useMockAccount } from "../providers/MockAccountProvider"
 import PageHead from "../components/app/PageHead"
 import s from "../styles/app-page.module.css"
+import Empty from "../components/app/Empty"
 
 /* UX.md §5. Create a split, each participant settles from their own Rinde
    balance, and the detail shows who has paid. */
@@ -117,7 +119,7 @@ export default function Split() {
 					</div>
 
 					{splits.length === 0 ? (
-						<p className={s.empty}>No splits yet.</p>
+						<Empty icon={Users} line="No splits yet." />
 					) : (
 						splits.map((split) => {
 							const settled = split.shares.filter((sh) => sh.settled).length

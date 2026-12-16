@@ -236,12 +236,6 @@
 	color: var(--ink-muted);
 }
 
-.assetNote {
-	grid-area: note;
-	font-size: var(--body-sm);
-	line-height: 1.5;
-	color: var(--ink-muted);
-}
 
 /* -------------------------------------------------------------- activity */
 

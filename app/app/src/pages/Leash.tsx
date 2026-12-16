@@ -1,8 +1,10 @@
 import { useState } from "react"
+import { Link2 } from "lucide-react"
 import { useMockAccount } from "../providers/MockAccountProvider"
 import PageHead from "../components/app/PageHead"
 import PinGate from "../components/app/PinGate"
 import s from "../styles/app-page.module.css"
+import Empty from "../components/app/Empty"
 
 /* UX.md §6. A capped, revocable allowance. Under the hood this is a token
    approve through the rinde-leash contract, so the UI says what the holder
@@ -176,7 +178,7 @@ export default function Leash() {
 						<h2 className={s.cardTitle}>Active leashes</h2>
 					</div>
 					{leashes.length === 0 ? (
-						<p className={s.empty}>Nothing is on a leash right now.</p>
+						<Empty icon={Link2} line="Nothing on a leash." />
 					) : (
 						<ul className={s.list}>
 							{leashes.map((leash) => {

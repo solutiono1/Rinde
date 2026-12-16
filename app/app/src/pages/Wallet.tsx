@@ -1,22 +1,11 @@
 import { useState } from "react"
 import { Link } from "react-router-dom"
-import {
-	ArrowDownLeft,
-	ArrowUpRight,
-	Banknote,
-	Check,
-	Copy,
-	ExternalLink,
-	Eye,
-	EyeOff,
-	Plus,
-	Split as SplitIcon,
-	type LucideIcon,
-} from "lucide-react"
+import { ArrowDownLeft, ArrowUpRight, Banknote, Check, Clock, Coins, Copy, ExternalLink, Eye, EyeOff, Plus, Split as SplitIcon, type LucideIcon } from "lucide-react"
 import { useMockAccount } from "../providers/MockAccountProvider"
 import { MASK, money, units, usd } from "../lib/money"
 import s from "../styles/app-page.module.css"
 import w from "./Wallet.module.css"
+import Empty from "../components/app/Empty"
 
 /* UX.md §9, laid out the way OKX lays out an asset page: one total at the
    top, the four things you can do with it, then the assets themselves.
@@ -145,7 +134,7 @@ export default function Wallet() {
 			{tab === "assets" ? (
 				<section className={s.card}>
 					{held.length === 0 ? (
-						<p className={s.empty}>No assets yet. Add money to start.</p>
+						<Empty icon={Coins} line="No assets yet." />
 					) : (
 						<ul className={w.assetList}>
 							{held.map((a) => (
@@ -169,15 +158,10 @@ export default function Wallet() {
 											{hideAmounts ? MASK : usd(a.units * a.price)}
 										</span>
 									</span>
-									<span className={w.assetNote}>{a.note}</span>
 								</li>
 							))}
 						</ul>
 					)}
-					<p className={s.cardNote}>
-						The fee reserve sits outside your balance, so the total above is
-						what you can actually spend.
-					</p>
 				</section>
 			) : null}
 
@@ -248,7 +232,7 @@ export default function Wallet() {
 					</div>
 
 					{activity.length === 0 ? (
-						<p className={s.empty}>Nothing yet.</p>
+						<Empty icon={Clock} line="Nothing yet." />
 					) : (
 						<ul className={s.list}>
 							{activity.map((e) => {

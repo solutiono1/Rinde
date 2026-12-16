@@ -1,8 +1,10 @@
 import { useState } from "react"
+import { Lock } from "lucide-react"
 import { useMockAccount } from "../providers/MockAccountProvider"
 import PageHead from "../components/app/PageHead"
 import PinGate from "../components/app/PinGate"
 import s from "../styles/app-page.module.css"
+import Empty from "../components/app/Empty"
 
 /* UX.md §7. Lock money against a goal, name a witness, set a deadline. The
    slash behaviour is spelled out before the money moves, not after. */
@@ -195,7 +197,7 @@ export default function Pledge() {
 						<h2 className={s.cardTitle}>Your pledges</h2>
 					</div>
 					{pledges.length === 0 ? (
-						<p className={s.empty}>Nothing locked right now.</p>
+						<Empty icon={Lock} line="Nothing locked right now." />
 					) : (
 						<ul className={s.list}>
 							{pledges.map((p) => (

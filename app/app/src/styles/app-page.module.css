@@ -11,13 +11,24 @@
 /* A page that is one form and nothing else. A field 1100px wide is harder to
    fill in, not easier, so Send keeps a column. */
 .pageNarrow {
-	max-width: 680px;
+	max-width: 720px;
+	margin-inline: auto;
 }
 
 .head {
-	display: flex;
-	align-items: flex-start;
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	align-items: center;
 	gap: var(--s-4);
+}
+
+.headIcon {
+	display: grid;
+	place-items: center;
+	width: 52px;
+	height: 52px;
+	border-radius: 15px;
+	background: var(--accent-soft);
 }
 
 .headText {
@@ -26,7 +37,7 @@
 
 .title {
 	font-family: var(--font-display);
-	font-size: var(--display-md);
+	font-size: 34px;
 	line-height: 1.05;
 	letter-spacing: -0.5px;
 	color: var(--ink);
@@ -34,10 +45,10 @@
 }
 
 .sub {
-	font-size: var(--body-md);
-	line-height: 1.55;
+	font-size: var(--body-sm);
+	line-height: 1.5;
 	color: var(--ink-muted);
-	margin: var(--s-2) 0 0;
+	margin: 6px 0 0;
 	max-width: 56ch;
 }
 
@@ -48,7 +59,10 @@
 	border: none;
 	border-radius: var(--radius-card);
 	box-shadow: var(--shadow-card);
-	padding: var(--s-8);
+	padding: var(--s-6) var(--s-8);
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
 }
 
 /* A card the whole of which is a link or a button. */
@@ -119,13 +133,17 @@
 }
 
 /* The two column body. Cards sit side by side above 1000px and stack below
-   it, in the order they are written. align-items: start so a short card next
-   to a tall one keeps its own height instead of stretching to match. */
+   it, in the order they are written.
+
+   They stretch to the same height on purpose. Pagor, Comparta and Haawi all
+   do this and it is most of why their pages look built rather than stacked: a
+   row of cards reads as one row. A short card next to a tall one, each at its
+   own height, is the ragged edge that makes a dashboard look unfinished. */
 .cols {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
 	gap: var(--s-6);
-	align-items: start;
+	align-items: stretch;
 }
 
 /* When one side carries the page: a form, or the list everything else is
@@ -157,37 +175,91 @@
 	align-items: center;
 	justify-content: center;
 	text-align: center;
-	gap: var(--s-4);
+	gap: var(--s-3);
 	padding: var(--s-12) var(--s-4);
-	min-height: 240px;
+	min-height: 200px;
+	flex: 1;
 }
 
 .emptyIcon {
 	display: grid;
 	place-items: center;
-	width: 56px;
-	height: 56px;
+	width: 44px;
+	height: 44px;
 	border-radius: 50%;
 	background: var(--canvas-alt);
 	color: var(--ink-muted);
+	margin-bottom: var(--s-1);
 }
 
 .emptyLine {
-	font-size: var(--body-md);
+	font-size: var(--body-sm);
 	color: var(--ink-muted);
 	margin: 0;
+}
+
+/* The action sits a step below the line, never beside it. */
+.emptyState > :last-child:not(.emptyLine) {
+	margin-top: var(--s-2);
 }
 
 .grid2 {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
 	gap: var(--s-4);
+	align-items: stretch;
 }
 
 .grid3 {
 	display: grid;
 	grid-template-columns: repeat(3, minmax(0, 1fr));
 	gap: var(--s-4);
+	align-items: stretch;
+}
+
+/* Three cards across, each wider than it is tall. Below 1000px they fall to
+   one column rather than two, because a 3 across grid reflowing to 2 leaves an
+   orphan and an orphan is what makes a row look broken. */
+.row3 {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: var(--s-6);
+	align-items: stretch;
+}
+
+/* Eight cards of wildly different height, as a settings page always is. A
+   two-column grid makes the short one grow a pool of white to match the tall
+   one next to it, so the column packs instead: every card keeps its own
+   height and the only ragged edge is the very bottom. */
+.pack {
+	columns: 2;
+	column-gap: var(--s-6);
+	margin-bottom: calc(var(--s-6) * -1);
+}
+
+.pack > * {
+	break-inside: avoid;
+	margin-bottom: var(--s-6);
+}
+
+@media (max-width: 999px) {
+	.pack {
+		columns: 1;
+	}
+}
+
+/* One card that owns its row. */
+.rowFull {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--s-6);
+}
+
+@media (max-width: 999px) {
+	.row3,
+	.grid3 {
+		grid-template-columns: minmax(0, 1fr);
+	}
 }
 
 .sectionLabel {
@@ -227,6 +299,15 @@
 	line-height: 1.55;
 	color: var(--ink-muted);
 	margin: var(--s-4) 0 0;
+}
+
+/* When the note is the last thing in a card, it sits on the floor of it.
+   Cards in a row are the same height, so without this the shorter one ends in
+   a pool of white and the row stops looking like a row. */
+.card > .cardNote:last-child,
+.card > .hint:last-child {
+	margin-top: auto;
+	padding-top: var(--s-4);
 }
 
 /* --------------------------------------------------------------- forms */
@@ -380,25 +461,6 @@
 	overflow-wrap: anywhere;
 }
 
-/* -------------------------------------------------------------- stepper */
-
-.steps {
-	display: grid;
-	grid-auto-flow: column;
-	grid-auto-columns: 1fr;
-	gap: var(--s-2);
-	margin-bottom: var(--s-6);
-}
-
-.step {
-	height: 3px;
-	border-radius: 999px;
-	background: var(--hairline);
-}
-
-.stepDone {
-	background: var(--accent);
-}
 
 /* ---------------------------------------------------------------- switch */
 

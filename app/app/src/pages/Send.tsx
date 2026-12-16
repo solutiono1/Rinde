@@ -28,7 +28,6 @@ export default function Send() {
 	const [txRef, setTxRef] = useState("")
 
 	const value = Number(amount)
-	const stepIndex = stage === "compose" ? 0 : stage === "confirm" ? 1 : 2
 
 	function review(e: React.FormEvent) {
 		e.preventDefault()
@@ -64,15 +63,6 @@ export default function Send() {
 			/>
 
 			<section className={s.card}>
-				<div className={s.steps} aria-hidden="true">
-					{["Details", "Confirm", "Sent"].map((label, i) => (
-						<span
-							key={label}
-							className={`${s.step} ${i <= stepIndex ? s.stepDone : ""}`}
-						/>
-					))}
-				</div>
-
 				{stage === "compose" ? (
 					<form className={s.form} onSubmit={review}>
 						<div className={s.field}>

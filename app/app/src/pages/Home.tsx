@@ -97,14 +97,13 @@ export default function Home() {
 		return (
 			<div className={styles.empty}>
 				<span className={styles.emptyArt}>
-					<Icon3D name="wallet" size={104} />
+					<Icon3D name="wallet" size={64} />
 				</span>
 				<h1 className={styles.emptyTitle}>
 					@{handle || "you"}, your balance is empty
 				</h1>
 				<p className={styles.emptySubtitle}>
-					Money from a friend, another chain or a card starts earning the
-					moment it lands.
+					Anything that lands here starts earning straight away.
 				</p>
 				<div className={styles.emptyActions}>
 					<Link to="/arrive" className="btn-primary">
@@ -207,14 +206,7 @@ export default function Home() {
 					</div>
 
 					{activity.length === 0 ? (
-						<div className={s.emptyState}>
-							<span className={s.emptyIcon}>
-								<Receipt size={22} strokeWidth={1.6} aria-hidden="true" />
-							</span>
-							<p className={s.emptyLine}>
-								No activity yet. Once money moves it shows up here.
-							</p>
-						</div>
+						<Empty icon={Receipt} line="Nothing yet." />
 					) : (
 						<ul className={styles.rows}>
 							{activity.map((event) => {
@@ -257,11 +249,13 @@ export default function Home() {
 				<section className={`${styles.card} ${styles.earn}`}>
 					<div className={styles.cardHead}>
 						<h2 className={styles.cardTitle}>Yield and earn</h2>
-						<Icon3D name="3d-coin" size={44} />
+						<span className={styles.earnMark}>
+							<Icon3D name="3d-coin" size={26} />
+						</span>
 					</div>
 					<p className={styles.earnBody}>
-						Your balance sits in a money market fund and earns while it waits.
-						Spending redeems only what that payment needs.
+						Your balance earns while it waits. Spending redeems only what that
+						payment needs.
 					</p>
 					<dl className={styles.earnStats}>
 						<div>
@@ -278,7 +272,7 @@ export default function Home() {
 						</div>
 					</dl>
 					<p className={styles.earnNote}>
-						Rates move and are published by the fund, not by us.
+						The rate is the fund's, not ours.
 					</p>
 					<Link to="/earn" className="btn-secondary">
 						Open Earn

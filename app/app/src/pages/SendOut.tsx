@@ -109,20 +109,6 @@ export default function SendOut() {
 
 			<div className={`${s.cols} ${s.colsLead}`}>
 				<section className={s.card}>
-					<div className={s.steps} aria-hidden="true">
-						{["Details", "Confirm", "On its way"].map((label, i) => (
-							<span
-								key={label}
-								className={`${s.step} ${
-									i <= ["compose", "confirm", "moving"].indexOf(stage) ||
-									stage === "done"
-										? s.stepDone
-										: ""
-								}`}
-							/>
-						))}
-					</div>
-
 					{stage === "compose" ? (
 						<form className={s.form} onSubmit={review}>
 							<div className={s.field}>

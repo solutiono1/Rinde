@@ -2,6 +2,7 @@ import { useState } from "react"
 import { ArrowDownToLine, ArrowUpToLine, Plus, Target } from "lucide-react"
 import { useMockAccount } from "../providers/MockAccountProvider"
 import PageHead from "../components/app/PageHead"
+import Empty from "../components/app/Empty"
 import ProjectionChart from "../components/app/ProjectionChart"
 import { MASK, usd } from "../lib/money"
 import s from "../styles/app-page.module.css"
@@ -188,11 +189,9 @@ export default function Earn() {
 					</div>
 
 					<p className={s.cardNote}>
-						Nothing is locked, and nothing had to be moved here by hand. Money
-						that arrives goes to work on its own, and spending redeems only what
-						that payment needs, so the rest keeps earning. The rate is the
-						fund's and moves with short term interest rates, which means it is
-						not a promise.
+						Nothing is locked. Money that arrives starts earning, and spending
+						redeems only what that payment needs. The rate is the fund's, so it
+						moves.
 					</p>
 				</section>
 
@@ -272,15 +271,7 @@ export default function Earn() {
 					</div>
 
 					{goals.length === 0 && !goalOpen ? (
-						<div className={e.emptyGoals}>
-							<span className={`${s.chip} ${s.chipAccent}`}>
-								<Target size={20} strokeWidth={1.75} aria-hidden="true" />
-							</span>
-							<p className={e.emptyTitle}>No goals yet</p>
-							<p className={s.tileSub}>
-								Name something you are saving for and put part of your balance
-								behind it.
-							</p>
+						<Empty icon={Target} line="No goals yet.">
 							<button
 								type="button"
 								className="btn-primary"
@@ -288,7 +279,7 @@ export default function Earn() {
 							>
 								Create a goal
 							</button>
-						</div>
+						</Empty>
 					) : null}
 
 					{goalOpen ? (
