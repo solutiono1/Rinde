@@ -2,11 +2,21 @@ import {
 	createCipheriv,
 	createDecipheriv,
 	createHash,
+	generateKeyPairSync,
 	randomBytes,
 } from "node:crypto"
 import { Keypair, Networks, TransactionBuilder } from "@stellar/stellar-sdk"
+import bs58 from "bs58"
+import { privateKeyToAccount } from "viem/accounts"
+import { chainInfo } from "../chains.js"
 import { env } from "../env.js"
-import { CustodianUnavailable, type Custodian, type Network, type SignRequest } from "./types.js"
+import {
+	CustodianUnavailable,
+	type Chain,
+	type Custodian,
+	type Network,
+	type SignRequest,
+} from "./types.js"
 
 /**
  * The development custodian. Envelope encryption, on this machine.
@@ -88,7 +98,41 @@ export class LocalCustodian implements Custodian {
 		return "Keys are generated on this server and encrypted with a local master key. Development only, and not custody."
 	}
 
-	async provision() {
+	/**
+	 * A key on whichever chain was asked for.
+	 *
+	 * Three key shapes, because the chains do not agree: Stellar and Solana
+	 * are ed25519 with different address encodings, and the EVM chains are
+	 * secp256k1 with a keccak address. All three are real keys with real
+	 * addresses, generated here and wrapped the same way.
+	 *
+	 * The three EVM chains share a shape but not a key. One key per chain per
+	 * account, so a compromise of one door is a compromise of one door, and so
+	 * the `chain_accounts` primary key means what it says.
+	 */
+	async provision(_accountId: string, chain: Chain = "stellar") {
+		const kind = chainInfo(chain).kind
+
+		if (kind === "evm") {
+			const secret = `0x${randomBytes(32).toString("hex")}` as const
+			return {
+				publicKey: privateKeyToAccount(secret).address,
+				keyRef: wrap(secret),
+			}
+		}
+
+		if (kind === "solana") {
+			const { publicKey, privateKey } = generateKeyPairSync("ed25519")
+			/* The raw 32 bytes sit at the end of the DER encoding in both
+			   cases, which is how Solana's own tooling reads them. */
+			const raw = publicKey.export({ type: "spki", format: "der" }).subarray(-32)
+			const seed = privateKey.export({ type: "pkcs8", format: "der" }).subarray(-32)
+			return {
+				publicKey: bs58.encode(raw),
+				keyRef: wrap(seed.toString("hex")),
+			}
+		}
+
 		const keypair = Keypair.random()
 		return { publicKey: keypair.publicKey(), keyRef: wrap(keypair.secret()) }
 	}

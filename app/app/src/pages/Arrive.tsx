@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { Link } from "react-router-dom"
 import { QRCodeSVG } from "qrcode.react"
 import {
@@ -6,58 +6,111 @@ import {
 	Building2,
 	Check,
 	Copy,
+	Inbox,
 	Link2,
 	QrCode,
+	RefreshCw,
 	Wallet,
 } from "lucide-react"
 import { useMockAccount } from "../providers/MockAccountProvider"
 import PageHead from "../components/app/PageHead"
-import { usd } from "../lib/money"
+import Empty from "../components/app/Empty"
+import { api, type ArrivalRow, type DoorsFromServer } from "../lib/api"
+import { units, usd } from "../lib/money"
 import s from "../styles/app-page.module.css"
 import a from "./Arrive.module.css"
 
 /* UX.md §8, both directions. In on the left tab, out on the right, the way
    Talise splits a ramps page. Every door says plainly how far it is built. */
 
-const TRACK = [
-	{ key: "detected", label: "Detected on the source chain" },
-	{ key: "converting", label: "Converting to a stable asset" },
-	{ key: "bridging", label: "Bridging to Stellar" },
-	{ key: "credited", label: "Credited to your balance" },
-] as const
-
 type Side = "in" | "out"
 
+function when(iso: string) {
+	const then = new Date(iso).getTime()
+	const seconds = Math.max(0, Math.round((Date.now() - then) / 1000))
+	if (seconds < 60) return "just now"
+	const minutes = Math.round(seconds / 60)
+	if (minutes < 60) return `${minutes}m ago`
+	const hours = Math.round(minutes / 60)
+	if (hours < 24) return `${hours}h ago`
+	return `${Math.round(hours / 24)}d ago`
+}
+
 export default function Arrive() {
-	const { chains, balance, cashOut } = useMockAccount()
+	const { online, chains, balance, cashOut } = useMockAccount()
 	const live = chains.filter((c) => c.status === "live")
 
 	const [side, setSide] = useState<Side>(() =>
 		window.location.hash === "#cash-out" ? "out" : "in",
 	)
-	/* Stellar is the only chain live, so there is nothing to pick. When the
-	   adapters land this goes back to a selector. */
-	const [picked] = useState(live[0]?.name ?? "Stellar")
 	const [copied, setCopied] = useState(false)
 	const [showQr, setShowQr] = useState(false)
-	const [stage, setStage] = useState(-1)
+
+	/* Doors and arrivals come off the server. Offline the page falls back to
+	   the Stellar address the provider holds, and says there is nothing
+	   behind it, rather than running a timer that pretends. */
+	const [doors, setDoors] = useState<DoorsFromServer | null>(null)
+	const [picked, setPicked] = useState<string>(live[0]?.name ?? "Stellar")
+	const [arrivals, setArrivals] = useState<ArrivalRow[] | null>(null)
+	const [checking, setChecking] = useState(false)
+	const [checkNote, setCheckNote] = useState("")
+	const loaded = useRef(false)
 
 	const [outAmount, setOutAmount] = useState("")
 	const [outTo, setOutTo] = useState("")
 	const [outError, setOutError] = useState("")
 	const [outRef, setOutRef] = useState("")
 
-	const chain = chains.find((c) => c.name === picked)
+	const door = doors?.doors.find((d) => d.label === picked) ?? null
+	const fallback = chains.find((c) => c.name === picked)
+	const address = door?.address ?? fallback?.address ?? ""
+	const chainName = door?.label ?? fallback?.name ?? "Stellar"
+
+	/* Asking the chains is a read, so the screen can do it on open. That is
+	   the whole difference from the old tracker: the rows come from what the
+	   watchers found, not from a clock. */
+	const check = useCallback(async () => {
+		if (!online) return
+		setChecking(true)
+		try {
+			const said = await api.checkArrivals()
+			setArrivals(said.arrivals)
+			const trouble = said.checked.filter((report) => !report.ok)
+			setCheckNote(
+				trouble.length
+					? `${trouble.map((report) => report.chain).join(", ")} could not be read.`
+					: "",
+			)
+		} catch {
+			setCheckNote("Could not reach the server.")
+		} finally {
+			setChecking(false)
+		}
+	}, [online])
 
 	useEffect(() => {
-		if (stage < 0 || stage >= TRACK.length - 1) return
-		const t = window.setTimeout(() => setStage((n) => n + 1), 1400)
-		return () => window.clearTimeout(t)
-	}, [stage])
+		if (!online || loaded.current) return
+		loaded.current = true
+		void (async () => {
+			try {
+				const [theirDoors, theirArrivals] = await Promise.all([
+					api.doors(),
+					api.arrivals(),
+				])
+				setDoors(theirDoors)
+				setArrivals(theirArrivals.arrivals)
+				setPicked(theirDoors.doors[0]?.label ?? "Stellar")
+			} catch {
+				/* Leave the fallback in place and say nothing. The address card
+				   still works off the provider. */
+			}
+			void check()
+		})()
+	}, [online, check])
 
 	function copy() {
-		if (!chain?.address) return
-		navigator.clipboard?.writeText(chain.address).then(
+		if (!address) return
+		navigator.clipboard?.writeText(address).then(
 			() => {
 				setCopied(true)
 				window.setTimeout(() => setCopied(false), 1600)
@@ -164,10 +217,10 @@ export default function Arrive() {
 					</section>
 
 					{/* ----------------------------------------------- address */}
-					{chain?.address ? (
+					{address ? (
 						<section className={`${s.card} ${s.cardTint}`}>
 							<div className={s.cardHead}>
-								<h2 className={s.cardTitle}>Your {chain.name} address</h2>
+								<h2 className={s.cardTitle}>Your {chainName} address</h2>
 								<div className={a.addressActions}>
 									<button type="button" className="btn-link" onClick={copy}>
 										{copied ? (
@@ -192,19 +245,39 @@ export default function Arrive() {
 								</div>
 							</div>
 
-							<p className={s.mono}>{chain.address}</p>
+							{doors && doors.doors.length > 1 ? (
+								<div className={a.doorPick} role="tablist" aria-label="Chain">
+									{doors.doors.map((d) => (
+										<button
+											key={d.chain}
+											type="button"
+											role="tab"
+											aria-selected={d.label === picked}
+											className={d.label === picked ? a.doorOn : a.door}
+											onClick={() => {
+												setPicked(d.label)
+												setShowQr(false)
+											}}
+										>
+											{d.label}
+										</button>
+									))}
+								</div>
+							) : null}
+
+							<p className={s.mono}>{address}</p>
 
 							{showQr ? (
 								<div className={a.qr}>
 									<span className={a.qrPad}>
 									<QRCodeSVG
-										value={chain.address}
+										value={address}
 										size={168}
 										level="M"
 										marginSize={2}
 										bgColor="#ffffff"
 										fgColor="#101510"
-										title={`${chain.name} address for Rinde`}
+										title={`${chainName} address for Rinde`}
 									/>
 									</span>
 									<p className={s.hint}>
@@ -214,47 +287,78 @@ export default function Arrive() {
 							) : null}
 
 							<p className={s.cardNote}>
-								Supported {chain.name} assets only. Anything else is lost.
+								{door && door.chain !== "stellar"
+									? `${door.asset} on ${chainName} only. It crosses to Stellar through ${doors?.corridor.name ?? "Circle"}.`
+									: `Supported ${chainName} assets only. Anything else is lost.`}
 							</p>
-							<div className={s.actions}>
-								<button
-									type="button"
-									className="btn-primary"
-									onClick={() => setStage(0)}
-								>
-									Simulate an arrival
-								</button>
-							</div>
+							{online ? (
+								<div className={s.actions}>
+									<button
+										type="button"
+										className="btn-secondary"
+										onClick={() => void check()}
+										disabled={checking}
+									>
+										<RefreshCw size={14} strokeWidth={2} aria-hidden="true" />
+										{checking ? "Looking" : "Check now"}
+									</button>
+								</div>
+							) : null}
 						</section>
 					) : null}
 
 					{/* ----------------------------------------------- tracker */}
-					{stage >= 0 ? (
+					{online ? (
 						<section className={s.card}>
 							<div className={s.cardHead}>
-								<h2 className={s.cardTitle}>Arrival</h2>
-								<span
-									className={`${s.pill} ${stage >= TRACK.length - 1 ? s.pillLive : ""}`}
-								>
-									{stage >= TRACK.length - 1 ? "Done" : "In progress"}
-								</span>
+								<h2 className={s.cardTitle}>Arrivals</h2>
+								{arrivals && arrivals.length ? (
+									<span className={s.rowMeta}>
+										{arrivals.filter((row) => !row.done).length} open
+									</span>
+								) : null}
 							</div>
-							<ul className={s.list}>
-								{TRACK.map((t, i) => (
-									<li key={t.key} className={s.listRow}>
-										<span className={i <= stage ? s.rowLabel : s.rowMeta}>
-											{t.label}
-										</span>
-										<span className={`${s.pill} ${i <= stage ? s.pillLive : ""}`}>
-											{i < stage ? "Done" : i === stage ? "Now" : "Waiting"}
-										</span>
-									</li>
-								))}
-							</ul>
-							<p className={s.cardNote}>
-								These are the real states the router moves through. This build
-								runs them on a timer because no money is moving on testnet here.
-							</p>
+
+							{arrivals === null ? (
+								<p className={s.rowMeta}>Looking.</p>
+							) : arrivals.length === 0 ? (
+								<Empty icon={Inbox} line="Nothing has arrived yet.">
+									<p className={s.hint}>
+										Send to the address above and it shows up here.
+									</p>
+								</Empty>
+							) : (
+								<ul className={s.list}>
+									{arrivals.map((row) => (
+										<li key={row.id} className={s.listRow}>
+											<div>
+												<div className={s.rowLabel}>
+													<span className="numeric">
+														{units(Number(row.amount))}
+													</span>{" "}
+													{row.asset} from {row.chainLabel}
+												</div>
+												<div className={s.rowMeta}>
+													{when(row.updatedAt)} · {row.detail}
+												</div>
+											</div>
+											<span
+												className={`${s.pill} ${
+													row.state === "done"
+														? s.pillLive
+														: row.state === "blocked"
+															? s.pillWarn
+															: ""
+												}`}
+											>
+												{row.stage}
+											</span>
+										</li>
+									))}
+								</ul>
+							)}
+
+							{checkNote ? <p className={s.cardNote}>{checkNote}</p> : null}
 						</section>
 					) : null}
 				</>

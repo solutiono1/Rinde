@@ -82,3 +82,40 @@
 		justify-self: start;
 	}
 }
+
+/* The chain picker inside the address card. Small, quiet, and only there
+   when the server lists more than one door. */
+.doorPick {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--s-2);
+	margin-bottom: var(--s-4);
+}
+
+.door,
+.doorOn {
+	border: 1px solid var(--hairline);
+	background: var(--canvas);
+	padding: 6px var(--s-3);
+	border-radius: var(--radius-chip);
+	font-family: var(--font-body);
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--ink-muted);
+	cursor: pointer;
+	transition:
+		background var(--dur-ui) var(--ease),
+		border-color var(--dur-ui) var(--ease),
+		color var(--dur-ui) var(--ease);
+}
+
+.door:hover:not(:disabled) {
+	color: var(--ink);
+	border-color: var(--ink-muted);
+}
+
+.doorOn {
+	background: var(--accent-soft);
+	border-color: var(--accent);
+	color: var(--accent);
+}

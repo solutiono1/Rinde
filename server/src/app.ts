@@ -8,6 +8,7 @@ import { checkAvailability } from "./handles.js"
 import { sameOrigin, withSession, type AppEnv } from "./middleware.js"
 import { authRoutes } from "./routes/auth.js"
 import { custodyRoutes } from "./routes/custody.js"
+import { arrivalRoutes } from "./routes/arrivals.js"
 import { fundRoutes } from "./routes/fund.js"
 import { meRoutes } from "./routes/me.js"
 
@@ -69,6 +70,7 @@ export function createApp() {
 	app.route("/v1/me", meRoutes())
 	app.route("/v1/custody", custodyRoutes())
 	app.route("/v1/fund", fundRoutes())
+	app.route("/v1/arrivals", arrivalRoutes())
 
 	app.notFound((c) => c.json({ error: "Not found." }, 404))
 

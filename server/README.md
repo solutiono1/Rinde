@@ -108,6 +108,9 @@ DATABASE_URL=postgres://rinde@127.0.0.1:5432/rinde_test npm test
 | POST | `/v1/fund/redeem` | take a chosen amount back to cash, spending a grant |
 | PATCH | `/v1/fund/settings` | how much cash stays back, and the smallest amount worth moving |
 | DELETE | `/v1/fund/settings` | back to Rinde's numbers |
+| GET | `/v1/arrivals` | the tracker: real rows out of `arrival_jobs`, with a stage a person can read |
+| GET | `/v1/arrivals/doors` | one address per chain, made on first ask, and what the corridor still owes |
+| POST | `/v1/arrivals/check` | ask every chain what landed, now, then move whatever was found |
 
 Every route that changes something refuses a request whose `Origin` is not the
 app or the API. Sign-up is limited per IP, sign-in per address and per IP.
@@ -204,6 +207,43 @@ The PIN sits where money leaves your control. A deposit does not need one: the
 contract pays out only to the account that paid in, so nobody else can move
 those shares and no grant makes that safer. A payment does need one, and the
 redemption that funds it rides on that same grant rather than asking twice.
+
+## Money arriving
+
+Five doors, one destination. An account gets an address on Stellar, Solana,
+Base, Ethereum and Polygon, made on first ask, so an inbound transfer is
+attributable without anybody quoting a reference number.
+
+Three watchers read them. Horizon payments for Stellar, which counts the
+operation that creates an account because that is the first money it ever
+gets. `eth_getLogs` on the ERC-20 `Transfer` topic for the EVM chains, six
+confirmations behind the head so a reorganisation cannot invent an arrival.
+Signatures plus token balance deltas for Solana.
+
+Anything new becomes a row in `arrival_jobs`, and the row is the whole of the
+safety. `(source_chain, network, source_ref)` is unique, so a watcher that
+runs twice creates one job. A move carries the state it expects in its
+`where`, so two workers cannot both advance the same job. `source_ref` is the
+Horizon operation id, or `txHash:logIndex` on an EVM chain, because one
+transaction can carry several transfers.
+
+A Stellar arrival enters at `credited` and the sweep runs on the event. That
+is what replaces step 5's timer: money that lands while nobody is looking
+goes to work anyway. `ARRIVALS_CRON_SECONDS` turns on the safety net behind
+it, which picks up jobs that stopped mid-leg and accounts nobody has looked
+at recently. It is off by default, because a process that polls four chains
+on a timer should be switched on deliberately.
+
+A leg that fails counts an attempt and writes the reason on the row. Past the
+cap the job stops at `blocked`, so a key this process cannot open is not
+retried every thirty seconds forever.
+
+The cross-chain legs are not built. A job seen on Solana, Base, Ethereum or
+Polygon goes straight to `blocked` with the reason on it, because carrying it
+to Stellar needs a signer on the source chain and there is not one.
+`src/arrivals/cctp.ts` holds Circle's real domain numbers, the testnet
+contracts, the Iris sandbox host, and `CCTP_TODO`, the list of what is
+missing.
 
 ## Rules that are not negotiable here
 

@@ -277,6 +277,71 @@ re-liquidating; this needs a persisted state machine per inbound transfer
 (table: `arrival_jobs`, status enum, not just a log line). Detailed in
 `PLAN.md` Phase 2.
 
+### 4.1 Built, 2026-12-17 — step 6
+
+The plan above, as it actually stands in `server/src/arrivals/`.
+
+**Five doors, one destination.** `chains.ts` is the registry: Stellar,
+Solana, Base, Ethereum, Polygon, each with its decimals, its CCTP domain,
+its RPC and its stablecoin. `doorsFor()` makes one address per account per
+chain on first ask, through the custodian, so an inbound transfer is
+attributable without anybody quoting a reference number. The EVM doors are
+three separate secp256k1 keys, the Solana door an ed25519 key written base58,
+the Stellar door the account's own. Verified on chain before anything was
+written against them: Sepolia USDC `0x1c7D4B19...C7238`, Base Sepolia
+`0x036CbD53...3dCF7e`, Polygon Amoy `0x41E94Eb0...0e7582`, Solana devnet mint
+`4zMMC9sr...DncDU`, all six decimals.
+
+**Three watchers, all real.** Horizon `/payments` for Stellar, which counts
+`create_account` as well as `payment` because the first money an account
+gets arrives as the operation that creates it. `eth_getLogs` filtered on the
+ERC-20 `Transfer` topic and the padded address for the three EVM chains,
+reading six confirmations behind the head so a reorganisation cannot invent
+an arrival. `getSignaturesForAddress` plus post-minus-pre token balances for
+Solana. Each writes its mark only after everything before it is recorded, so
+a crash re-reads a page rather than skipping one.
+
+**The state machine.** `arrival_jobs`, exactly as §4 asks: `seen`,
+`liquidating`, `liquidated`, `bridging`, `attesting`, `credited`, `earning`,
+`done`, `blocked`. Two rules hold it up and both are in SQL rather than in
+judgement. `(source_chain, network, source_ref)` is unique and the insert
+does nothing on conflict, so a watcher that runs twice creates one job. A
+move carries the state it expects in its `where`, so two workers cannot both
+advance the same job and the loser is told it moved rather than writing over
+the winner. `source_ref` is the Horizon operation id, or `txHash:logIndex` on
+an EVM chain, because one transaction can carry several transfers and a
+transaction hash alone would merge them.
+
+**Event first, cron behind it.** A Stellar arrival enters at `credited` and
+`driveJob` runs the sweep, which is what makes "money goes to work by
+itself" true rather than true-when-you-look. `cron.ts` is the safety net,
+off unless `ARRIVALS_CRON_SECONDS` is set: one pass for jobs that stopped
+mid-leg, one for accounts nobody has looked at recently, spread over a batch
+so it cannot run away. Neither pass can do harm by running twice.
+
+**A leg that will never work stops costing money.** A failed leg counts an
+attempt and writes the reason on the row; past `MAX_ATTEMPTS` the job stops
+at `blocked`. Without that, a key the process cannot open means a job the
+net retries every thirty seconds forever.
+
+**What is not built.** The cross-chain legs. A job seen on Solana, Base,
+Ethereum or Polygon goes straight to `blocked` with the reason written on
+it, because carrying it to Stellar needs a signer on the source chain and
+there is not one. `cctp.ts` carries Circle's real domain numbers (Ethereum
+0, Solana 5, Base 6, Polygon 7, Stellar 27), the testnet contract addresses,
+the Iris sandbox host, and `CCTP_TODO`, which is the list of six things
+missing. A blocked row with a sentence on it beats a spinner that never
+resolves.
+
+**Proved on testnet, 2026-12-17.** Five doors made. Friendbot funded the
+Stellar one; the watcher found it, the job was created, the sweep moved
+9996.99 XLM into the venue and the job closed, with no button pressed. A
+second real payment of 40 XLM from another Rinde account landed and went the
+same way. Looking again found nothing new and left one row, which is the
+idempotency the unique index is for. A sweep whose poll timed out was picked
+up by the net two minutes later, found the money already in the venue, and
+closed the job without depositing twice.
+
 ## 5. Data model (Postgres — read-cache only, never source of truth for money)
 
 Key tables (not exhaustive — refine during build):

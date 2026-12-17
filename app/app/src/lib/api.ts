@@ -187,6 +187,64 @@ export type HandleVerdictFromServer =
 
 /* ----------------------------------------------------------------- calls */
 
+export type ArrivalRow = {
+	id: string
+	chain: string
+	chainLabel: string
+	asset: string
+	amount: string
+	state: string
+	/** What a person is shown: Spotted, Converting, On its way, Arrived, Held up. */
+	stage: string
+	detail: string
+	explorer: string | null
+	creditRef: string | null
+	investRef: string | null
+	seenAt: string
+	updatedAt: string
+	done: boolean
+}
+
+export type DoorFromServer = {
+	chain: string
+	label: string
+	address: string
+	asset: string
+	explorer: string | null
+	/** False when nothing on this build reads that chain yet. */
+	watched: boolean
+	carries: string
+}
+
+export type DoorsFromServer = {
+	network: string
+	doors: DoorFromServer[]
+	corridor: {
+		name: string
+		note: string
+		routes: { from: string; fromDomain: number; to: string; toDomain: number }[]
+		missing: string[]
+	}
+}
+
+export type CheckReport = {
+	chain: string
+	ok: boolean
+	found: number
+	problem?: string
+}
+
+export type ArrivalsFromServer = {
+	arrivals: ArrivalRow[]
+	open: number
+}
+
+export type CheckedArrivals = {
+	checked: CheckReport[]
+	driven: number
+	arrivals: ArrivalRow[]
+}
+
 export const api = {
 	health: () =>
 		call<{
@@ -293,6 +351,22 @@ export const api = {
 		call<{ amount: string; hash: string }>("/v1/fund/redeem", {
 			body: { grant, amount },
 		}),
+
+	/* ------------------------------------------------------- arrivals */
+
+	/** The tracker. Real rows out of the job table, not a timer. */
+	arrivals: () => call<ArrivalsFromServer>("/v1/arrivals"),
+
+	/** One address per chain, made on first ask. */
+	doors: () => call<DoorsFromServer>("/v1/arrivals/doors"),
+
+	/**
+	 * Asks every chain what landed, now.
+	 *
+	 * Safe to call whenever a screen opens: a sighting that already has a job
+	 * creates nothing, and a job only moves from where it was.
+	 */
+	checkArrivals: () => call<CheckedArrivals>("/v1/arrivals/check", { body: {} }),
 
 	signingLog: () => call<{ entries: SigningLogEntry[] }>("/v1/custody/log"),
 

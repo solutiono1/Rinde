@@ -10,7 +10,15 @@
  * reference, and a signature.
  */
 
-export type Chain = "stellar"
+/**
+ * Where Rinde holds an address.
+ *
+ * Stellar is where money lives. The other four are doors: an address per
+ * account per chain, so an inbound transfer is attributable without the
+ * person doing anything extra, which is what `ARCHITECTURE.md` section 4
+ * asks for in its first line.
+ */
+export type Chain = "stellar" | "ethereum" | "base" | "polygon" | "solana"
 export type Network = "testnet" | "mainnet"
 
 export type ProvisionedKey = {
