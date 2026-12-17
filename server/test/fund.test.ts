@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { BenjiFund, BENJI_ISSUER, BENJI_TODO } from "../src/fund/benji.js"
 import { DemoFund, FUND_CONTRACT } from "../src/fund/demo.js"
 import { fund, resetFund } from "../src/fund/index.js"
-import { FLOAT, MINIMUM } from "../src/fund/sweep.js"
+import { FUND_DEFAULTS, FUND_LIMITS } from "../src/fund/settings.js"
 import { spendableFrom } from "../src/fund/spend.js"
 import { FundUnavailable } from "../src/fund/types.js"
 import { fromStroops, toStroops } from "../src/soroban.js"
@@ -96,8 +96,14 @@ describe("which fund is behind a balance", () => {
 	})
 
 	it("keeps a float in cash, so an account can still pay a fee", () => {
-		expect(FLOAT).toBeGreaterThan(1)
-		expect(MINIMUM).toBeGreaterThan(0)
-		expect(MINIMUM).toBeLessThan(FLOAT)
+		expect(FUND_DEFAULTS.float).toBeGreaterThan(1)
+		expect(FUND_DEFAULTS.minimum).toBeGreaterThan(0)
+		expect(FUND_DEFAULTS.minimum).toBeLessThan(FUND_DEFAULTS.float)
+	})
+
+	it("will not let the float go below what keeps the account open", () => {
+		/* Stellar charges an account two base reserves of 0.5 to exist. A
+		   float under that closes it, so the floor is not a preference. */
+		expect(FUND_LIMITS.float.min).toBeGreaterThanOrEqual(1)
 	})
 })

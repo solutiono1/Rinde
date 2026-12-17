@@ -114,3 +114,21 @@
 	margin-top: var(--space-3);
 	max-width: 12rem;
 }
+
+/* The two numbers the sweep runs on, under the rules they belong to. A
+   separate card for a pair of small fields would read as a bigger decision
+   than it is. */
+.keep {
+	display: flex;
+	flex-direction: column;
+	gap: var(--s-3);
+	margin-top: var(--s-6);
+	padding-top: var(--s-6);
+	border-top: 1px solid var(--hairline);
+}
+
+.keepFields {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: var(--s-4);
+}

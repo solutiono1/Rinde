@@ -26,6 +26,8 @@ export default function Earn() {
 		toggleRoundUp,
 		earnMore,
 		moveToBalance,
+		saveFundSettings,
+		resetFundSettings,
 		hideAmounts,
 	} = useMockAccount()
 
@@ -38,6 +40,52 @@ export default function Earn() {
 	const [busy, setBusy] = useState(false)
 	const position = fundInfo?.position ?? null
 	const needsPin = online && position !== null
+
+	/* Offline there is no server to list venues, so one honest row stands in
+	   for the list rather than a guess at what the server would have said. */
+	const venueRows = fundInfo?.venues ?? [
+		{
+			key: "benji" as const,
+			label: "BENJI",
+			kind: "Money market fund",
+			asset: "BENJI",
+			configured: false,
+			active: true,
+			note: "Franklin Templeton's tokenized government money market fund, held on Stellar. Demo numbers here, with no server behind them.",
+		},
+	]
+
+	const activeVenue = venueRows.find((venue) => venue.active) ?? null
+	const settings = fundInfo?.settings ?? null
+	const limits = fundInfo?.limits ?? null
+	const [floatText, setFloatText] = useState("")
+	const [minimumText, setMinimumText] = useState("")
+	const [keepError, setKeepError] = useState("")
+	const [keepSaved, setKeepSaved] = useState(false)
+	const [keepBusy, setKeepBusy] = useState(false)
+
+	const saveKeep = async () => {
+		setKeepError("")
+		setKeepSaved(false)
+		const nextFloat = Number(floatText === "" ? (settings?.float ?? 0) : floatText)
+		const nextMinimum = Number(
+			minimumText === "" ? (settings?.minimum ?? 0) : minimumText,
+		)
+		if (!(nextFloat > 0) || !(nextMinimum > 0)) {
+			setKeepError("Both have to be above zero.")
+			return
+		}
+		setKeepBusy(true)
+		const said = await saveFundSettings(nextFloat, nextMinimum)
+		setKeepBusy(false)
+		if (said) {
+			setKeepError(said)
+			return
+		}
+		setFloatText("")
+		setMinimumText("")
+		setKeepSaved(true)
+	}
 
 	const [goalOpen, setGoalOpen] = useState(false)
 	const [goalName, setGoalName] = useState("")
@@ -100,7 +148,11 @@ export default function Earn() {
 			<PageHead
 				icon="3d-coin"
 				title="Earn"
-				sub="Your balance sits in a money market fund and earns while it waits."
+				sub={
+					activeVenue?.key === "blend"
+						? "Your balance is lent out against collateral and earns while it waits."
+						: "Your balance sits in a money market fund and earns while it waits."
+				}
 			/>
 
 			{/* ------------------------------------------------ earn balance */}
@@ -116,9 +168,14 @@ export default function Earn() {
 						<span className={e.apy}>
 							{(earnApy * 100).toFixed(2)}% a year
 							<span className={e.apyNote}>
-								{position
-									? `after Rinde's ${(position.spreadBps / 100).toFixed(2)}%`
-									: "indicative"}
+								{/* A spread of zero is worth saying out loud. Printing
+								    "after Rinde's 0.00%" invites the question of what the
+								    cut is, when the answer is that there is not one. */}
+								{!position
+									? "indicative"
+									: position.spreadBps > 0
+										? `after Rinde's ${(position.spreadBps / 100).toFixed(2)}%`
+										: "Rinde takes none of it"}
 							</span>
 						</span>
 					</div>
@@ -201,47 +258,46 @@ export default function Earn() {
 					</div>
 
 					<ul className={s.list}>
-						{/* What is actually behind the balance, named as it is. On
-						    testnet that is a stand-in contract, because BENJI is a real
-						    fund on mainnet whose issuer authorizes every holder. Saying
-						    "Live" next to Franklin Templeton here would be a lie. */}
-						<li className={e.venueRow}>
-							<span className={`${s.chip} ${s.chipAccent}`}>
-								<Target size={18} strokeWidth={1.75} aria-hidden="true" />
-							</span>
-							<div>
-								<div className={s.rowLabel}>
-									{position ? "Rinde fund, testnet" : "BENJI"}
-								</div>
-								<div className={s.rowMeta}>
-									{fundInfo?.note ??
-										"Franklin Templeton's tokenized government money market fund, held on Stellar."}
-								</div>
-							</div>
-							<div className={s.rowRight}>
-								<span className={`${s.pill} ${position ? s.pillLive : ""}`}>
-									{position ? "Live" : "Mainnet"}
+						{/* Every venue the server knows about, named as it is, with the
+						    one in use marked. Two of the three cannot take money today
+						    and the rows say so rather than leaving it to be found out
+						    later. Offline there is no server to ask, so the page falls
+						    back to the one row it can honestly show. */}
+						{venueRows.map((venue) => (
+							<li key={venue.key} className={e.venueRow}>
+								<span
+									className={`${s.chip} ${venue.active ? s.chipAccent : ""}`}
+								>
+									{venue.active ? (
+										<Target size={18} strokeWidth={1.75} aria-hidden="true" />
+									) : (
+										<Plus size={18} strokeWidth={1.75} aria-hidden="true" />
+									)}
 								</span>
-								<span className="numeric">
-									{hideAmounts ? MASK : usd(benjiAmount)}
-								</span>
-							</div>
-						</li>
-						<li className={e.venueRow}>
-							<span className={s.chip}>
-								<Plus size={18} strokeWidth={1.75} aria-hidden="true" />
-							</span>
-							<div>
-								<div className={s.rowLabel}>BENJI</div>
-								<div className={s.rowMeta}>
-									Franklin Templeton's fund, on mainnet. Its issuer authorizes
-									every holder, so Rinde holds it once that is in place.
+								<div>
+									<div className={s.rowLabel}>{venue.label}</div>
+									<div className={s.rowMeta}>{venue.note}</div>
 								</div>
-							</div>
-							<div className={s.rowRight}>
-								<span className={s.pill}>Not yet</span>
-							</div>
-						</li>
+								<div className={s.rowRight}>
+									<span
+										className={`${s.pill} ${venue.active ? s.pillLive : ""}`}
+									>
+										{venue.active
+											? "In use"
+											: venue.configured
+												? "Ready"
+												: "Not yet"}
+									</span>
+									{venue.active ? (
+										<span className="numeric">
+											{hideAmounts ? MASK : usd(benjiAmount)}
+										</span>
+									) : (
+										<span className={s.rowMeta}>{venue.kind}</span>
+									)}
+								</div>
+							</li>
+						))}
 					</ul>
 				</section>
 			</div>
@@ -403,6 +459,66 @@ export default function Earn() {
 							</div>
 						</li>
 					</ul>
+
+					{/* Rinde picked these two to begin with. They are yours now: how
+					    much stays liquid is a preference, not an engineering
+					    constant. The floor is not a preference, because Stellar
+					    closes an account that cannot cover its own reserve. */}
+					{settings && limits ? (
+						<div className={e.keep}>
+							<div className={s.rowLabel}>What stays in cash</div>
+							<div className={e.keepFields}>
+								<label className={s.field}>
+									<span className={s.label}>Keep back</span>
+									<input
+										className="rinde-input"
+										inputMode="decimal"
+										value={floatText}
+										placeholder={settings.float.toString()}
+										onChange={(event) => setFloatText(event.target.value)}
+									/>
+								</label>
+								<label className={s.field}>
+									<span className={s.label}>Smallest move</span>
+									<input
+										className="rinde-input"
+										inputMode="decimal"
+										value={minimumText}
+										placeholder={settings.minimum.toString()}
+										onChange={(event) => setMinimumText(event.target.value)}
+									/>
+								</label>
+							</div>
+							<div className={s.actions}>
+								<button
+									type="button"
+									className="btn-secondary"
+									onClick={() => void saveKeep()}
+									disabled={keepBusy}
+								>
+									{keepBusy ? "Saving" : "Save"}
+								</button>
+								{settings.chosen ? (
+									<button
+										type="button"
+										className="btn-link"
+										onClick={() => void resetFundSettings()}
+									>
+										Back to {fundInfo?.defaults.float ?? 2} and{" "}
+										{fundInfo?.defaults.minimum ?? 1}
+									</button>
+								) : null}
+							</div>
+							{keepError ? <p className={s.error}>{keepError}</p> : null}
+							{keepSaved && !keepError ? (
+								<p className={s.hint}>Saved.</p>
+							) : null}
+							<p className={s.hint}>
+								Between {limits.float.min} and {limits.float.max} stays liquid
+								for fees. Nothing under the smaller number moves at all.
+							</p>
+						</div>
+					) : null}
 				</section>
 			</div>
 		</div>

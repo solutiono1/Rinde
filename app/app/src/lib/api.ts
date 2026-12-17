@@ -133,17 +133,43 @@ export type FundPositionFromServer = {
 	since: number | null
 }
 
+/** One place money can earn, and the truth about whether it can today. */
+export type VenueFromServer = {
+	key: "blend" | "benji" | "rinde-fund"
+	label: string
+	/** A pool is not a fund. The screen says which, because it matters. */
+	kind: string
+	asset: string
+	configured: boolean
+	active: boolean
+	note: string
+}
+
+export type FundSettingsFromServer = {
+	/** Cash kept back so the account can still pay a fee. */
+	float: number
+	/** Below this nothing moves, so small change does not pay a fee. */
+	minimum: number
+	/** False when these are Rinde's numbers rather than the person's. */
+	chosen: boolean
+}
+
 export type FundFromServer = {
 	/** Which fund is actually behind the balance. */
 	fund: string
+	venue: VenueFromServer["key"]
 	asset: string
 	/** False when it cannot be used, which is true of BENJI today. */
 	configured: boolean
 	/** One sentence about where the money is. Shown, not hidden. */
 	note: string
-	/** Cash kept back so the account can still pay a fee. */
+	/** Every venue Rinde knows about, not only the one in use. */
+	venues: VenueFromServer[]
 	float: number
 	minimum: number
+	settings: FundSettingsFromServer
+	limits: { float: { min: number; max: number }; minimum: { min: number; max: number } }
+	defaults: { float: number; minimum: number }
 	ready: boolean
 	position: FundPositionFromServer | null
 	error?: string
@@ -240,6 +266,23 @@ export const api = {
 
 	/** Puts idle cash to work. Safe to call again; it moves nothing twice. */
 	sweep: () => call<SweepResult>("/v1/fund/sweep", { body: {} }),
+
+	/**
+	 * How much cash to keep back, and the smallest amount worth moving.
+	 *
+	 * No PIN. Nothing leaves the account either way: the worst a wrong number
+	 * can do is leave money in cash, which is where it already was.
+	 */
+	setFundSettings: (float: number, minimum: number) =>
+		call<{ settings: FundSettingsFromServer }>("/v1/fund/settings", {
+			method: "PATCH",
+			body: { float, minimum },
+		}),
+
+	resetFundSettings: () =>
+		call<{ settings: FundSettingsFromServer }>("/v1/fund/settings", {
+			method: "DELETE",
+		}),
 
 	fundDeposit: (grant: string, amount: string) =>
 		call<{ amount: string; hash: string }>("/v1/fund/deposit", {

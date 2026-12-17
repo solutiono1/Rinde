@@ -3,13 +3,14 @@ import {
 	Address,
 	BASE_FEE,
 	Contract,
+	SorobanDataBuilder,
 	TransactionBuilder,
 	nativeToScVal,
 	scValToNative,
 	xdr,
 } from "@stellar/stellar-sdk"
 import { NULL_ACCOUNT } from "@stellar/stellar-sdk/contract"
-import { Api, Server } from "@stellar/stellar-sdk/rpc"
+import { Api, Server, assembleTransaction } from "@stellar/stellar-sdk/rpc"
 import type { ChainAccount } from "./chain-accounts.js"
 import { logSigning } from "./chain-accounts.js"
 import { custodian } from "./custody/index.js"
@@ -68,18 +69,130 @@ export function fromStroops(stroops: bigint | string | number): string {
 	return `${sign}${whole}.${fraction}`
 }
 
-export type Arg = { address: string } | { i128: bigint } | { u32: number }
+export type Arg =
+	| { address: string }
+	| { i128: bigint }
+	| { u32: number }
+	| { vec: Arg[] }
+	/** A contract struct. Soroban stores one as a map keyed by symbol. */
+	| { struct: Record<string, Arg> }
 
 function toScVal(arg: Arg): xdr.ScVal {
 	if ("address" in arg) return new Address(arg.address).toScVal()
 	if ("i128" in arg) return nativeToScVal(arg.i128, { type: "i128" })
-	return nativeToScVal(arg.u32, { type: "u32" })
+	if ("u32" in arg) return nativeToScVal(arg.u32, { type: "u32" })
+	if ("vec" in arg) return xdr.ScVal.scvVec(arg.vec.map(toScVal))
+	/* A struct's fields have to go in by sorted symbol, because that is the
+	   order the host expects and an unsorted map is not the same value. */
+	return xdr.ScVal.scvMap(
+		Object.keys(arg.struct)
+			.sort()
+			.map(
+				(key) =>
+					new xdr.ScMapEntry({
+						key: xdr.ScVal.scvSymbol(key),
+						val: toScVal(arg.struct[key]!),
+					}),
+			),
+	)
 }
 
 /** The contract error number out of a simulation that came back as a failure. */
 function refusalCode(text: string): number | null {
 	const match = /Error\(Contract, #(\d+)\)/.exec(text)
 	return match ? Number(match[1]) : null
+}
+
+/**
+ * How much slack to leave on top of what the simulation measured.
+ *
+ * A simulation is a measurement of one ledger, and the transaction lands on a
+ * later one. Blend accrues interest per second, so by the time a withdrawal
+ * executes the arithmetic has moved and the call costs a few more CPU
+ * instructions than it did a moment ago. Soroban does not round up for you: it
+ * fails the whole transaction with "operation instructions exceeds amount
+ * specified", which is how the first live Blend payment died, over by 44
+ * instructions out of 1.8 million.
+ *
+ * A third is far more than that gap and still nothing in fee terms, since the
+ * resource fee is a fraction of a cent either way. Paying a rounding error to
+ * never see this again is the right trade.
+ */
+const RESOURCE_SLACK = 1.33
+
+type Resources = { instructions: number; diskReadBytes: number; writeBytes: number }
+
+/**
+ * The three resource numbers off a simulation's transaction data.
+ *
+ * The SDK's types call these methods and the runtime hands them back as plain
+ * properties, so both are read. A wrong guess here would be silent: the slack
+ * would come out as NaN and the padding would quietly do nothing, which is the
+ * exact bug it exists to prevent.
+ */
+function resourcesOf(data: xdr.SorobanTransactionData): Resources {
+	const unwrap = (value: unknown): unknown =>
+		typeof value === "function" ? (value as () => unknown)() : value
+	const held = unwrap((data as unknown as { resources: unknown }).resources) as Record<
+		string,
+		unknown
+	>
+	const read = (key: string) => {
+		const value = Number(unwrap(held[key]))
+		if (!Number.isFinite(value)) throw new SorobanUnreachable(`could not read ${key}`)
+		return value
+	}
+	return {
+		instructions: read("instructions"),
+		diskReadBytes: read("diskReadBytes"),
+		writeBytes: read("writeBytes"),
+	}
+}
+
+/** The simulation's own numbers, with room to move. */
+function withSlack(simulation: Api.SimulateTransactionSuccessResponse) {
+	const built = simulation.transactionData.build()
+	const resources = resourcesOf(built)
+	const data = new SorobanDataBuilder(built)
+		.setResources(
+			Math.ceil(resources.instructions * RESOURCE_SLACK),
+			resources.diskReadBytes,
+			resources.writeBytes,
+		)
+		.setResourceFee(
+			BigInt(Math.ceil(Number(simulation.minResourceFee ?? "0") * RESOURCE_SLACK)),
+		)
+	return { ...simulation, transactionData: data }
+}
+
+/**
+ * Whatever a failed transaction will say about itself.
+ *
+ * Soroban puts the real reason in the diagnostic events of the result meta,
+ * not in the status, so those are read first and the raw XDR is the fallback.
+ */
+function failureDetail(settled: Api.GetTransactionResponse): string {
+	try {
+		const events =
+			"diagnosticEventsXdr" in settled ? (settled.diagnosticEventsXdr ?? []) : []
+		/* Dozens of events come back and all but one are the call tree. The
+		   one that matters carries an `error` topic, so that is the one kept;
+		   joining the lot would bury it past any sensible log line. */
+		const errors = events
+			.map((event) => JSON.stringify(event))
+			.filter((text) => text.includes('"error"') || text.includes("Error("))
+		if (errors.length > 0) return errors.join(" ").slice(0, 600)
+	} catch {
+		/* No diagnostics on this response. The raw result still says something. */
+	}
+	try {
+		if ("resultXdr" in settled && settled.resultXdr) {
+			return settled.resultXdr.toXDR("base64").slice(0, 600)
+		}
+	} catch {
+		/* Nothing to add. */
+	}
+	return "no detail"
 }
 
 /**
@@ -161,8 +274,20 @@ export async function invoke(
 			.addOperation(new Contract(contractId).call(method, ...args.map(toScVal)))
 			.setTimeout(60)
 			.build()
-		prepared = (await server.prepareTransaction(tx)).toXDR()
+
+		/* Simulated and assembled by hand rather than with prepareTransaction,
+		   because the only thing that goes in between is the slack above, and
+		   without it a contract that moves between ledgers fails outright. */
+		const simulation = await server.simulateTransaction(tx)
+		if (Api.isSimulationError(simulation)) {
+			throw new ContractRefused(simulation.error, refusalCode(simulation.error))
+		}
+		prepared = assembleTransaction(tx, withSlack(simulation)).build().toXDR()
 	} catch (error) {
+		if (error instanceof ContractRefused) {
+			await fail("refused", error.message)
+			throw error
+		}
 		const text = String(error)
 		const code = refusalCode(text)
 		if (code !== null) {
@@ -191,10 +316,15 @@ export async function invoke(
 
 	const settled = await server.pollTransaction(sent.hash, { attempts: 20 })
 	if (settled.status !== Api.GetTransactionStatus.SUCCESS) {
-		const text = `${settled.status}: ${JSON.stringify(
-			"resultXdr" in settled ? settled.status : settled,
-		).slice(0, 300)}`
-		await fail("failed", text)
+		/* A transaction that simulated clean can still fail on the ledger,
+		   because the ledger moved underneath it. The contract's own reason is
+		   in the diagnostic events, so it is dug out rather than thrown away:
+		   "the pool is fully lent out" is something a person can act on and
+		   "FAILED" is not. */
+		const text = `${settled.status}: ${failureDetail(settled)}`
+		const code = refusalCode(text)
+		await fail(code === null ? "failed" : "refused", text)
+		if (code !== null) throw new ContractRefused(text, code)
 		throw new SorobanUnreachable(text)
 	}
 

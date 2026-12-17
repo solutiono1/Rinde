@@ -102,10 +102,12 @@ DATABASE_URL=postgres://rinde@127.0.0.1:5432/rinde_test npm test
 | POST | `/v1/custody/pin/verify` | confirm the PIN for one exact action, and get a grant |
 | POST | `/v1/custody/pay` | send XLM, spending that grant |
 | GET | `/v1/custody/log` | what has signed, or tried to |
-| GET | `/v1/fund` | what is earning, and at what rate, split into the fund's and Rinde's |
+| GET | `/v1/fund` | what is earning, at what rate, split into the venue's and Rinde's, with every venue listed |
 | POST | `/v1/fund/sweep` | put idle cash to work. No PIN, and `src/fund/sweep.ts` says why |
 | POST | `/v1/fund/deposit` | deposit a chosen amount, spending a grant |
 | POST | `/v1/fund/redeem` | take a chosen amount back to cash, spending a grant |
+| PATCH | `/v1/fund/settings` | how much cash stays back, and the smallest amount worth moving |
+| DELETE | `/v1/fund/settings` | back to Rinde's numbers |
 
 Every route that changes something refuses a request whose `Origin` is not the
 app or the API. Sign-up is limited per IP, sign-in per address and per IP.
@@ -165,13 +167,38 @@ Money that is sitting in cash above a small float goes into a money market
 fund on its own. There is no invest button, and spending redeems exactly what
 that payment is short and not a unit more, so the rest never stops earning.
 
-On mainnet the fund is BENJI, Franklin Templeton's tokenized government money
-market fund on Stellar. `src/fund/benji.ts` implements it and refuses every
-call, because its issuer sets `auth_required` and no trustline works until
-Franklin Templeton authorizes it, and because BENJI does not exist on testnet.
-The file lists what has to be true before it can stop refusing. On testnet the
-fund is `rinde-fund`, a stand-in contract with the same mechanics and nothing
-behind it, which says so on screen.
+There are three venues, and the Earn screen lists all three rather than only
+the one in use.
+
+**Blend** is the real one. It is a lending pool, not a fund, and anybody can
+supply to it without asking. It is live on testnet and on mainnet, and
+`src/fund/blend.ts` reimplements Blend's own interest curve rather than
+approximating it, so the rate on screen is the pool's and not Rinde's guess at
+it. Two things follow from it being a pool: the rate moves with borrowing
+demand, and a withdrawal can be refused when the pool is fully lent out. Both
+are said on screen.
+
+**BENJI** is Franklin Templeton's tokenized government money market fund on
+Stellar. `src/fund/benji.ts` implements it and refuses every call, because its
+issuer sets `auth_required` and no trustline works until Franklin Templeton
+authorizes it, and because BENJI does not exist on testnet. The file lists what
+has to be true before it can stop refusing.
+
+**`rinde-fund`** is a stand-in contract of ours with a fund's mechanics and
+nothing behind it, which says so on screen. It exists because every tokenized
+fund on Stellar is either gated or missing from testnet, checked issuer by
+issuer, so without it the fund-shaped path has nothing to run against.
+
+The default is the stand-in on testnet and Blend on mainnet. Testnet Blend runs
+above 97% utilization with its rate modifier pinned at the ceiling, so it
+quotes hundreds of percent a year, and it can make a withdrawal wait. Mainnet
+has no stand-in and never will. `FUND_VENUE` overrides both.
+
+How much cash stays out of the fund is the account holder's, not this file's.
+`src/fund/settings.ts` holds the float and the smallest amount worth moving,
+with the picked values from step 5 as the defaults. The float has a floor,
+because Stellar closes an account that cannot cover its own base reserve, and
+that floor is in the schema as well as in the code.
 
 The PIN sits where money leaves your control. A deposit does not need one: the
 contract pays out only to the account that paid in, so nobody else can move

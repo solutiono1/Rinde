@@ -297,6 +297,85 @@ Key tables (not exhaustive — refine during build):
   account, for the "% of balance held productively" success metric (see
   `PRD.md` §7).
 
+### 3.3 Three venues, not one, 2026-12-17
+
+Step 5 shipped with one place for money to earn and a wall where the real one
+should have been. That was honest but brittle: a single venue that cannot take
+money on mainnet is a single point of failure with a date on it.
+
+**What the market actually looks like**, checked issuer by issuer against each
+one's own SEP-1 file and against Horizon, not from memory:
+
+| Venue | Testnet | Permissionless | Shape |
+|---|---|---|---|
+| Blend | yes, live | yes | lending pool, variable rate |
+| BENJI (Franklin Templeton) | no | no, `auth_required` | money market fund |
+| YLDS (Figure) | no | no, `auth_required` | yield-bearing stablecoin |
+| USDY (Ondo) | issuer does not exist there | yes | price-appreciating treasury note |
+| Spiko (EUTBL, USTBL) | unverifiable | unknown | tokenized T-bill funds |
+
+No tokenized fund on Stellar exists on testnet. Blend is the only venue that
+is live and permissionless on both networks, and that was verified by calling
+the pool rather than by reading about it: `get_reserve_list` returns XLM,
+wETH, wBTC and USDC, and every reserve had real borrowers against it and
+interest accruing by the ledger.
+
+**`server/src/fund/blend.ts`** reimplements Blend's own interest curve from
+`pool/src/pool/interest.rs`: three straight segments joined at the reserve's
+target utilization and at 95%, scaled by the pool's rate modifier, with the
+backstop's cut taken off before suppliers see it. Reimplemented rather than
+approximated, because a rate on screen that is nearly the pool's rate is a
+number Rinde made up. It was checked against the live pool by hand before it
+was written down.
+
+Two things follow from Blend being a pool and not a fund, and both are on
+screen rather than in a comment:
+
+- The rate moves with borrowing demand and it can move a lot. Testnet's XLM
+  reserve sits above 97% utilization with its rate modifier pinned at the
+  ceiling, which quotes around 250% a year. That is what a free-money testnet
+  does to a lending curve.
+- A withdrawal can be refused. Blend will not let utilization pass a reserve's
+  `max_util`, so a fully lent pool can make the money wait. It is still yours
+  and still earning, and the refusal says exactly that.
+
+That is why the default is the stand-in on testnet and Blend on mainnet rather
+than Blend everywhere. `FUND_VENUE` overrides it.
+
+**Rinde's spread on Blend is zero**, and it says so. Blend pays into the
+holder's own position, so there is no point in the flow where a cut could be
+taken without a vault contract of ours standing between the two. There is not
+one. `BLEND_TODO` carries that as work rather than leaving the revenue model
+to be assumed.
+
+**Two fixes fell out of doing this for real**, both in `server/src/soroban.ts`:
+
+- A simulation measures one ledger and the transaction lands on a later one.
+  Blend accrues by the second, so the first live payment died over budget by
+  44 CPU instructions out of 1.8 million. Simulated resources are now padded
+  by a third before signing.
+- A failed transaction used to report `FAILED` and nothing else. The
+  contract's own reason is in the diagnostic events, so those are read, and a
+  refusal is told apart from a network problem.
+
+**Blend caps a withdrawal rather than refusing one.** Ask for ten times your
+position and it empties it and reports success. That is safe, because the
+money only ever returns to its own owner, but it would have Rinde print a
+redemption of a number nobody could have redeemed. So the position is read
+first and the refusal is Rinde's.
+
+### 3.4 The float is a preference now, 2026-12-17
+
+Step 5 kept 2 XLM in cash and would not move less than 1. Both were picked.
+They are the defaults now, and the numbers belong to the account holder:
+`server/migrations/004_fund_settings.sql` and `server/src/fund/settings.ts`,
+with the Earn screen carrying the control.
+
+The floor on the float is not a preference. Stellar closes an account that
+cannot cover its base reserve, so the minimum is enforced in the schema as
+well as in the code. No row means the defaults, so an account that never opens
+the setting behaves exactly as it did before.
+
 ### 5.1 Built, 2026-12-15 — `server/`
 
 First three tables are real and migrated, in `server/migrations/001_init.sql`:

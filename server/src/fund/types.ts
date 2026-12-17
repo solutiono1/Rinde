@@ -56,3 +56,13 @@ export interface Fund {
 }
 
 export class FundUnavailable extends Error {}
+
+/**
+ * The venue would not do it, and Rinde worked that out before asking.
+ *
+ * Some venues do not refuse. Blend's withdrawal takes whatever is there when
+ * you ask for more than you hold, which is not dangerous, but it would have
+ * Rinde report a redemption of a number nobody could have redeemed. So the
+ * check happens here, and this is what it throws.
+ */
+export class FundRefused extends Error {}

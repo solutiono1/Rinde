@@ -229,6 +229,14 @@ interface MockAccountState {
 	earnMore: (amount: number, pin?: string) => Promise<string | null>
 	/** Null on success, otherwise the sentence to show under the form. */
 	moveToBalance: (amount: number, pin?: string) => Promise<string | null>
+	/**
+	 * How much cash to keep out of the fund, and the smallest amount to move.
+	 *
+	 * Step 5 picked both. They are the person's now, with step 5's values as
+	 * the defaults. Null on success, otherwise the sentence to show.
+	 */
+	saveFundSettings: (float: number, minimum: number) => Promise<string | null>
+	resetFundSettings: () => Promise<string | null>
 	createGoal: (name: string, target: number) => void
 	addToGoal: (id: string, amount: number) => void
 	setName: (name: string) => void
@@ -1160,6 +1168,30 @@ export function MockAccountProvider({ children }: { children: ReactNode }) {
 				}
 				if (!pin) return "Confirm with your PIN."
 				return moveFund("redeem", amount, pin)
+			},
+			saveFundSettings: async (float, minimum) => {
+				if (!online) return "There is no server here to save that to."
+				try {
+					const { settings } = await api.setFundSettings(float, minimum)
+					setFundInfo((info) => (info ? { ...info, settings, ...settings } : info))
+					return null
+				} catch (error) {
+					return error instanceof ApiError
+						? error.message
+						: "Could not save that just now."
+				}
+			},
+			resetFundSettings: async () => {
+				if (!online) return "There is no server here to save that to."
+				try {
+					const { settings } = await api.resetFundSettings()
+					setFundInfo((info) => (info ? { ...info, settings, ...settings } : info))
+					return null
+				} catch (error) {
+					return error instanceof ApiError
+						? error.message
+						: "Could not save that just now."
+				}
 			},
 			createGoal: (name, target) => {
 				setGoals((list) => [
