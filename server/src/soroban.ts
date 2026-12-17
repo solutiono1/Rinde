@@ -73,6 +73,9 @@ export type Arg =
 	| { address: string }
 	| { i128: bigint }
 	| { u32: number }
+	| { u64: bigint }
+	| { bool: boolean }
+	| { string: string }
 	| { vec: Arg[] }
 	/** A contract struct. Soroban stores one as a map keyed by symbol. */
 	| { struct: Record<string, Arg> }
@@ -81,6 +84,11 @@ function toScVal(arg: Arg): xdr.ScVal {
 	if ("address" in arg) return new Address(arg.address).toScVal()
 	if ("i128" in arg) return nativeToScVal(arg.i128, { type: "i128" })
 	if ("u32" in arg) return nativeToScVal(arg.u32, { type: "u32" })
+	if ("u64" in arg) return nativeToScVal(arg.u64, { type: "u64" })
+	if ("bool" in arg) return xdr.ScVal.scvBool(arg.bool)
+	/* A Soroban `String`, not a `Symbol`. The two are different types on the
+	   host and a contract that wants one will refuse the other. */
+	if ("string" in arg) return nativeToScVal(arg.string, { type: "string" })
 	if ("vec" in arg) return xdr.ScVal.scvVec(arg.vec.map(toScVal))
 	/* A struct's fields have to go in by sorted symbol, because that is the
 	   order the host expects and an unsorted map is not the same value. */

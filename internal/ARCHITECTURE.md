@@ -180,9 +180,8 @@ with funds stuck in the middle.
   `#6 AlreadySettled`.
 - Account: `signers` and `threshold` read back off the deployed instance.
 
-Not done here: the Leash, Pledge and Split screens still run on demo data.
-Pointing them at these contracts needs the server to build and sign contract
-calls behind the PIN gate, which belongs with the money work in steps 5 and 6.
+The screens were pointed at these three on 2026-12-17; section 4.6 has what
+that took and what it proved.
 
 ### 3.2 The productive balance, 2026-12-15 — step 5
 
@@ -243,11 +242,10 @@ accrual was already running. Asking for 99999 was refused before a transaction
 was built, naming the shortfall. A hand redemption needed the PIN; a bogus
 grant and a replay were both refused. The signing log holds all five lines.
 
-**What is still open.** The 2 XLM float and the 1 XLM minimum are picked, not
-derived. The sweep runs when the balance screen loads; step 6, the arrival
-router, is what will call it the moment money actually lands, which is what
-"deposit on arrival" means in full. And the Leash, Pledge and Split screens
-still run on demo data.
+**What was still open then.** The 2 XLM float and the 1 XLM minimum were
+picked, not derived; section 3.4 made them a preference. The sweep ran when
+the balance screen loaded; section 4 made arrivals drive it. The Leash, Pledge
+and Split screens ran on demo data; section 4.6 wired them.
 
 ## 4. The liquidation / arrival router (cross-chain "Arrive" flow)
 
@@ -403,6 +401,49 @@ compliance review. A production sell host, which their docs do not publish.
 Payout method selection: the widget defaults and Rinde does not steer it.
 KYC state stays with MoonPay, which is where it belongs. `MOONPAY_TODO`
 carries the list.
+
+## 4.6 The three contracts, wired, 2026-12-17
+
+The contracts had been deployed since step 4 and read back off the ledger, but
+the screens still ran on demo data. This connected them.
+
+**What the server grew.** `src/contracts/` holds one module per contract
+(`leash.ts`, `pledge.ts`, `split.ts`), each one turning a contract call into
+plain values and a contract error number into a sentence, plus `ids.ts` (the
+deployed addresses, and `null` on mainnet because nothing is audited),
+`people.ts` (a handle to an address, making a chain account for a handle that
+has none) and `refusals.ts`. The routes are `/v1/leash`, `/v1/pledge`,
+`/v1/split` and `/v1/people/:who`, and `ACTIONS` gained four more grant types,
+so every call that signs is behind its own PIN grant.
+
+**Three decisions worth naming.**
+
+A grant is hashed against the resolved address, not the handle, so the browser
+looks a handle up first and sends the address. A handle that changed hands
+between the PIN and the call fails the hash instead of paying somebody else.
+
+Opening a leash moves nothing, so it redeems nothing. Making a pledge and
+paying a share both move money, so both call `coverPayment` first, exactly the
+way a payment does.
+
+Both contracts index by whoever made the thing, so a spender could not find
+the leash opened for them and a witness could not find the pledge they are
+meant to call. `contract_parties` (migration 007) is an index of who else was
+named. State is still read off the ledger every time; the table only says
+which ids to ask about.
+
+**Proved on testnet, 2026-12-17.** Three real accounts. Ada opened a 50 XLM
+leash for Bob (`c134e46a…`); Bob saw it under "opened for you" and spent 10 of
+it to Cat (`0272859d…`); 100 was refused with "That is more than the leash
+allows."; Cat was refused cutting somebody else's leash; Ada cut it
+(`1e303a56…`) and Bob's next spend was refused with "That leash was already
+cut.". Ada locked 25 XLM against a goal with Bob as witness
+(`bc23e09a…`); resolving before the deadline was refused with "It is too
+early."; Cat, who is not the witness, was refused; after the deadline Bob
+called it kept (`de3f3ca8…`) and the money came back. Ada wrote a 36 XLM tab
+(`23cbfbc3…`), Bob paid his share straight to her (`dc5920589…`), and paying
+again was refused with "That share is already paid." Ada's balance moved by
+exactly the sum of those legs and the fees.
 
 ## 5. Data model (Postgres — read-cache only, never source of truth for money)
 

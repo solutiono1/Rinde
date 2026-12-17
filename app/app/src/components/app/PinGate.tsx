@@ -3,18 +3,29 @@ import { ShieldCheck } from "lucide-react"
 import s from "../../styles/app-page.module.css"
 
 /* SECURITY.md §2.3. Every screen that moves money asks again, every time.
-   This is the lock on the money, not the lock on the app. In the real build
-   this is a WebAuthn ceremony or the stored PIN, never a client side check
-   like the one below. */
+   This is the lock on the money, not the lock on the app.
+
+   The PIN is handed to the caller rather than checked here, because nothing
+   in the browser is allowed to decide that. Online it goes to the server,
+   which returns a grant tied to this one action and these exact numbers.
+   Offline there is no server to ask, and the hint says so. */
 
 export default function PinGate({
 	action,
 	onConfirm,
 	onCancel,
+	real = false,
+	busy = false,
+	problem = null,
 }: {
 	action: string
-	onConfirm: () => void
+	onConfirm: (pin: string) => void | Promise<void>
 	onCancel: () => void
+	/** True when a server is actually checking it. */
+	real?: boolean
+	busy?: boolean
+	/** What the server said no to, shown in place of the local message. */
+	problem?: string | null
 }) {
 	const [pin, setPin] = useState("")
 	const [error, setError] = useState<string | null>(null)
@@ -26,7 +37,7 @@ export default function PinGate({
 			return
 		}
 		setError(null)
-		onConfirm()
+		void onConfirm(pin)
 	}
 
 	return (
@@ -55,16 +66,17 @@ export default function PinGate({
 					onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 10))}
 				/>
 				<span className={s.hint}>
-					This build does not check the PIN. The real one gates every signing
-					call.
+					{real
+						? "Checked on the server, for this one action and this exact amount."
+						: "This build does not check the PIN. The real one gates every signing call."}
 				</span>
 			</div>
-			{error ? <p className={s.error}>{error}</p> : null}
+			{problem ?? error ? <p className={s.error}>{problem ?? error}</p> : null}
 			<div className={s.actions}>
-				<button type="submit" className="btn-primary">
-					Confirm
+				<button type="submit" className="btn-primary" disabled={busy}>
+					{busy ? "Working" : "Confirm"}
 				</button>
-				<button type="button" className="btn-link" onClick={onCancel}>
+				<button type="button" className="btn-link" onClick={onCancel} disabled={busy}>
 					Back
 				</button>
 			</div>

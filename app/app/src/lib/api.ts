@@ -66,6 +66,94 @@ export async function call<T>(path: string, options: Options = {}): Promise<T> {
 
 /* ------------------------------------------------------------------ shapes */
 
+/* ---------------------------------------------------- leash, pledge, split */
+
+export type LeashRow = {
+	id: number
+	owner: string
+	spender: string
+	cap: string
+	spent: string
+	left: string
+	expiresAt: number
+	label: string
+	revoked: boolean
+	expired: boolean
+	ownerName: string | null
+	spenderName: string | null
+	/** One word, worked out by the server so no two screens disagree. */
+	state: "Cut" | "Ran out" | "Used up" | "Live"
+}
+
+export type LeashesFromServer = {
+	ready: boolean
+	/** Ones you opened. */
+	leashes: LeashRow[]
+	/** Ones somebody opened for you, which only you can spend. */
+	held: LeashRow[]
+	error?: string
+}
+
+export type PledgeRow = {
+	id: number
+	owner: string
+	amount: string
+	goal: string
+	witness: string
+	forfeitTo: string
+	deadline: number
+	status: "pending" | "kept" | "broken" | "slashed"
+	stage: string
+	resolvable: boolean
+	openToKeepersAt: number
+	ownerName: string | null
+	witnessName: string | null
+	forfeitToName: string | null
+	mine: boolean
+	yoursToCall: boolean
+}
+
+export type PledgesFromServer = {
+	ready: boolean
+	graceSeconds?: number
+	pledges: PledgeRow[]
+	/** Ones you are the witness on, which only you can call. */
+	witnessing: PledgeRow[]
+	error?: string
+}
+
+export type SplitShareRow = {
+	member: string
+	amount: string
+	settled: boolean
+	name: string | null
+	you: boolean
+}
+
+export type SplitRow = {
+	id: number
+	creator: string
+	description: string
+	total: string
+	outstanding: string
+	createdAt: number
+	shares: SplitShareRow[]
+	creatorName: string | null
+	yours: boolean
+	youOwe: string | null
+	settled: boolean
+}
+
+export type SplitsFromServer = {
+	ready: boolean
+	maxMembers?: number
+	wrote: SplitRow[]
+	owe: SplitRow[]
+	error?: string
+}
+
+
+
 export type ApiAccount = {
 	id: string
 	email: string
@@ -432,6 +520,81 @@ export const api = {
 		}>(`/v1/offramp/${id}/deposit`, { body: { grant } }),
 
 	cashOut: (id: string) => call<{ cashOut: CashOutRow }>(`/v1/offramp/${id}`),
+
+	/* ------------------------------------------------- leash, pledge, split */
+
+	/**
+	 * A handle, as an address.
+	 *
+	 * Asked before the PIN, because the grant is hashed against the resolved
+	 * address. Takes a handle with or without the at sign, or an address.
+	 */
+	person: (who: string) =>
+		call<{ handle: string | null; address: string; rinde: boolean }>(
+			`/v1/people/${encodeURIComponent(who)}`,
+		),
+
+	/** Every leash this account opened, straight off the contract. */
+	leashes: () => call<LeashesFromServer>("/v1/leash"),
+
+	/** Opens one. Moves no money: a leash is permission, not a transfer. */
+	createLeash: (
+		grant: string,
+		input: { spender: string; cap: string; expiresAt: number; label: string },
+	) => call<{ hash: string; leashes: LeashRow[] }>("/v1/leash", { body: { grant, ...input } }),
+
+	/** Cuts one. The allowance goes to zero in the same transaction. */
+	revokeLeash: (id: number, grant: string) =>
+		call<{ hash: string; leashes: LeashRow[] }>(`/v1/leash/${id}/revoke`, { body: { grant } }),
+
+	/** Spending against a leash somebody opened for you. */
+	spendLeash: (id: number, grant: string, to: string, amount: string) =>
+		call<{ hash: string; left: string; leash: LeashRow }>(`/v1/leash/${id}/spend`, {
+			body: { grant, to, amount },
+		}),
+
+	pledges: () => call<PledgesFromServer>("/v1/pledge"),
+
+	/** Locks the money in the contract. Redeems from the fund if it has to. */
+	createPledge: (
+		grant: string,
+		input: {
+			amount: string
+			goal: string
+			witness: string
+			forfeitTo: string
+			deadline: number
+		},
+	) =>
+		call<{
+			hash: string
+			redeemed: string | null
+			redeemHash: string | null
+			pledges: PledgeRow[]
+		}>("/v1/pledge", { body: { grant, ...input } }),
+
+	/** The witness speaking, after the deadline and not before. */
+	resolvePledge: (id: number, grant: string, kept: boolean) =>
+		call<{ hash: string; pledge: PledgeRow }>(`/v1/pledge/${id}/resolve`, {
+			body: { grant, kept },
+		}),
+
+	splits: () => call<SplitsFromServer>("/v1/split"),
+
+	/** Writes the tab down. Nothing moves until somebody settles. */
+	createSplit: (
+		grant: string,
+		input: { description: string; owed: { who: string; amount: string }[] },
+	) => call<{ hash: string; wrote: SplitRow[] }>("/v1/split", { body: { grant, ...input } }),
+
+	/** Paying your own share, straight to whoever wrote the tab. */
+	settleSplit: (id: number, grant: string) =>
+		call<{
+			hash: string
+			redeemed: string | null
+			redeemHash: string | null
+			split: SplitRow
+		}>(`/v1/split/${id}/settle`, { body: { grant } }),
 
 	signingLog: () => call<{ entries: SigningLogEntry[] }>("/v1/custody/log"),
 

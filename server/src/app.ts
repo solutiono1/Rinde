@@ -11,7 +11,11 @@ import { custodyRoutes } from "./routes/custody.js"
 import { arrivalRoutes } from "./routes/arrivals.js"
 import { moonpayWebhookRoutes, offrampRoutes } from "./routes/offramp.js"
 import { fundRoutes } from "./routes/fund.js"
+import { leashRoutes } from "./routes/leash.js"
+import { pledgeRoutes } from "./routes/pledge.js"
+import { splitRoutes } from "./routes/split.js"
 import { meRoutes } from "./routes/me.js"
+import { peopleRoutes } from "./routes/people.js"
 
 /**
  * The HTTP surface.
@@ -73,6 +77,10 @@ export function createApp() {
 	app.route("/v1/fund", fundRoutes())
 	app.route("/v1/arrivals", arrivalRoutes())
 	app.route("/v1/offramp", offrampRoutes())
+	app.route("/v1/people", peopleRoutes())
+	app.route("/v1/leash", leashRoutes())
+	app.route("/v1/pledge", pledgeRoutes())
+	app.route("/v1/split", splitRoutes())
 
 	/* Outside /v1, because everything in there is the browser's API and is
 	   guarded by an origin check. MoonPay is a server: no origin, no cookie,
