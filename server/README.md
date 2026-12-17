@@ -111,6 +111,12 @@ DATABASE_URL=postgres://rinde@127.0.0.1:5432/rinde_test npm test
 | GET | `/v1/arrivals` | the tracker: real rows out of `arrival_jobs`, with a stage a person can read |
 | GET | `/v1/arrivals/doors` | one address per chain, made on first ask, and what the corridor still owes |
 | POST | `/v1/arrivals/check` | ask every chain what landed, now, then move whatever was found |
+| GET | `/v1/offramp` | whether cashing out works here, MoonPay's limits, and past sales |
+| GET | `/v1/offramp/:id` | one cash out |
+| POST | `/v1/offramp/start` | open a sale, and get the signed MoonPay URL |
+| POST | `/v1/offramp/:id/deposit-address` | what MoonPay put on the redirect |
+| POST | `/v1/offramp/:id/deposit` | send MoonPay the XLM, spending a grant |
+| POST | `/webhooks/moonpay` | MoonPay's callbacks. Outside `/v1`, and signed, not cookied |
 
 Every route that changes something refuses a request whose `Origin` is not the
 app or the API. Sign-up is limited per IP, sign-in per address and per IP.
@@ -244,6 +250,47 @@ to Stellar needs a signer on the source chain and there is not one.
 `src/arrivals/cctp.ts` holds Circle's real domain numbers, the testnet
 contracts, the Iris sandbox host, and `CCTP_TODO`, the list of what is
 missing.
+
+## Money leaving
+
+MoonPay, against sandbox credentials. The shape is forced by how a sell
+actually works: MoonPay does not pull money. The person agrees a sale on
+MoonPay's side, MoonPay names a deposit address and a tag, and the sending
+app has to put the crypto there itself within 48 hours or the sale fails. So
+Rinde signs a payment at the end, and the PIN gates it like any other.
+
+The asset is XLM, and that is not a preference. MoonPay's live currency list
+has `xlm` with `isSellSupported: true` and `supportsTestMode: true`, and
+`usdc_xlm` with `isSellSupported: true` but `supportsTestMode: false`. USDC
+on Stellar cannot be sold in sandbox, so this build sells XLM and says which.
+
+`xlm` also has `supportsAddressTag: true`. MoonPay gives out one deposit
+address and tells senders apart by the tag, which on Stellar is a text memo.
+A deposit without it is money that arrived and cannot be matched to anybody,
+so the memo is carried through the grant and onto the transaction rather
+than treated as optional. `src/payments.ts` checks it in bytes, because
+Stellar's 28 is a byte limit and not a character one.
+
+What the grant is bound to is the point. The browser does not name the
+destination: it names a cash out, and the destination, the memo and the
+amount all come off that row, which MoonPay filled in. A stolen grant can
+finish one sale the account already started, and nothing else.
+
+The limits are asked, not assumed. MoonPay's minimum moves with the price,
+and `GET /v3/currencies` is public, so `src/offramp/moonpay.ts` reads it,
+caches it for ten minutes, and marks the value as a fallback when the call
+fails rather than showing a stale number as if it had been checked.
+
+The URL signature is HMAC-SHA256 over the query string *including* the
+leading question mark, base64, URL encoded, appended last. MoonPay publishes
+a test vector for it and `test/moonpay.test.ts` pins both that vector and
+the wrong value you get by dropping the question mark.
+
+The webhook is mounted at `/webhooks/moonpay`, outside `/v1`, because
+everything under `/v1` is the browser's API and is guarded by an origin
+check that is right for a cookie and wrong for a server. It is verified
+against the raw body, and its timestamp is checked as well as its signature,
+so a request somebody once saw cannot be replayed to mark a sale paid.
 
 ## Rules that are not negotiable here
 

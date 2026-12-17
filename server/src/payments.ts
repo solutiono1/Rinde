@@ -2,6 +2,7 @@ import {
 	Asset,
 	BASE_FEE,
 	Horizon,
+	Memo,
 	Operation,
 	TransactionBuilder,
 	StrKey,
@@ -31,12 +32,22 @@ export type PaymentIntent = {
 	destination: string
 	amount: string
 	asset: "XLM"
+	/**
+	 * A text memo, when the destination needs one to know who paid.
+	 *
+	 * Rinde never asks a person for this. It exists because an exchange, or
+	 * an offramp like MoonPay, hands out one shared address and tells the
+	 * sender apart by the memo. A deposit sent without it is money that
+	 * arrived and cannot be matched to anybody.
+	 */
+	memo?: string | null
 }
 
 export type PaymentProblem =
 	| "destination"
 	| "amount"
 	| "self"
+	| "memo"
 	| "unfunded"
 	| "submit"
 
@@ -44,6 +55,7 @@ export const PAYMENT_MESSAGE: Record<PaymentProblem, string> = {
 	destination: "That is not a Stellar address.",
 	amount: "Enter an amount above zero.",
 	self: "That is your own address.",
+	memo: "That memo will not fit in a Stellar transaction.",
 	unfunded: "Your Rinde address has no balance yet.",
 	submit: "Stellar would not accept that payment.",
 }
@@ -60,8 +72,15 @@ export function paymentDetails(intent: PaymentIntent) {
 		destination: intent.destination.trim().toUpperCase(),
 		amount: Number(intent.amount).toFixed(7),
 		asset: intent.asset,
+		/* Always present, so a payment with no memo and a payment with an
+		   empty one hash the same. A grant must not depend on which of the
+		   two the caller happened to send. */
+		memo: intent.memo?.trim() ?? "",
 	}
 }
+
+/** Stellar holds a text memo in 28 bytes, not 28 characters. */
+export const MEMO_MAX_BYTES = 28
 
 export function checkPayment(intent: PaymentIntent, from: string): PaymentProblem | null {
 	const details = paymentDetails(intent)
@@ -69,6 +88,7 @@ export function checkPayment(intent: PaymentIntent, from: string): PaymentProble
 	if (details.destination === from) return "self"
 	const amount = Number(details.amount)
 	if (!Number.isFinite(amount) || amount <= 0) return "amount"
+	if (Buffer.byteLength(details.memo, "utf8") > MEMO_MAX_BYTES) return "memo"
 	return null
 }
 
@@ -130,6 +150,10 @@ export async function sendPayment(
 					amount: details.amount,
 				}),
 	)
+
+	/* The memo rides on the transaction, not the operation, so it is set
+	   once here whatever the operation above turned out to be. */
+	if (details.memo) builder.addMemo(Memo.text(details.memo))
 
 	const unsigned = builder.setTimeout(60).build().toXDR()
 

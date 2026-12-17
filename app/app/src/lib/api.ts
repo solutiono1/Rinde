@@ -245,6 +245,38 @@ export type CheckedArrivals = {
 	arrivals: ArrivalRow[]
 }
 
+export type CashOutRow = {
+	id: string
+	asset: string
+	amount: string
+	fiat: string
+	state: string
+	/** What a person is shown: Starting, With MoonPay, Ready to send, On its way, Paid out, Stopped. */
+	stage: string
+	detail: string
+	payoutAmount: string | null
+	depositAddress: string | null
+	depositMemo: string | null
+	depositHash: string | null
+	redeemHash: string | null
+	moonpayId: string | null
+	createdAt: string
+	updatedAt: string
+	done: boolean
+}
+
+export type OfframpFromServer = {
+	/** False when no MoonPay keys are set. The screen says so rather than pretending. */
+	configured: boolean
+	mode: string
+	widget: string
+	asset: string
+	limits: { minimum: number; maximum: number; live: boolean }
+	missing: string[]
+	webhook: { configured: boolean; toleranceSeconds: number }
+	cashOuts: CashOutRow[]
+}
+
 export const api = {
 	health: () =>
 		call<{
@@ -367,6 +399,39 @@ export const api = {
 	 * creates nothing, and a job only moves from where it was.
 	 */
 	checkArrivals: () => call<CheckedArrivals>("/v1/arrivals/check", { body: {} }),
+
+	/* ------------------------------------------------------- cashing out */
+
+	/** Whether cashing out works here, what MoonPay will take, and past sales. */
+	offramp: () => call<OfframpFromServer>("/v1/offramp"),
+
+	/** Opens a sale and hands back the signed MoonPay URL to send them to. */
+	startCashOut: (amount: string, fiat: string) =>
+		call<{ cashOut: CashOutRow; url: string }>("/v1/offramp/start", {
+			body: { amount, fiat },
+		}),
+
+	/** What MoonPay put on the redirect: where to send the XLM, and the memo. */
+	cashOutDepositAddress: (
+		id: string,
+		moonpayId: string,
+		depositAddress: string,
+		depositMemo: string | null,
+	) =>
+		call<{ cashOut: CashOutRow; already?: boolean }>(`/v1/offramp/${id}/deposit-address`, {
+			body: { moonpayId, depositAddress, depositMemo },
+		}),
+
+	/** Sends MoonPay the XLM, spending a `moonpay.deposit` grant. */
+	cashOutDeposit: (id: string, grant: string) =>
+		call<{
+			cashOut: CashOutRow
+			hash: string
+			redeemed: string | null
+			redeemHash: string | null
+		}>(`/v1/offramp/${id}/deposit`, { body: { grant } }),
+
+	cashOut: (id: string) => call<{ cashOut: CashOutRow }>(`/v1/offramp/${id}`),
 
 	signingLog: () => call<{ entries: SigningLogEntry[] }>("/v1/custody/log"),
 

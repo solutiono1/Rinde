@@ -15,7 +15,15 @@ import {
 import { useMockAccount } from "../providers/MockAccountProvider"
 import PageHead from "../components/app/PageHead"
 import Empty from "../components/app/Empty"
-import { api, type ArrivalRow, type DoorsFromServer } from "../lib/api"
+import {
+	api,
+	ApiError,
+	ApiUnreachable,
+	type ArrivalRow,
+	type CashOutRow,
+	type DoorsFromServer,
+	type OfframpFromServer,
+} from "../lib/api"
 import { units, usd } from "../lib/money"
 import s from "../styles/app-page.module.css"
 import a from "./Arrive.module.css"
@@ -57,9 +65,18 @@ export default function Arrive() {
 	const loaded = useRef(false)
 
 	const [outAmount, setOutAmount] = useState("")
-	const [outTo, setOutTo] = useState("")
 	const [outError, setOutError] = useState("")
 	const [outRef, setOutRef] = useState("")
+
+	/* The offramp. Loaded when the out tab is first opened, because most
+	   visits to this page are to add money and the limits call costs a
+	   request to MoonPay. */
+	const [offramp, setOfframp] = useState<OfframpFromServer | null>(null)
+	const [outBusy, setOutBusy] = useState(false)
+	const [pending, setPending] = useState<CashOutRow | null>(null)
+	const [outPin, setOutPin] = useState("")
+	const offrampLoaded = useRef(false)
+	const returned = useRef(false)
 
 	const door = doors?.doors.find((d) => d.label === picked) ?? null
 	const fallback = chains.find((c) => c.name === picked)
@@ -119,25 +136,125 @@ export default function Arrive() {
 		)
 	}
 
-	function submitCashOut(ev: React.FormEvent) {
+	const readOfframp = useCallback(async () => {
+		try {
+			const said = await api.offramp()
+			setOfframp(said)
+			/* A sale left mid-flight is the one thing worth surfacing without
+			   being asked, because MoonPay drops it after 48 hours. */
+			setPending(said.cashOuts.find((row) => row.state === "awaiting_deposit") ?? null)
+			return said
+		} catch {
+			setOfframp(null)
+			return null
+		}
+	}, [])
+
+	useEffect(() => {
+		if (!online || side !== "out" || offrampLoaded.current) return
+		offrampLoaded.current = true
+		void readOfframp()
+	}, [online, side, readOfframp])
+
+	/**
+	 * Coming back from MoonPay.
+	 *
+	 * They put the deposit address and its tag on the redirect, so the
+	 * browser is the only thing that sees them first. Hand them to the
+	 * server once, then let the URL go back to being clean.
+	 */
+	useEffect(() => {
+		if (!online || returned.current) return
+		const params = new URLSearchParams(window.location.search)
+		const id = params.get("cashOut")
+		if (!id) return
+		returned.current = true
+		setSide("out")
+
+		void (async () => {
+			const address = params.get("depositWalletAddress")
+			const transactionId = params.get("transactionId")
+			try {
+				if (address && transactionId) {
+					const said = await api.cashOutDepositAddress(
+						id,
+						transactionId,
+						address,
+						params.get("depositWalletAddressTag"),
+					)
+					setPending(said.cashOut)
+				} else {
+					/* They came back without finishing. The row is still
+					   quoted and MoonPay may yet send a webhook. */
+					const said = await api.cashOut(id)
+					setPending(said.cashOut.state === "awaiting_deposit" ? said.cashOut : null)
+				}
+			} catch (error) {
+				setOutError(error instanceof ApiError ? error.message : "Could not read that sale.")
+			}
+			await readOfframp()
+			window.history.replaceState({}, "", window.location.pathname)
+		})()
+	}, [online, readOfframp])
+
+	async function submitCashOut(ev: React.FormEvent) {
 		ev.preventDefault()
 		const value = Number(outAmount)
-		if (!outTo.trim()) {
-			setOutError("Say where it should go.")
-			return
-		}
 		if (!Number.isFinite(value) || value <= 0) {
 			setOutError("Enter an amount above zero.")
 			return
 		}
-		if (value > balance) {
-			setOutError(`You have ${usd(balance)}.`)
+
+		/* Offline there is no MoonPay and no money, so the demo path stands
+		   in and says so on the row it writes. */
+		if (!online) {
+			if (value > balance) {
+				setOutError(`You have ${usd(balance)}.`)
+				return
+			}
+			setOutError("")
+			setOutRef(cashOut(value, "MoonPay"))
+			setOutAmount("")
 			return
 		}
+
 		setOutError("")
-		setOutRef(cashOut(value, outTo.trim()))
-		setOutAmount("")
-		setOutTo("")
+		setOutBusy(true)
+		try {
+			const said = await api.startCashOut(value.toFixed(7), "usd")
+			/* A full navigation, not a popup. MoonPay's flow is long enough
+			   that a blocked window would be the thing people hit. */
+			window.location.assign(said.url)
+		} catch (error) {
+			setOutBusy(false)
+			if (error instanceof ApiError) setOutError(error.message)
+			else if (error instanceof ApiUnreachable) setOutError("Rinde cannot reach the server.")
+			else throw error
+		}
+	}
+
+	/** The one step that spends, so the one step behind the PIN. */
+	async function sendDeposit(ev: React.FormEvent) {
+		ev.preventDefault()
+		if (!pending) return
+		setOutError("")
+		setOutBusy(true)
+		try {
+			const { grant } = await api.verifyPin(outPin, "moonpay.deposit", {
+				cashOut: pending.id,
+			})
+			const said = await api.cashOutDeposit(pending.id, grant)
+			setOutRef(said.hash)
+			setPending(null)
+			setOutPin("")
+			await readOfframp()
+		} catch (error) {
+			if (error instanceof ApiError) setOutError(error.message)
+			else if (error instanceof ApiUnreachable) setOutError("Rinde cannot reach the server.")
+			else throw error
+		} finally {
+			setOutBusy(false)
+		}
 	}
 
 	return (
@@ -367,47 +484,86 @@ export default function Arrive() {
 					{/* ---------------------------------------------- cash out */}
 					<section className={s.card} id="cash-out">
 						<div className={s.cardHead}>
-							<h2 className={s.cardTitle}>Send it out</h2>
-							<span className="numeric">{usd(balance)} available</span>
+							<h2 className={s.cardTitle}>Cash out</h2>
+							{/* In XLM when there is a server, because the field below is
+							    in XLM and two units in one card is a trap. */}
+							<span className="numeric">
+								{online ? `${units(balance)} XLM` : usd(balance)} available
+							</span>
 						</div>
 
-						<form className={s.form} onSubmit={submitCashOut}>
-							<div className={s.field}>
-								<label className={s.label} htmlFor="out-to">
-									Where to
-								</label>
-								<input
-									id="out-to"
-									className="rinde-input"
-									value={outTo}
-									onChange={(ev) => setOutTo(ev.target.value)}
-									placeholder="Bank account, or an address on a chain"
-								/>
-								<span className={s.hint}>
-									A bank name here, or paste a wallet address. Check it twice:
-									a payment out cannot be pulled back.
-								</span>
-							</div>
-							<div className={s.field}>
-								<label className={s.label} htmlFor="out-amount">
-									Amount
-								</label>
-								<input
-									id="out-amount"
-									className="rinde-input"
-									inputMode="decimal"
-									value={outAmount}
-									onChange={(ev) => setOutAmount(ev.target.value)}
-									placeholder="0.00"
-								/>
-							</div>
-							{outError ? <p className={s.error}>{outError}</p> : null}
-							<div className={s.actions}>
-								<button type="submit" className="btn-primary">
-									Cash out
-								</button>
-							</div>
-						</form>
+						{online && offramp && !offramp.configured ? (
+							<p className={s.rowMeta}>
+								Cashing out is not switched on here. It needs MoonPay sandbox
+								keys.
+							</p>
+						) : pending ? (
+							/* MoonPay named an address. This is the only step
+							   that spends, so it is the only one behind the PIN. */
+							<form className={s.form} onSubmit={sendDeposit}>
+								<p className={s.rowMeta}>
+									MoonPay is waiting for{" "}
+									<span className="numeric">{units(Number(pending.amount))}</span>{" "}
+									{pending.asset}. Confirm and Rinde sends it.
+								</p>
+								<div className={s.field}>
+									<label className={s.label} htmlFor="out-pin">
+										PIN
+									</label>
+									<input
+										id="out-pin"
+										className="rinde-input"
+										inputMode="numeric"
+										autoComplete="off"
+										value={outPin}
+										onChange={(ev) => setOutPin(ev.target.value)}
+										placeholder="••••"
+									/>
+								</div>
+								{outError ? <p className={s.error}>{outError}</p> : null}
+								<div className={s.actions}>
+									<button type="submit" className="btn-primary" disabled={outBusy}>
+										{outBusy ? "Sending" : "Send it"}
+									</button>
+								</div>
+							</form>
+						) : (
+							<form className={s.form} onSubmit={submitCashOut}>
+								<div className={s.field}>
+									<label className={s.label} htmlFor="out-amount">
+										Amount{online && offramp ? ` in ${offramp.asset}` : ""}
+									</label>
+									<input
+										id="out-amount"
+										className="rinde-input"
+										inputMode="decimal"
+										value={outAmount}
+										onChange={(ev) => setOutAmount(ev.target.value)}
+										placeholder="0.00"
+									/>
+									{online && offramp ? (
+										<span className={s.hint}>
+											{/* Rounded up, so the number shown is always one
+											    MoonPay will accept. */}
+											MoonPay takes{" "}
+											{units(Math.ceil(offramp.limits.minimum * 100) / 100)} to{" "}
+											{units(offramp.limits.maximum)} {offramp.asset} at a
+											time. Your bank details go to them, not to Rinde.
+										</span>
+									) : null}
+								</div>
+								{outError ? <p className={s.error}>{outError}</p> : null}
+								<div className={s.actions}>
+									<button type="submit" className="btn-primary" disabled={outBusy}>
+										{outBusy
+											? "Opening MoonPay"
+											: online
+												? "Continue on MoonPay"
+												: "Cash out"}
+									</button>
+								</div>
+							</form>
+						)}
 
 						{outRef ? (
 							<p className={s.cardNote}>
@@ -415,6 +571,56 @@ export default function Arrive() {
 							</p>
 						) : null}
 					</section>
+
+					{/* ------------------------------------------- past sales */}
+					{online && offramp?.configured ? (
+						<section className={s.card}>
+							<div className={s.cardHead}>
+								<h2 className={s.cardTitle}>Cash outs</h2>
+								<span className={`${s.pill} ${s.pillWarn}`}>Sandbox</span>
+							</div>
+
+							{offramp.cashOuts.length === 0 ? (
+								<Empty icon={Banknote} line="You have not cashed out yet." />
+							) : (
+								<ul className={s.list}>
+									{offramp.cashOuts.map((row) => (
+										<li key={row.id} className={s.listRow}>
+											<div>
+												<div className={s.rowLabel}>
+													<span className="numeric">
+														{units(Number(row.amount))}
+													</span>{" "}
+													{row.asset} to {row.fiat}
+												</div>
+												<div className={s.rowMeta}>
+													{when(row.updatedAt)} · {row.detail}
+												</div>
+											</div>
+											<span
+												className={`${s.pill} ${
+													row.state === "settled"
+														? s.pillLive
+														: row.state === "failed"
+															? s.pillWarn
+															: ""
+												}`}
+											>
+												{row.stage}
+											</span>
+										</li>
+									))}
+								</ul>
+							)}
+
+							{!offramp.webhook.configured ? (
+								<p className={s.cardNote}>
+									No webhook key is set, so a sale stays on its way here even
+									after MoonPay pays out.
+								</p>
+							) : null}
+						</section>
+					) : null}
 
 					<section className={s.card}>
 						<div className={s.cardHead}>
@@ -442,8 +648,8 @@ export default function Arrive() {
 								<div>
 									<div className={s.rowLabel}>To a bank account</div>
 									<div className={s.rowMeta}>
-										Also MoonPay, also sandbox. Payout partners differ by
-										country, so the list comes later.
+										Through MoonPay, above. They collect the bank details
+										and run the payout.
 									</div>
 								</div>
 								<span className={`${s.pill} ${s.pillWarn}`}>Sandbox</span>

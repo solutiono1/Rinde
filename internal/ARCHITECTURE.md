@@ -342,6 +342,68 @@ idempotency the unique index is for. A sweep whose poll timed out was picked
 up by the net two minutes later, found the money already in the venue, and
 closed the job without depositing twice.
 
+## 4.5 The offramp, 2026-12-17 — step 7
+
+MoonPay, in `server/src/offramp/`, against sandbox credentials. Every fact
+below was read off MoonPay's own API or docs on 2026-12-17, not remembered.
+
+**The asset is XLM, and that was checked rather than chosen.** `GET
+https://api.moonpay.com/v3/currencies` is public and needs no key. It lists
+`xlm` with `isSellSupported: true` and `supportsTestMode: true`, and
+`usdc_xlm` with `isSellSupported: true` but `supportsTestMode: false`. USDC
+on Stellar is sellable live and not in sandbox, so this build sells XLM.
+`eurc_xlm` is not sellable at all.
+
+**MoonPay does not pull money, which sets the shape.** The person agrees a
+sale on their side, MoonPay names a deposit address and a tag, and the
+sending app puts the crypto there within 48 hours or the sale fails. So
+Rinde signs a payment at the end of a cash out, and the PIN gates it.
+
+**The memo is not optional.** `xlm` carries `supportsAddressTag: true`.
+MoonPay hands out one deposit address and tells senders apart by the tag,
+which on Stellar is a text memo. `payments.ts` gained memo support for this:
+it is part of what the grant hashes, so it cannot be swapped after the PIN,
+and it is validated in bytes because Stellar's 28 is a byte limit.
+
+**What the grant is bound to.** The browser names a cash out and nothing
+else. Destination, memo and amount are read off that row, which MoonPay
+filled in. A stolen grant finishes one sale the account already started.
+
+**URL signing.** HMAC-SHA256 over the query string including the leading
+question mark, base64, URL encoded, appended last. MoonPay publishes a test
+vector; the suite pins it, and pins the different value you get by dropping
+the question mark, because that is the mistake their own docs call out.
+
+**Webhooks.** `Moonpay-Signature-V2: t=<unix>,s=<hex>`, HMAC-SHA256 over the
+timestamp, a dot, and the raw body, keyed on a third key from the Developers
+page. The timestamp is checked as well as the signature, so a captured
+request cannot be replayed to mark a sale paid. Mounted at
+`/webhooks/moonpay`, outside `/v1`, because the origin check that guards the
+browser API is wrong for a server with no origin and no cookie.
+
+**The state machine.** `cash_outs`: `draft`, `quoted`, `awaiting_deposit`,
+`sent`, `settled`, `failed`. Same discipline as `arrival_jobs`, and the move
+out of `awaiting_deposit` is what guards the payment, so two requests racing
+cannot both send. MoonPay's transaction id is uniquely indexed, so a webhook
+that arrives twice or a reloaded redirect does not become a second sale.
+
+**Limits are asked, not assumed.** MoonPay's minimum moves with the price,
+so the currency list is read at runtime, cached for ten minutes, and marked
+as a fallback when the call fails rather than shown as if it were checked.
+
+**Proved on testnet, 2026-12-17.** A sale opened and its URL verified
+against the secret. A grant for a different cash out was refused. The
+deposit went out on chain with `memo_type: text` and the memo MoonPay named,
+funded by a redemption from the venue under the same grant. A replay of that
+grant moved nothing. A forged webhook was refused and a correctly signed one
+settled the row.
+
+**What is not built.** Live credentials, which are gated by MoonPay's
+compliance review. A production sell host, which their docs do not publish.
+Payout method selection: the widget defaults and Rinde does not steer it.
+KYC state stays with MoonPay, which is where it belongs. `MOONPAY_TODO`
+carries the list.
+
 ## 5. Data model (Postgres — read-cache only, never source of truth for money)
 
 Key tables (not exhaustive — refine during build):

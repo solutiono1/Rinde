@@ -9,6 +9,7 @@ import { sameOrigin, withSession, type AppEnv } from "./middleware.js"
 import { authRoutes } from "./routes/auth.js"
 import { custodyRoutes } from "./routes/custody.js"
 import { arrivalRoutes } from "./routes/arrivals.js"
+import { moonpayWebhookRoutes, offrampRoutes } from "./routes/offramp.js"
 import { fundRoutes } from "./routes/fund.js"
 import { meRoutes } from "./routes/me.js"
 
@@ -71,6 +72,12 @@ export function createApp() {
 	app.route("/v1/custody", custodyRoutes())
 	app.route("/v1/fund", fundRoutes())
 	app.route("/v1/arrivals", arrivalRoutes())
+	app.route("/v1/offramp", offrampRoutes())
+
+	/* Outside /v1, because everything in there is the browser's API and is
+	   guarded by an origin check. MoonPay is a server: no origin, no cookie,
+	   and a signature instead. */
+	app.route("/webhooks/moonpay", moonpayWebhookRoutes())
 
 	app.notFound((c) => c.json({ error: "Not found." }, 404))
 
