@@ -77,7 +77,7 @@ const ITEMS = [
 	},
 	{
 		q: "Which chains can I bring money from?",
-		a: "Stellar is the home chain. Solana, Ethereum, Base, Arbitrum, Polygon, Avalanche and Robinhood Chain are doors in.",
+		a: "Stellar is the home chain. Solana, Ethereum, Base and Polygon are doors in today. More are planned, and the Arrive screen lists exactly what works now.",
 	},
 	{
 		q: "Where does my balance actually sit?",
@@ -85,11 +85,11 @@ const ITEMS = [
 	},
 	{
 		q: "What is BENJI?",
-		a: "A tokenized money market fund run by Franklin Templeton, issued on Stellar. It is where Rinde holds balances on mainnet. Its issuer authorizes every holder, so that is in progress, and testnet runs on a stand-in.",
+		a: "A tokenized money market fund run by Franklin Templeton, issued on Stellar. Its issuer has to authorize every holder, so it is not switched on yet. Today balances go to Blend, a lending pool, and testnet runs on a stand-in contract.",
 	},
 	{
 		q: "How much does it earn?",
-		a: "Whatever the fund is paying at the time. The rate comes from the fund, it moves, and we show it live rather than promise a number.",
+		a: "Whatever the venue is paying at the time. The rate comes from the venue, it moves, and we show it live rather than promise a number. On testnet it comes from a stand-in, so it is not a real rate.",
 	},
 	{
 		q: "Do I have to cash out before I spend?",
@@ -97,7 +97,7 @@ const ITEMS = [
 	},
 	{
 		q: "Who holds my keys?",
-		a: "Custody runs on threshold signatures. No single machine, ours included, ever holds a whole private key.",
+		a: "Rinde does, so there is no phrase to lose. In this build the key is made on our server and stored encrypted there, which is a development arrangement and not custody as a regulated custodian would mean it. Splitting it so no single machine can sign alone is the work before mainnet.",
 	},
 	{
 		q: "What happens if I lose my phone?",
@@ -117,7 +117,7 @@ const ITEMS = [
 	},
 	{
 		q: "Can I split a payment with friends?",
-		a: "Yes. Split asks each person for their share by handle and settles it when they accept.",
+		a: "Yes. Split writes the tab down by handle, and each person pays their own share from their own balance, straight to whoever paid.",
 	},
 	{
 		q: "What is Rinde working on next?",

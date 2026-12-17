@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest"
 import { createApp } from "../src/app.js"
+import { consentFor, TERMS_VERSION } from "../src/consent.js"
 import { sql } from "../src/db.js"
 import { COOKIE_NAME, readSession } from "../src/sessions.js"
 import { close, reset } from "./db.js"
@@ -35,7 +36,9 @@ async function call(
 const PASSWORD = "correct horse battery staple"
 
 async function signUp(email = "ada@example.com") {
-	return call("/v1/auth/signup", { body: { email, password: PASSWORD, name: "Ada" } })
+	return call("/v1/auth/signup", {
+		body: { email, password: PASSWORD, name: "Ada", acceptedTerms: true, ageConfirmed: true },
+	})
 }
 
 // ------------------------------------------------------------------ signup
@@ -50,6 +53,36 @@ describe("POST /v1/auth/signup", () => {
 		expect((await readSession(cookie!))?.accountId).toBe(body.account.id)
 	})
 
+	it("refuses a signup with nothing agreed to", async () => {
+		const { res, body } = await call("/v1/auth/signup", {
+			body: { email: "ada@example.com", password: PASSWORD },
+		})
+		expect(res.status).toBe(400)
+		expect(body.error).toMatch(/agree|18/)
+		expect(await sql("select id from accounts")).toHaveLength(0)
+	})
+
+	it("refuses somebody who will not say they are 18", async () => {
+		const { res, body } = await call("/v1/auth/signup", {
+			body: {
+				email: "ada@example.com",
+				password: PASSWORD,
+				acceptedTerms: true,
+				ageConfirmed: false,
+			},
+		})
+		expect(res.status).toBe(400)
+		expect(body.error).toContain("18")
+	})
+
+	it("writes down the agreement with its version", async () => {
+		const { body } = await signUp()
+		const consent = await consentFor(body.account.id as string)
+		expect(consent.version).toBe(TERMS_VERSION)
+		expect(consent.acceptedAt).not.toBeNull()
+		expect(consent.ageConfirmedAt).not.toBeNull()
+	})
+
 	it("sets the cookie HttpOnly and SameSite=Lax", async () => {
 		const { res } = await signUp()
 		const header = res.headers.get("set-cookie") ?? ""
@@ -60,7 +93,12 @@ describe("POST /v1/auth/signup", () => {
 
 	it("refuses a password a person would actually guess at", async () => {
 		const { res, body } = await call("/v1/auth/signup", {
-			body: { email: "ada@example.com", password: "short" },
+			body: {
+				email: "ada@example.com",
+				password: "short",
+				acceptedTerms: true,
+				ageConfirmed: true,
+			},
 		})
 		expect(res.status).toBe(400)
 		expect(body.error).toContain("12 characters")
@@ -127,7 +165,12 @@ describe("POST /v1/auth/login", () => {
 
 		/* And the lock is on that address, not on everybody. */
 		await call("/v1/auth/signup", {
-			body: { email: "kofi@example.com", password: PASSWORD },
+			body: {
+				email: "kofi@example.com",
+				password: PASSWORD,
+				acceptedTerms: true,
+				ageConfirmed: true,
+			},
 		})
 		const other = await call("/v1/auth/login", {
 			body: { email: "kofi@example.com", password: PASSWORD },

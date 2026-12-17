@@ -30,7 +30,13 @@ async function call(
 
 async function signedIn(email = "ada@example.com") {
 	const { cookie, body } = await call("/v1/auth/signup", {
-		body: { email, password: "correct horse battery staple", name: "Ada" },
+		body: {
+			email,
+			password: "correct horse battery staple",
+			name: "Ada",
+			acceptedTerms: true,
+			ageConfirmed: true,
+		},
 	})
 	return { cookie: cookie!, accountId: body.account.id as string }
 }
@@ -122,5 +128,33 @@ describe("PATCH /v1/me", () => {
 		const { cookie } = await signedIn()
 		const res = await call("/v1/me", { method: "PATCH", body: { name: "Ada L" }, cookie })
 		expect(res.body.account.name).toBe("Ada L")
+	})
+})
+
+describe("mail and deletion", () => {
+	it("says what was agreed to, and that news is off", async () => {
+		const { cookie } = await signedIn()
+		const { body } = await call("/v1/me", { cookie })
+		expect(body.news).toBe(false)
+		expect(body.consent.version).toBeTruthy()
+	})
+
+	it("turns news on and off again", async () => {
+		const { cookie } = await signedIn()
+		await call("/v1/me/mail", { method: "PATCH", body: { news: true }, cookie })
+		expect((await call("/v1/me", { cookie })).body.news).toBe(true)
+		await call("/v1/me/mail", { method: "PATCH", body: { news: false }, cookie })
+		expect((await call("/v1/me", { cookie })).body.news).toBe(false)
+	})
+
+	it("will not delete an account on a cookie alone", async () => {
+		const { cookie, accountId } = await signedIn()
+		const { res } = await call("/v1/me", {
+			method: "DELETE",
+			body: { grant: "not-a-real-grant" },
+			cookie,
+		})
+		expect(res.status).toBe(403)
+		expect((await call("/v1/me", { cookie })).body.account.id).toBe(accountId)
 	})
 })

@@ -261,6 +261,7 @@ export default function MarketingLayout() {
 					<nav className={styles.footerLegal} aria-label="Legal">
 						<Link to="/terms">Terms</Link>
 						<Link to="/privacy">Privacy</Link>
+						<Link to="/cookies">Cookies</Link>
 						<a
 							href={X_URL}
 							target="_blank"

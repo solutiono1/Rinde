@@ -8,7 +8,7 @@ import PhotoRail from "../components/marketing/PhotoRail"
 import Icon3D, { type Icon3DName } from "../components/ui/Icon3D"
 import styles from "./Landing.module.css"
 
-const HEADLINE = ["One balance,", "every chain"]
+const HEADLINE = ["One balance,", "four chains"]
 
 const STEPS = [
 	{
@@ -26,8 +26,8 @@ const STEPS = [
 		icon: "wallet" as Icon3DName,
 		tab: "Money arrives",
 		tint: styles.tintGreen,
-		title: "Bring value from any chain",
-		body: "Cash, crypto or tokenized stocks from Stellar, Solana, Ethereum and Robinhood Chain, into one account.",
+		title: "Bring value from four chains",
+		body: "Stablecoins from Solana, Ethereum, Base and Polygon, and XLM on Stellar, into one account.",
 		link: "Create your account",
 		to: "/signup",
 	},
@@ -37,7 +37,7 @@ const STEPS = [
 		tab: "It earns",
 		tint: styles.tintCream,
 		title: "It works while it sits",
-		body: "Your balance sits in a tokenized money market fund and earns while it waits. Rates vary and are shown live.",
+		body: "Your balance goes to work in a lending pool or a money market fund. The rate comes from the venue and is shown live, never promised.",
 		link: "How custody works",
 		to: "#custody",
 	},
@@ -82,8 +82,8 @@ export default function Landing() {
 					animate={{ y: 0, opacity: 1 }}
 					transition={{ duration: 0.4, delay: afterHeadline - 0.1, ease: [0.2, 0, 0, 1] }}
 				>
-					Bring in cash, crypto or tokenized stocks from any chain, and it lands
-					as one spendable balance that is designed to earn while it sits.
+					Bring in stablecoins from Solana, Ethereum, Base or Polygon, and they
+					land as one spendable balance that goes to work while it sits.
 				</motion.p>
 
 				<motion.div
@@ -169,12 +169,13 @@ export default function Landing() {
 					</div>
 					<div className={styles.darkGrid}>
 						<p>
-							Custody runs on threshold signatures. No single machine ever holds
-							a whole private key.
+							Rinde holds the key, so there is no phrase to lose. In this build
+							it is made on our server and encrypted there, and we say so rather
+							than implying more.
 						</p>
 						<p>
-							Signing in opens the app. Moving money asks for your PIN or
-							biometric every time.
+							Signing in opens the app. Moving money asks for your PIN every
+							time, and each confirmation is good for that one payment.
 						</p>
 						<p>
 							This build runs on Stellar testnet with sandboxed rails. No real

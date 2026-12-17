@@ -9,6 +9,7 @@ import {
 	markEmailVerified,
 	setName,
 } from "../accounts.js"
+import { recordConsent } from "../consent.js"
 import { one, sql } from "../db.js"
 import { env } from "../env.js"
 import {
@@ -51,6 +52,15 @@ const credentials = z.object({
 		.min(MIN_PASSWORD_LENGTH, `Use at least ${MIN_PASSWORD_LENGTH} characters.`)
 		.max(200),
 	name: z.string().trim().max(80).optional(),
+	/* Consent is checked here rather than trusted to the form, because a form
+	   is a suggestion and this is the record. One tick covers both, and both
+	   are written down with the date and the version. */
+	acceptedTerms: z.literal(true, {
+		errorMap: () => ({ message: "Tick the box to agree before you continue." }),
+	}),
+	ageConfirmed: z.literal(true, {
+		errorMap: () => ({ message: "Rinde is for people aged 18 and over." }),
+	}),
 })
 
 const login = z.object({
@@ -115,6 +125,10 @@ export function authRoutes() {
 			}
 			throw error
 		}
+
+		/* Written down before the session is issued: the agreement is part of
+		   the account existing, not a thing done to it afterwards. */
+		await recordConsent(account.id)
 
 		const token = await createVerification(account.id, account.email)
 		await sendVerificationEmail(account.email, verificationLink(token))
@@ -190,7 +204,10 @@ export function authRoutes() {
 
 	app.get("/google", async (c) => {
 		try {
-			const url = await beginSignIn(c.req.query("redirect") ?? "/home")
+			/* Set by the signup page once the box is ticked. Without it a
+			   new account is not created at the other end. */
+			const consented = c.req.query("consent") === "1"
+			const url = await beginSignIn(c.req.query("redirect") ?? "/home", consented)
 			return c.redirect(url, 302)
 		} catch (error) {
 			if (error instanceof GoogleNotConfigured) {
@@ -229,7 +246,14 @@ export function authRoutes() {
 			throw error
 		}
 
-		const account = await linkOrCreate(profile)
+		const found = await linkOrCreate(profile, pending.consented)
+		if (!found) {
+			/* A Google address nobody here has, arriving without consent.
+			   Making the account anyway would be taking an agreement nobody
+			   gave, so the person goes to the signup page to give it. */
+			return c.redirect(`${env.appOrigin}/signup?error=consent_needed`, 302)
+		}
+		const account = found
 		const { token, session } = await createSession(account.id, meta(c))
 		c.header("Set-Cookie", sessionCookie(token, session.expiresAt))
 		return c.redirect(`${env.appOrigin}${safeRedirect(pending.redirect_to)}`, 302)
@@ -246,11 +270,10 @@ export function authRoutes() {
  * because Google has verified the address and it is the same person. Neither:
  * a new account, already verified.
  */
-export async function linkOrCreate(profile: {
-	subject: string
-	email: string
-	name: string
-}) {
+export async function linkOrCreate(
+	profile: { subject: string; email: string; name: string },
+	consented = false,
+) {
 	const linked = await one<{ account_id: string }>(
 		"select account_id from oauth_identities where provider = 'google' and subject = $1",
 		[profile.subject],
@@ -277,11 +300,14 @@ export async function linkOrCreate(profile: {
 		return byEmail.account
 	}
 
+	if (!consented) return null
+
 	const account = await createAccount({
 		email: profile.email,
 		name: profile.name,
 		emailVerified: true,
 	})
+	await recordConsent(account.id)
 	await sql(
 		`insert into oauth_identities (provider, subject, account_id, email)
 		 values ('google', $1, $2, $3)`,

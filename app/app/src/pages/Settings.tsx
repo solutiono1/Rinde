@@ -1,11 +1,12 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { Check, Code2, Copy, ExternalLink, KeyRound, Plus, Trash2 } from "lucide-react"
 import { useMockAccount } from "../providers/MockAccountProvider"
 import PageHead from "../components/app/PageHead"
 import Empty from "../components/app/Empty"
 import { usd } from "../lib/money"
-import { api } from "../lib/api"
+import { api, ApiError, ApiUnreachable } from "../lib/api"
+import PinGate from "../components/app/PinGate"
 import s from "../styles/app-page.module.css"
 import t from "./Settings.module.css"
 
@@ -42,11 +43,34 @@ export default function Settings() {
 	} = useMockAccount()
 	const navigate = useNavigate()
 
+	/* The account id is needed to confirm a deletion, because the PIN is tied
+	   to the exact account it deletes. It comes from the server, not from
+	   anything the browser could edit. */
+	useEffect(() => {
+		if (!online) return
+		void api
+			.me()
+			.then((me) => {
+				setAccountId(me.account.id)
+				setNews(me.news)
+			})
+			.catch(() => {
+				/* The page works without it. Deleting will simply ask again. */
+			})
+	}, [online])
+
 	const stellar = chains.find((c) => c.name === "Stellar")
 	const [copied, setCopied] = useState(false)
 	const [draftName, setDraftName] = useState(name)
 	const [saved, setSaved] = useState(false)
 	const [tokenLabel, setTokenLabel] = useState("")
+	/* Mail and deletion, both read from the server on load. Offline they do
+	   not apply: there is no account anywhere to delete or mail. */
+	const [news, setNews] = useState(false)
+	const [deleting, setDeleting] = useState(false)
+	const [deleteProblem, setDeleteProblem] = useState<string | null>(null)
+	const [deleteBusy, setDeleteBusy] = useState(false)
+	const [accountId, setAccountId] = useState("")
 	/* Changing the PIN is a form on this page rather than a page of its own.
 	   It is three fields and it closes itself. */
 	const [changingPin, setChangingPin] = useState(false)
@@ -324,9 +348,6 @@ export default function Settings() {
 							>
 								{pinDone ? "PIN changed" : "Change PIN"}
 							</button>
-							<button type="button" className="btn-link" disabled>
-								Re-register biometric
-							</button>
 						</div>
 					)}
 
@@ -481,6 +502,44 @@ export default function Settings() {
 					) : null}
 				</section>
 
+				{/* --------------------------------------------------------- mail */}
+				{online ? (
+					<section className={s.card}>
+						<div className={s.cardHead}>
+							<h2 className={s.cardTitle}>Email</h2>
+						</div>
+						<p className={s.cardNote}>
+							Mail about your own account, such as confirming your address,
+							always comes. Anything else is off unless you ask for it, and
+							every one of those carries a link that stops them.
+						</p>
+						<ul className={s.list}>
+							<li className={s.listRow}>
+								<div>
+									<div className={s.rowLabel}>Rinde news</div>
+									<div className={s.rowMeta}>
+										Release notes and product mail. Off by default.
+									</div>
+								</div>
+								<button
+									type="button"
+									className={news ? s.switchOn : s.switchOff}
+									role="switch"
+									aria-checked={news}
+									aria-label="Rinde news"
+									onClick={() => {
+										const next = !news
+										setNews(next)
+										void api.setNews(next).catch(() => setNews(!next))
+									}}
+								>
+									<span className={s.knob} />
+								</button>
+							</li>
+						</ul>
+					</section>
+				) : null}
+
 				{/* ------------------------------------------------------ custody */}
 				<section className={`${s.card} ${s.cardTint}`}>
 					<div className={s.cardHead}>
@@ -540,19 +599,69 @@ export default function Settings() {
 					{confirmDelete ? (
 						<>
 							<p className={s.cardNote}>
-								Deleting takes your balance out first, then removes the account
-								and the handle. The handle is not reissued. Records we have to
-								keep by law stay for as long as the law says, and nothing else
-								does.
+								This removes the account, the keys, the sessions, the PIN and
+								the history, and lets your handle go so somebody else can take
+								it. One row is kept saying a deletion happened and when, with
+								nothing in it that names you.
 							</p>
-							<div className={s.actions}>
-								<button type="button" className="btn-secondary" disabled>
-									Delete for good
-								</button>
-								<span className={s.hint}>
-									Off in this build. There is no account service behind it yet.
-								</span>
-							</div>
+							<p className={s.cardNote}>
+								It refuses while money is still on chain. Deleting destroys the
+								key, so move anything left out first.
+							</p>
+							{online ? (
+								deleting ? (
+									<div style={{ marginTop: "var(--s-5)", maxWidth: 340 }}>
+										<PinGate
+											action="Deleting your account asks for your PIN."
+											real
+											busy={deleteBusy}
+											problem={deleteProblem}
+											onCancel={() => setDeleting(false)}
+											onConfirm={async (pin) => {
+												setDeleteBusy(true)
+												setDeleteProblem(null)
+												try {
+													const { grant } = await api.verifyPin(
+														pin,
+														"account.delete",
+														{ account: accountId },
+													)
+													await api.deleteAccount(grant)
+													resetDemo()
+													void navigate("/")
+												} catch (problem) {
+													if (problem instanceof ApiError)
+														setDeleteProblem(problem.message)
+													else if (problem instanceof ApiUnreachable)
+														setDeleteProblem("Rinde cannot reach the server.")
+													else throw problem
+												} finally {
+													setDeleteBusy(false)
+												}
+											}}
+										/>
+									</div>
+								) : (
+									<div className={s.actions}>
+										<button
+											type="button"
+											className="btn-secondary"
+											onClick={() => setDeleting(true)}
+										>
+											Delete for good
+										</button>
+									</div>
+								)
+							) : (
+								<div className={s.actions}>
+									<button type="button" className="btn-secondary" disabled>
+										Delete for good
+									</button>
+									<span className={s.hint}>
+										There is no server here to delete anything from.
+									</span>
+								</div>
+							)}
 						</>
 					) : (
 						<p className={s.cardNote}>

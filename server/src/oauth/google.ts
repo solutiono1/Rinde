@@ -42,7 +42,7 @@ function base64url(input: Buffer) {
  * A callback carrying a state we never issued is somebody else's redirect and
  * gets refused, which is the whole job of the parameter.
  */
-export async function beginSignIn(redirectTo = "/home") {
+export async function beginSignIn(redirectTo = "/home", consented = false) {
 	if (!env.google) throw new GoogleNotConfigured()
 
 	const state = base64url(randomBytes(32))
@@ -50,9 +50,9 @@ export async function beginSignIn(redirectTo = "/home") {
 	const challenge = base64url(createHash("sha256").update(codeVerifier).digest())
 
 	await sql(
-		`insert into oauth_states (state_hash, code_verifier, redirect_to, expires_at)
-		 values ($1, $2, $3, now() + interval '${STATE_LIFETIME_MINUTES} minutes')`,
-		[hashToken(state), codeVerifier, safeRedirect(redirectTo)],
+		`insert into oauth_states (state_hash, code_verifier, redirect_to, consented, expires_at)
+		 values ($1, $2, $3, $4, now() + interval '${STATE_LIFETIME_MINUTES} minutes')`,
+		[hashToken(state), codeVerifier, safeRedirect(redirectTo), consented],
 	)
 
 	const url = new URL(AUTH_URL)
@@ -82,13 +82,13 @@ export function safeRedirect(value: string) {
 }
 
 export async function consumeState(state: string) {
-	const row = await one<{ code_verifier: string; redirect_to: string }>(
+	const row = await one<{ code_verifier: string; redirect_to: string; consented: boolean }>(
 		`update oauth_states
 		    set consumed_at = now()
 		  where state_hash = $1
 		    and consumed_at is null
 		    and expires_at > now()
-		  returning code_verifier, redirect_to`,
+		  returning code_verifier, redirect_to, consented`,
 		[hashToken(state)],
 	)
 	return row

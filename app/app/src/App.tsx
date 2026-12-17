@@ -1,5 +1,6 @@
 import { Route, Routes } from "react-router-dom"
 import AppShell from "./components/layout/AppShell"
+import CookieNotice from "./components/ui/CookieNotice"
 import MarketingLayout from "./components/layout/MarketingLayout"
 import OnboardingLayout from "./components/layout/OnboardingLayout"
 import Arrive from "./pages/Arrive"
@@ -26,12 +27,14 @@ import SignUp from "./pages/onboarding/SignUp"
 
 function App() {
 	return (
+		<>
 		<Routes>
 			<Route element={<MarketingLayout />}>
 				<Route path="/" element={<Landing />} />
 				<Route path="/developers" element={<Developers />} />
 				<Route path="/terms" element={<Legal doc="terms" />} />
 				<Route path="/privacy" element={<Legal doc="privacy" />} />
+				<Route path="/cookies" element={<Legal doc="cookies" />} />
 			</Route>
 
 			<Route element={<OnboardingLayout />}>
@@ -59,6 +62,8 @@ function App() {
 				<Route path="/debug/:contractName" element={<Debug />} />
 			</Route>
 		</Routes>
+		<CookieNotice />
+		</>
 	)
 }
 

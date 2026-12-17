@@ -139,3 +139,28 @@
 	text-decoration: underline;
 	text-underline-offset: 3px;
 }
+
+/* The agreement, in the form rather than in small print under it. Nobody
+   signs up without passing through it, and it is not ticked for them. */
+.consent {
+	display: flex;
+	gap: 10px;
+	align-items: flex-start;
+	font-size: 14px;
+	line-height: 1.5;
+	color: var(--ink-muted);
+}
+
+.consent input {
+	margin-top: 3px;
+	width: 16px;
+	height: 16px;
+	accent-color: var(--accent);
+	flex: none;
+}
+
+.consent a {
+	color: var(--ink);
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}

@@ -67,7 +67,7 @@ export default function PinGate({
 				/>
 				<span className={s.hint}>
 					{real
-						? "Checked on the server, for this one action and this exact amount."
+						? "Checked on the server. The pass it returns covers this one action only."
 						: "This build does not check the PIN. The real one gates every signing call."}
 				</span>
 			</div>

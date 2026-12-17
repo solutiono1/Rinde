@@ -45,7 +45,7 @@ export default function Receive() {
 			<PageHead
 				icon="at"
 				title="Receive"
-				sub="Share your handle. Anyone on Rinde can send to it, from any chain."
+				sub="Share your handle. Anyone on Rinde can send to it."
 			/>
 
 			<div className={s.cols}>

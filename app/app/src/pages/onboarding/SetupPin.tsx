@@ -11,12 +11,11 @@ import styles from "./SetupPin.module.css"
  * checked on the server on the signing call itself, not here. The screen's job
  * is to take it once and never hold on to it.
  *
- * Face ID still ends here. A phone's biometric unlocks a PIN, it does not
- * replace one, so the PIN is set first and the device gate goes on top of it.
+ * There was a Face ID button here that only ever opened the PIN form. A
+ * device gate on top of the PIN is the plan, but offering it before it exists
+ * is a promise the product cannot keep, so the screen asks for the PIN and
+ * says plainly that the rest comes later.
  */
-
-const biometricAvailable =
-	typeof window !== "undefined" && "PublicKeyCredential" in window
 
 const MIN = 4
 const MAX = 6
@@ -24,9 +23,6 @@ const MAX = 6
 export default function SetupPin() {
 	const navigate = useNavigate()
 	const { step, setPin: commitPin } = useMockAccount()
-	const [mode, setMode] = useState<"choose" | "pin">(
-		biometricAvailable ? "choose" : "pin",
-	)
 	const [pin, setPinValue] = useState("")
 	const [confirmPin, setConfirmPin] = useState("")
 	const [error, setError] = useState<string | null>(null)
@@ -72,28 +68,7 @@ export default function SetupPin() {
 			title="Set your PIN"
 			subtitle="A second lock, on the money rather than the app. You will use it every time you move money."
 		>
-			{mode === "choose" ? (
-				<>
-					<button
-						type="button"
-						className="btn-primary"
-						onClick={() => setMode("pin")}
-					>
-						Use Face ID or fingerprint
-					</button>
-					<button
-						type="button"
-						className="btn-secondary"
-						onClick={() => setMode("pin")}
-					>
-						Use a PIN instead
-					</button>
-					<p className={styles.note}>
-						Face ID unlocks your PIN, so you set the PIN first.
-					</p>
-				</>
-			) : (
-				<form className={styles.form} onSubmit={handlePinSubmit}>
+			<form className={styles.form} onSubmit={handlePinSubmit}>
 					<label className={styles.label}>
 						Choose a PIN
 						<input
@@ -127,10 +102,10 @@ export default function SetupPin() {
 						{saving ? "Setting your PIN" : "Set PIN"}
 					</button>
 					<p className={styles.note}>
-						{MIN} to {MAX} digits. Not your birthday, and not 1234.
+						{MIN} to {MAX} digits. Not your birthday, and not 1234. Face ID on
+						top of it comes later.
 					</p>
-				</form>
-			)}
+			</form>
 		</OnboardingCard>
 	)
 }

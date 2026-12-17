@@ -46,7 +46,7 @@ const SHOTS: Shot[] = [
 	},
 	{
 		src: "/img/photo/photo-7.webp",
-		caption: "Any chain, one account",
+		caption: "Four chains in, one account",
 		alt: "A traveller sitting at an airport gate, looking at a phone",
 	},
 	{

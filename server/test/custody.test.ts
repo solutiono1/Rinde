@@ -40,7 +40,13 @@ async function signedIn(email = "ada@example.com") {
 	const res = await app.request("http://api.test/v1/auth/signup", {
 		method: "POST",
 		headers: { Origin: ORIGIN, "Content-Type": "application/json" },
-		body: JSON.stringify({ email, password: "correct horse battery staple", name: "Ada" }),
+		body: JSON.stringify({
+			email,
+			password: "correct horse battery staple",
+			name: "Ada",
+			acceptedTerms: true,
+			ageConfirmed: true,
+		}),
 	})
 	const cookie = res.headers
 		.get("set-cookie")!

@@ -33,7 +33,7 @@ export default function OnboardingLayout() {
 				</Link>
 				<div className={styles.pitch}>
 					<h2 className={`display-md ${styles.pitchTitle}`}>
-						Any chain in,
+						Four chains in,
 						<br />
 						one balance out.
 					</h2>
@@ -52,10 +52,6 @@ export default function OnboardingLayout() {
 					<Outlet />
 				</div>
 				<OfflineNote className={styles.offline} />
-				<p className={styles.legal}>
-					By continuing you agree to our <Link to="/terms">Terms</Link> and{" "}
-					<Link to="/privacy">Privacy Policy</Link>.
-				</p>
 				{other ? (
 					<p className={styles.other}>
 						{other.lead} <Link to={other.to}>{other.label}</Link>

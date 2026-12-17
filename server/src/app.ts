@@ -15,6 +15,7 @@ import { leashRoutes } from "./routes/leash.js"
 import { pledgeRoutes } from "./routes/pledge.js"
 import { splitRoutes } from "./routes/split.js"
 import { meRoutes } from "./routes/me.js"
+import { emailRoutes } from "./routes/email.js"
 import { peopleRoutes } from "./routes/people.js"
 
 /**
@@ -86,6 +87,9 @@ export function createApp() {
 	   guarded by an origin check. MoonPay is a server: no origin, no cookie,
 	   and a signature instead. */
 	app.route("/webhooks/moonpay", moonpayWebhookRoutes())
+	/* Outside /v1 and outside the same origin check: this is a link in
+	   somebody's inbox, and it has to work from any mail client. */
+	app.route("/email", emailRoutes())
 
 	app.notFound((c) => c.json({ error: "Not found." }, 404))
 

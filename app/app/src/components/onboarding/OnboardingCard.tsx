@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 import styles from "./OnboardingCard.module.css"
 
-const STEPS = ["Sign up", "Handle", "PIN or biometric", "Ready"]
+const STEPS = ["Sign up", "Handle", "PIN", "Ready"]
 
 /**
  * The frame every onboarding step sits in.

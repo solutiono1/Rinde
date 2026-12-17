@@ -34,6 +34,7 @@ export const ACTIONS = [
 	"fund.deposit",
 	"fund.redeem",
 	"moonpay.deposit",
+	"account.delete",
 ] as const
 
 export type Action = (typeof ACTIONS)[number]

@@ -167,6 +167,15 @@ export type Me = {
 	account: ApiAccount
 	handle: string | null
 	session: { id: string; expiresAt: string }
+	/** What they agreed to, and whether the terms have moved since. */
+	consent: {
+		acceptedAt: string | null
+		version: string | null
+		ageConfirmedAt: string | null
+		current: boolean
+	}
+	/** Mail that is not about their own account. Off unless they said yes. */
+	news: boolean
 }
 
 /** What the server says about the account's own Stellar address. */
@@ -377,10 +386,33 @@ export const api = {
 
 	me: () => call<Me>("/v1/me"),
 
+	/**
+	 * Signing up, with the agreement in the same request.
+	 *
+	 * The two flags are not decoration: the server refuses without them and
+	 * writes down the date and the version it showed, so "they agreed" can
+	 * always be answered with "to what, and when".
+	 */
 	signUp: (email: string, password: string, name?: string) =>
 		call<{ account: ApiAccount }>("/v1/auth/signup", {
-			body: { email, password, ...(name ? { name } : {}) },
+			body: {
+				email,
+				password,
+				acceptedTerms: true,
+				ageConfirmed: true,
+				...(name ? { name } : {}),
+			},
 		}),
+
+	/** News, which is off until somebody turns it on. */
+	setNews: (news: boolean) => call<{ news: boolean }>("/v1/me/mail", {
+		method: "PATCH",
+		body: { news },
+	}),
+
+	/** Deletes the account and everything tied to it. Needs the PIN. */
+	deleteAccount: (grant: string) =>
+		call<{ deleted: true }>("/v1/me", { method: "DELETE", body: { grant } }),
 
 	logIn: (email: string, password: string) =>
 		call<{ account: ApiAccount }>("/v1/auth/login", { body: { email, password } }),
@@ -598,9 +630,15 @@ export const api = {
 
 	signingLog: () => call<{ entries: SigningLogEntry[] }>("/v1/custody/log"),
 
-	/** Where the browser goes to start Google sign-in. A full navigation. */
-	googleUrl: (redirect = "/home") =>
-		`${BASE}/v1/auth/google?redirect=${encodeURIComponent(redirect)}`,
+	/**
+	 * Where the browser goes to start Google sign-in. A full navigation.
+	 *
+	 * `consented` rides along because the account may not exist yet: the
+	 * server will not make one at the other end without it.
+	 */
+	googleUrl: (redirect = "/home", consented = false) =>
+		`${BASE}/v1/auth/google?redirect=${encodeURIComponent(redirect)}` +
+		(consented ? "&consent=1" : ""),
 }
 
 /**

@@ -137,19 +137,37 @@ describe("starting a sign-in", () => {
 describe("which account a Google profile belongs to", () => {
 	const profile = { subject: "1029384756", email: "ada@example.com", name: "Ada" }
 
-	it("makes one, already verified, when the address is new", async () => {
+	it("makes one, already verified, when the address is new and consent was given", async () => {
 		const { linkOrCreate } = await import("../src/routes/auth.js")
-		const account = await linkOrCreate(profile)
-		expect(account.email).toBe("ada@example.com")
-		expect(account.emailVerifiedAt).not.toBeNull()
-		expect(account.hasPassword).toBe(false)
+		const account = await linkOrCreate(profile, true)
+		expect(account).not.toBeNull()
+		expect(account!.email).toBe("ada@example.com")
+		expect(account!.emailVerifiedAt).not.toBeNull()
+		expect(account!.hasPassword).toBe(false)
+	})
+
+	it("makes nobody when the box was never ticked", async () => {
+		const { linkOrCreate } = await import("../src/routes/auth.js")
+		expect(await linkOrCreate(profile)).toBeNull()
+		expect(await sql("select id from accounts")).toHaveLength(0)
+	})
+
+	it("writes down what was agreed to, and when", async () => {
+		const { linkOrCreate } = await import("../src/routes/auth.js")
+		const { consentFor, TERMS_VERSION } = await import("../src/consent.js")
+		const account = await linkOrCreate(profile, true)
+		const consent = await consentFor(account!.id)
+		expect(consent.version).toBe(TERMS_VERSION)
+		expect(consent.acceptedAt).not.toBeNull()
+		expect(consent.ageConfirmedAt).not.toBeNull()
+		expect(consent.current).toBe(true)
 	})
 
 	it("returns the same account the second time, not a new one", async () => {
 		const { linkOrCreate } = await import("../src/routes/auth.js")
-		const first = await linkOrCreate(profile)
-		const second = await linkOrCreate(profile)
-		expect(second.id).toBe(first.id)
+		const first = await linkOrCreate(profile, true)
+		const second = await linkOrCreate(profile, true)
+		expect(second!.id).toBe(first!.id)
 
 		const rows = await sql("select id from accounts")
 		expect(rows).toHaveLength(1)
@@ -165,8 +183,10 @@ describe("which account a Google profile belongs to", () => {
 		})
 		expect(existing.emailVerifiedAt).toBeNull()
 
+		/* An existing account is found, not created, so no consent is needed
+		   to link: they already agreed when they signed up. */
 		const linked = await linkOrCreate(profile)
-		expect(linked.id).toBe(existing.id)
+		expect(linked!.id).toBe(existing.id)
 		expect((await sql("select id from accounts")).length).toBe(1)
 
 		/* Google has verified the address, so ours is verified too, and the

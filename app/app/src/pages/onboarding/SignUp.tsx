@@ -1,8 +1,9 @@
 import { useState } from "react"
-import { Navigate, useNavigate } from "react-router-dom"
+import { Link, Navigate, useNavigate } from "react-router-dom"
 import OnboardingCard from "../../components/onboarding/OnboardingCard"
 import GoogleMark from "../../components/ui/GoogleMark"
 import { useMockAccount } from "../../providers/MockAccountProvider"
+import { api } from "../../lib/api"
 import s from "./auth.module.css"
 
 /* Pagor's shape: the fields first, the primary button under them, Google
@@ -15,6 +16,7 @@ export default function SignUp() {
 	const [password, setPassword] = useState("")
 	const [error, setError] = useState<string | null>(null)
 	const [busy, setBusy] = useState(false)
+	const [agreed, setAgreed] = useState(false)
 
 	/* Already signed in on this browser, so there is nothing to create. */
 	if (hydrated && step === "accountReady") {
@@ -24,8 +26,14 @@ export default function SignUp() {
 	/* A full navigation, not a fetch: Google has to see the browser, and the
 	   session cookie comes back on the redirect to us. */
 	async function withGoogle() {
+		if (!agreed) {
+			setError("Tick the box to agree before you continue.")
+			return
+		}
 		if (googleSignInUrl) {
-			window.location.href = googleSignInUrl
+			/* The tick rides along to the server, because the account does
+			   not exist yet and it will not be made without it. */
+			window.location.href = api.googleUrl("/home", true)
 			return
 		}
 		await signUp("google")
@@ -34,6 +42,10 @@ export default function SignUp() {
 
 	async function withEmail(e: React.FormEvent) {
 		e.preventDefault()
+		if (!agreed) {
+			setError("Tick the box to agree before you continue.")
+			return
+		}
 		if (password.length < 12) {
 			setError("Use at least 12 characters.")
 			return
@@ -79,6 +91,18 @@ export default function SignUp() {
 						placeholder="At least 12 characters"
 						required
 					/>
+				</label>
+				<label className={s.consent}>
+					<input
+						type="checkbox"
+						checked={agreed}
+						onChange={(e) => setAgreed(e.target.checked)}
+					/>
+					<span>
+						I am 18 or over and I agree to the{" "}
+						<Link to="/terms">Terms</Link> and the{" "}
+						<Link to="/privacy">Privacy policy</Link>.
+					</span>
 				</label>
 				{error ? <p className={s.error}>{error}</p> : null}
 				<button
