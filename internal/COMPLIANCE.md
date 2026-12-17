@@ -145,11 +145,30 @@ testimonials, no star ratings, no customer logos and no "trusted by" band. The
 only quotes on the site are the product's own copy. Checked by reading every
 marketing component rather than by memory.
 
+## Retention, closed the same day
+
+The first version of this page left the signing log keeping IP addresses
+forever with nothing written down about it, and `sweepExpired` in
+`sessions.ts` was never called from anywhere, so the thirty day line in the
+code was a comment rather than a behaviour.
+
+`server/src/retention.ts` now holds both periods and runs them. A session row
+goes thirty days after it expires or is revoked, carrying its IP address and
+browser string with it. A signing row goes after 180 days. The sweep runs at
+boot and every six hours, on unless `RETENTION_SWEEP` is "off", because a
+retention period nobody enforces is a sentence in a policy and not a fact
+about the database. The deletion record is deliberately left alone: it names
+nobody and it is the only evidence a request was honoured.
+
+`/privacy` says both numbers under "How long we hold it", and names the
+session row under "What we hold", which it did not before. Four tests in
+`server/test/retention.test.ts` hold the two apart: a row one day inside each
+window stays, a row one day past it goes, a revoked session survives until
+the grace period runs out, and a 900 day old deletion record is untouched.
+
 ## Still open
 
 - None of this has been reviewed by a lawyer.
 - There is no data export. Deletion is built; "give me a copy" is not.
-- The signing log keeps IP addresses with no stated retention period. It
-  should have one.
 - `/privacy` names Resend, Google, MoonPay and the public RPC endpoints, but
   there is no data processing agreement with any of them.

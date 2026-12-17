@@ -95,6 +95,7 @@ const PRIVACY: Doc = {
 				"A hash of your PIN, and a short lived record of each confirmation you give with it, so one confirmation cannot pay for a second payment.",
 				"Your Stellar address and, in this build, its signing key, encrypted. Addresses on other chains if you use them.",
 				"A log of each signing attempt: what was attempted, whether it went through, and the IP address and browser string the request came from. That log is what lets anyone, you included, see whether something was signed in your name.",
+				"One row per sign in session, holding a hash of the session token, the IP address and the browser string. The token itself is never stored, so a copy of our database does not let anybody sign in as you.",
 				"Arrival jobs and cash out records: amounts, chains, transaction references and their state.",
 			],
 		},
@@ -111,6 +112,14 @@ const PRIVACY: Doc = {
 			body: [
 				"To give you an account and keep you signed in, to let somebody send to your handle, to sign what you ask us to sign, and to show you an honest history of it.",
 				"The signing log is kept for security. It is the only record that can answer a question about something moving when you did not ask for it.",
+			],
+		},
+		{
+			heading: "How long we hold it",
+			body: [
+				"A session lasts seven days without being used, and it rotates after a day, so the token in your browser is rarely the one you were first given. Thirty days after a session expires or you sign out, the row and its IP address are deleted.",
+				"A signing attempt is kept for 180 days and then deleted, IP address and browser string with it. That is long enough to answer a question about something moving, and not longer.",
+				"Everything else is kept while the account exists and goes when you delete it. A sweep runs every few hours rather than when somebody remembers.",
 			],
 		},
 		{

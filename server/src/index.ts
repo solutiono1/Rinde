@@ -3,6 +3,7 @@ import { startArrivalCron } from "./arrivals/cron.js"
 import { createApp } from "./app.js"
 import { env } from "./env.js"
 import { migrate } from "./migrate.js"
+import { startRetentionSweep } from "./retention.js"
 
 /**
  * Node entry point.
@@ -19,4 +20,7 @@ serve({ fetch: createApp().fetch, port: env.port }, (info) => {
 	   Off unless it is switched on, because polling four chains on a timer is
 	   a decision and not a default. */
 	startArrivalCron()
+	/* The privacy policy names how long a session row and a signing row
+	   live. This is what makes those sentences true. */
+	startRetentionSweep()
 })

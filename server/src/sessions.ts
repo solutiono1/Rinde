@@ -137,16 +137,6 @@ export async function revokeAllForAccount(accountId: string) {
 	return rows.length
 }
 
-/** Rows nobody can use any more. Safe to run on a schedule. */
-export async function sweepExpired() {
-	const rows = await sql<{ id: string }>(
-		`delete from sessions
-		  where expires_at < now() - interval '30 days'
-		     or revoked_at < now() - interval '30 days'
-		  returning id`,
-	)
-	return rows.length
-}
 
 /**
  * The Set-Cookie header.
