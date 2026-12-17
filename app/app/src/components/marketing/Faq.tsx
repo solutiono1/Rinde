@@ -10,7 +10,15 @@ import styles from "./Faq.module.css"
 /* Hand placed stops so the ramp keeps its chroma through the middle. A plain
    two point blend between a pale mint and a near black goes grey halfway
    down, which reads as a fault rather than a gradient. */
-const RAMP: [number, number[]][] = [
+
+/** One colour, as three channels. A triple rather than a list, so nothing
+    downstream has to wonder whether the blue is there. */
+type Rgb = [number, number, number]
+
+/** A stop on the ramp: where it sits, and what colour it is there. */
+type Stop = [number, Rgb]
+
+const RAMP: [Stop, ...Stop[]] = [
 	[0.0, [0xef, 0xf8, 0xf1]],
 	[0.22, [0xcd, 0xeb, 0xdb]],
 	[0.45, [0x86, 0xcf, 0xac]],
@@ -24,33 +32,41 @@ function channel(c: number) {
 	return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
 }
 
-function luminance([r, g, b]: number[]) {
+function luminance([r, g, b]: Rgb) {
 	return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
 }
 
-function contrast(a: number[], b: number[]) {
-	const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
-	return (hi + 0.05) / (lo + 0.05)
+function contrast(a: Rgb, b: Rgb) {
+	const one = luminance(a)
+	const two = luminance(b)
+	return (Math.max(one, two) + 0.05) / (Math.min(one, two) + 0.05)
 }
 
-function hex([r, g, b]: number[]) {
+function hex([r, g, b]: Rgb) {
 	return `#${[r, g, b].map((v) => Math.round(v).toString(16).padStart(2, "0")).join("")}`
 }
 
-function sample(t: number) {
+function sample(t: number): Rgb {
 	for (let i = 1; i < RAMP.length; i++) {
-		const [t1, c1] = RAMP[i]
+		const here = RAMP[i]
+		const before = RAMP[i - 1]
+		if (!here || !before) break
+		const [t1, c1] = here
 		if (t <= t1 || i === RAMP.length - 1) {
-			const [t0, c0] = RAMP[i - 1]
+			const [t0, c0] = before
 			const k = t1 === t0 ? 0 : (t - t0) / (t1 - t0)
-			return c0.map((c, j) => c + (c1[j] - c) * k)
+			return [
+				c0[0] + (c1[0] - c0[0]) * k,
+				c0[1] + (c1[1] - c0[1]) * k,
+				c0[2] + (c1[2] - c0[2]) * k,
+			]
 		}
 	}
 	return RAMP[0][1]
 }
 
-const INK = [0x10, 0x15, 0x10]
-const WHITE = [0xff, 0xff, 0xff]
+const INK: Rgb = [0x10, 0x15, 0x10]
+const WHITE: Rgb = [0xff, 0xff, 0xff]
 
 function step(i: number, total: number) {
 	const bg = sample(i / (total - 1))

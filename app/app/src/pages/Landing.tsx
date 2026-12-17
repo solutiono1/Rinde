@@ -10,10 +10,26 @@ import styles from "./Landing.module.css"
 
 const HEADLINE = ["One balance,", "four chains"]
 
-const STEPS = [
+/** One tab of the how it works band. */
+type Step = {
+	id: View
+	icon: Icon3DName
+	tab: string
+	/* A CSS module class. Vite types these through an index signature, so
+	   under noUncheckedIndexedAccess they read as possibly missing. */
+	tint: string | undefined
+	title: string
+	body: string
+	link: string
+	to: string
+}
+
+/* Typed as a non empty tuple so the first step is a Step and not a maybe.
+   The band has no meaning with nothing in it, and the type says so. */
+const STEPS: [Step, ...Step[]] = [
 	{
-		id: "signup" as View,
-		icon: "at" as Icon3DName,
+		id: "signup",
+		icon: "at",
 		tab: "Sign up",
 		tint: styles.tintBlue,
 		title: "No seed phrase to lose",
@@ -22,8 +38,8 @@ const STEPS = [
 		to: "/signup",
 	},
 	{
-		id: "arrive" as View,
-		icon: "wallet" as Icon3DName,
+		id: "arrive",
+		icon: "wallet",
 		tab: "Money arrives",
 		tint: styles.tintGreen,
 		title: "Bring value from four chains",
@@ -32,8 +48,8 @@ const STEPS = [
 		to: "/signup",
 	},
 	{
-		id: "earn" as View,
-		icon: "chart" as Icon3DName,
+		id: "earn",
+		icon: "chart",
 		tab: "It earns",
 		tint: styles.tintCream,
 		title: "It works while it sits",
@@ -42,8 +58,8 @@ const STEPS = [
 		to: "#custody",
 	},
 	{
-		id: "spend" as View,
-		icon: "card" as Icon3DName,
+		id: "spend",
+		icon: "card",
 		tab: "Spend it",
 		tint: styles.tintViolet,
 		title: "Spend without cashing out",
@@ -122,7 +138,7 @@ export default function Landing() {
 				<div className={styles.panel}>
 					<motion.div
 						key={current.id}
-						className={`${styles.panelCopy} ${current.tint}`}
+						className={`${styles.panelCopy} ${current.tint ?? ""}`}
 						initial={{ opacity: 0, y: 8 }}
 						animate={{ opacity: 1, y: 0 }}
 						transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}

@@ -34,6 +34,11 @@ import {
 export type { AuthMethod } from "../lib/session"
 import type { AuthMethod } from "../lib/session"
 
+/** A handle worn as a name: first letter up, the rest as typed. */
+function asName(handle: string) {
+	return handle ? handle.charAt(0).toUpperCase() + handle.slice(1) : ""
+}
+
 export type OnboardingStep =
 	| "anonymous"
 	| "signedUp"
@@ -788,7 +793,7 @@ export function MockAccountProvider({ children }: { children: ReactNode }) {
 			method: authMethod ?? "email",
 			email,
 			handle,
-			name: name || (handle ? handle[0].toUpperCase() + handle.slice(1) : ""),
+			name: name || asName(handle),
 			pinSet,
 			funded,
 		})
@@ -859,8 +864,7 @@ export function MockAccountProvider({ children }: { children: ReactNode }) {
 		]
 	}, [earning, live, spendable, total])
 
-	const displayName =
-		name || (handle ? handle[0].toUpperCase() + handle.slice(1) : "")
+	const displayName = name || asName(handle)
 
 	const value = useMemo<MockAccountState>(
 		() => ({

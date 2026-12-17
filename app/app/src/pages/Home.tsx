@@ -14,6 +14,7 @@ import {
 	type LucideIcon,
 } from "lucide-react"
 import { useMockAccount } from "../providers/MockAccountProvider"
+import Empty from "../components/app/Empty"
 import Icon3D from "../components/ui/Icon3D"
 import { MASK, money, usd } from "../lib/money"
 import s from "../styles/app-page.module.css"

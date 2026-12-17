@@ -13,7 +13,10 @@ import {
 	type LucideIcon,
 } from "lucide-react"
 import TopBar from "../app/TopBar"
-import { useMockAccount } from "../../providers/MockAccountProvider"
+import {
+	useMockAccount,
+	type OnboardingStep,
+} from "../../providers/MockAccountProvider"
 import styles from "./AppShell.module.css"
 
 /* Haawi's dashboard shape: a dark rail down the left, the work on the right.
@@ -56,8 +59,14 @@ function Item({ to, label, icon: Icon }: Entry) {
 	)
 }
 
-/** Where somebody who is signed in but not finished should be. */
-const ONBOARDING_STEP: Record<string, string> = {
+/** Where somebody who is signed in but not finished should be.
+
+    Keyed by the steps that can actually reach it, so adding a step to
+    OnboardingStep fails here rather than redirecting to nowhere. */
+const ONBOARDING_STEP: Record<
+	Exclude<OnboardingStep, "anonymous" | "accountReady">,
+	string
+> = {
 	signedUp: "/signup/handle",
 	handleSet: "/signup/pin",
 	pinSet: "/signup/ready",

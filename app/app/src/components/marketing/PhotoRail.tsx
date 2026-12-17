@@ -93,9 +93,14 @@ export default function PhotoRail() {
 	useEffect(() => {
 		const el = rail.current
 		if (!el || typeof IntersectionObserver === "undefined") return
-		const io = new IntersectionObserver(([e]) => setPaused((p) => (e.isIntersecting ? p : true)), {
-			threshold: 0.2,
-		})
+		const io = new IntersectionObserver(
+			(entries) => {
+				const seen = entries[0]
+				if (!seen) return
+				setPaused((p) => (seen.isIntersecting ? p : true))
+			},
+			{ threshold: 0.2 },
+		)
 		io.observe(el)
 		return () => io.disconnect()
 	}, [])

@@ -51,10 +51,8 @@ export default function ProjectionChart({
 	const [table, setTable] = useState(false)
 
 	const points = build(principal, rate, years)
-	const top = points.length
-		? points[points.length - 1].principal + points[points.length - 1].earnings
-		: 1
 	const last = points[points.length - 1]
+	const top = last ? last.principal + last.earnings : 1
 
 	return (
 		<figure className={s.figure}>
