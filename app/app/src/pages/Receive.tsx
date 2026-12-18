@@ -12,7 +12,7 @@ import r from "./Receive.module.css"
    field: on Rinde the handle is the address, and that is the point. */
 
 export default function Receive() {
-	const { handle, simulateFunding, balance } = useMockAccount()
+	const { handle } = useMockAccount()
 	const [copied, setCopied] = useState<"handle" | "link" | null>(null)
 	const at = `@${handle || "you"}`
 	const link = `https://rinde.app/${at}`
@@ -109,16 +109,6 @@ export default function Receive() {
 					<Link to="/arrive" className="btn-secondary">
 						Add money
 					</Link>
-					{balance === 0 ? (
-						<button
-							type="button"
-							className="btn-link"
-							onClick={simulateFunding}
-						>
-							Simulate an incoming payment
-							<span className="testnet-tag">Testnet</span>
-						</button>
-					) : null}
 				</div>
 			</section>
 		</div>

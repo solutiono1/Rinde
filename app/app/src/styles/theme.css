@@ -329,20 +329,6 @@ textarea:focus-visible,
 	border-radius: var(--radius-card);
 }
 
-.testnet-tag {
-	display: inline-flex;
-	align-items: center;
-	gap: var(--s-1);
-	font-size: var(--label);
-	font-weight: 600;
-	letter-spacing: 0.06em;
-	text-transform: uppercase;
-	color: var(--signal);
-	background: #fbf0dd;
-	border-radius: var(--radius-btn-sm);
-	padding: var(--s-1) var(--s-2);
-}
-
 @media (prefers-reduced-motion: reduce) {
 	*,
 	*::before,

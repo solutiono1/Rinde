@@ -88,7 +88,6 @@ export default function Home() {
 		toggleHideAmounts,
 		earnApy,
 		earnedToDate,
-		simulateFunding,
 	} = useMockAccount()
 	const show = !hideAmounts
 	const cash = Math.max(0, Math.round((balance - benjiAmount) * 100) / 100)
@@ -114,9 +113,6 @@ export default function Home() {
 						Share your handle
 					</Link>
 				</div>
-				<button type="button" className="btn-link" onClick={simulateFunding}>
-					Fill with demo data <span className="testnet-tag">Testnet</span>
-				</button>
 			</div>
 		)
 	}

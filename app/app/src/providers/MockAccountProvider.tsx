@@ -216,7 +216,6 @@ interface MockAccountState {
 	/** Null on success, otherwise the sentence to show under the form. */
 	setPin: (pin: string) => Promise<string | null>
 	finishOnboarding: () => void
-	simulateFunding: () => void
 	sendMoney: (to: string, amount: number, note: string) => string
 	createLeash: (input: Omit<Leash, "id" | "spent" | "revoked">) => void
 	revokeLeash: (id: string) => void
@@ -1084,10 +1083,6 @@ export function MockAccountProvider({ children }: { children: ReactNode }) {
 			},
 			finishOnboarding: () => {
 				setStep("accountReady")
-			},
-			simulateFunding: () => {
-				setFunded(true)
-				loadDemoData()
 			},
 			sendMoney: (to, amount, note) =>
 				spend(amount, "send", note ? `Sent to ${to}, ${note}` : `Sent to ${to}`),

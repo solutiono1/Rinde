@@ -584,16 +584,6 @@ export default function Settings() {
 						>
 							Delete account
 						</button>
-						<button
-							type="button"
-							className="btn-link"
-							onClick={() => {
-								resetDemo()
-								navigate("/signup")
-							}}
-						>
-							Reset demo <span className="testnet-tag">Testnet</span>
-						</button>
 					</div>
 
 					{confirmDelete ? (
