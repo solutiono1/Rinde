@@ -90,6 +90,31 @@ hero photograph reads mean RGB `[3.5, 82.2, 146.7]` with standard deviation
 the grain into the photograph rather than laying a noise element over it, and so
 does this file.
 
+### Step stills
+
+The four images the how it works band shows, one per tab. Each is the product
+composed on a photographic backdrop.
+
+| File | Tab | Screen shown | Resolution |
+| --- | --- | --- | --- |
+| `app/app/public/img/shot/shot-signup.webp` | Sign up | Home, new account, balance at zero | 1520 x 1080 |
+| `app/app/public/img/shot/shot-arrive.webp` | Money arrives | Wallet, money arriving from four chains | 1520 x 1080 |
+| `app/app/public/img/shot/shot-earn.webp` | It earns | Earn, what the balance has earned | 1520 x 1080 |
+| `app/app/public/img/shot/shot-spend.webp` | Spend it | Send, what a payment costs | 1520 x 1080 |
+
+Two layers, and they are not the same kind of thing.
+
+**The product.** Rinde's own interface, rendered from `ProductShot` at its
+authored 880 x 580 with the fit scale pinned to 1, captured at three times
+device scale. Our own work, no licence question.
+
+**The backdrop.** A blue sky over a meadow with a footpath. Supplied composed,
+and **the source is not recorded yet**. It is not `hero-sky.webp`, which is a
+different photograph and recoloured green. Rule 3 below says read the licence
+at the source rather than infer it, and rule 1 rules out generated imagery, so
+neither can be settled from the file alone. This row is open until the
+photograph's origin and licence are filled in.
+
 ### Retired
 
 | File | Subject | Source | Author | Licence | Resolution |

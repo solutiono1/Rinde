@@ -174,10 +174,18 @@
 	max-width: 42ch;
 }
 
+/* The step stills are composed images now, product on its own backdrop,
+   rather than a live frame that needed a hairline to read as a surface. The
+   photograph gives its own edge, so the border comes off. */
 .panelShot {
 	border-radius: var(--radius-card);
 	overflow: hidden;
-	border: 1px solid var(--hairline);
+}
+
+.panelImg {
+	display: block;
+	width: 100%;
+	height: auto;
 }
 
 /* -------------------------------------------------------- custody band */

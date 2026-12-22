@@ -22,6 +22,9 @@ type Step = {
 	body: string
 	link: string
 	to: string
+	/* The composed still for this step: the product on its backdrop. */
+	shot: string
+	alt: string
 }
 
 /* Typed as a non empty tuple so the first step is a Step and not a maybe.
@@ -36,6 +39,8 @@ const STEPS: [Step, ...Step[]] = [
 		body: "Google or an email and a password. Nothing to install, nothing to write down.",
 		link: "Create your account",
 		to: "/signup",
+		shot: "/img/shot/shot-signup.webp",
+		alt: "The Rinde home screen on a new account, balance at zero.",
 	},
 	{
 		id: "arrive",
@@ -46,6 +51,8 @@ const STEPS: [Step, ...Step[]] = [
 		body: "Stablecoins from Solana, Ethereum, Base and Polygon, and XLM on Stellar, into one account.",
 		link: "Create your account",
 		to: "/signup",
+		shot: "/img/shot/shot-arrive.webp",
+		alt: "The Rinde wallet screen, money arriving from Base, Solana, Ethereum and Polygon.",
 	},
 	{
 		id: "earn",
@@ -56,6 +63,8 @@ const STEPS: [Step, ...Step[]] = [
 		body: "Your balance goes to work in a lending pool or a money market fund. The rate comes from the venue and is shown live, never promised.",
 		link: "How custody works",
 		to: "#custody",
+		shot: "/img/shot/shot-earn.webp",
+		alt: "The Rinde earn screen, showing what the balance has earned.",
 	},
 	{
 		id: "spend",
@@ -66,6 +75,8 @@ const STEPS: [Step, ...Step[]] = [
 		body: "Spending redeems exactly what you need at that moment. There is no separate cash out step.",
 		link: "Create your account",
 		to: "/signup",
+		shot: "/img/shot/shot-spend.webp",
+		alt: "The Rinde send screen, showing what a payment costs.",
 	},
 ]
 
@@ -169,7 +180,15 @@ export default function Landing() {
 						animate={{ opacity: 1, y: 0 }}
 						transition={{ duration: 0.2, delay: 0.04, ease: [0.2, 0, 0, 1] }}
 					>
-						<ProductShot view={current.id} compact />
+						<img
+							src={current.shot}
+							alt={current.alt}
+							width={1520}
+							height={1080}
+							loading="lazy"
+							decoding="async"
+							className={styles.panelImg}
+						/>
 					</motion.div>
 				</div>
 			</section>
