@@ -32,6 +32,25 @@ const BASE_ENTRIES = 2
 /** Enough for this payment and a redemption before it. */
 const FEE_HEADROOM = 0.01
 
+/**
+ * What a Soroban contract call costs the account that signs it.
+ *
+ * A classic payment costs a ten-thousandth of a stroop, and FEE_HEADROOM
+ * covers that with room to spare. A contract call is nothing like it. A
+ * deposit into the fund simulates at around 14 XLM on testnet, and one whose
+ * accrual had gone a week without being touched charged 3262 XLM.
+ *
+ * The sweep used to hold back the base reserve and the float and nothing else,
+ * about three XLM, then hand everything above it to a contract call costing
+ * far more than that. The account could not pay for the very transaction that
+ * moved its money, so the token contract refused it with "resulting balance is
+ * not within the allowed range" and no deposit ever landed.
+ *
+ * Sized for testnet, where these fees are measured. Mainnet resource fees are
+ * far smaller, so this is worth measuring again before it goes there.
+ */
+export const INVOKE_HEADROOM = 100
+
 export function spendableFrom(balances: { asset: string; amount: string }[], subentries = 0) {
 	const native = balances.find((entry) => entry.asset === "XLM")
 	if (!native) return 0

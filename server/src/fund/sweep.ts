@@ -2,7 +2,7 @@ import type { ChainAccount } from "../chain-accounts.js"
 import { lookupAccount } from "../stellar.js"
 import { fund } from "./index.js"
 import { fundSettings, type FundSettings } from "./settings.js"
-import { spendableFrom } from "./spend.js"
+import { INVOKE_HEADROOM, spendableFrom } from "./spend.js"
 import { FundUnavailable, type InvokeNote } from "./types.js"
 
 /**
@@ -50,7 +50,9 @@ export async function sweepIdle(
 ): Promise<Sweep> {
 	const settings = preloaded ?? (await fundSettings(account.accountId))
 	const onChain = await lookupAccount(account.publicKey, account.network)
-	const idle = spendableFrom(onChain.balances) - settings.float
+	/* The headroom comes off before the float, because it is not the person's
+	   money to keep back: it is what the deposit transaction itself will cost. */
+	const idle = spendableFrom(onChain.balances) - INVOKE_HEADROOM - settings.float
 
 	if (idle <= 0) return { moved: false, why: "nothing-idle", idle: "0" }
 	if (idle < settings.minimum) {
