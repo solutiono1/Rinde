@@ -272,10 +272,7 @@ export default function MarketingLayout() {
 							<XMark />
 						</a>
 					</nav>
-					<span className={styles.footerNote}>
-						2026 Rinde. Testnet build for Stellar Hacks: Full Orbit. Rinde is
-						not a bank, holds no deposits, and no real money moves here.
-					</span>
+					<span className={styles.footerNote}>2026 Rinde</span>
 				</div>
 
 				<span className={styles.footerMark} aria-hidden="true">

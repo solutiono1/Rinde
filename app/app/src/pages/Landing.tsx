@@ -143,9 +143,11 @@ export default function Landing() {
 						animate={{ opacity: 1, y: 0 }}
 						transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
 					>
-						{/* One object, large, breaking the card's top right corner.
-						    Haawi never sets an icon on the text baseline. */}
-						<Icon3D name={current.icon} size={168} className={styles.panelIcon} />
+						{/* One object in the card's top right, clear of the words.
+						    It was larger and hung off the corner, but the card clips
+						    its overflow, so the object read as cut rather than as
+						    bleeding. Sized to sit inside with air around it. */}
+						<Icon3D name={current.icon} size={104} className={styles.panelIcon} />
 						<span className={`label ${styles.panelLabel}`}>{current.tab}</span>
 						<h3 className={`display-md ${styles.panelTitle}`}>{current.title}</h3>
 						<p className={styles.panelBody}>{current.body}</p>
@@ -181,7 +183,7 @@ export default function Landing() {
 							Most wallets make you the vault.
 							<span className={styles.darkAccent}>Rinde does not.</span>
 						</h2>
-						<Icon3D name="lock" size={260} className={styles.darkIcon} />
+						<Icon3D name="lock" size={148} className={styles.darkIcon} />
 					</div>
 					<div className={styles.darkGrid}>
 						<p>

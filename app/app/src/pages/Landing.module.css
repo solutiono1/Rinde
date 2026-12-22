@@ -298,17 +298,20 @@
 /* The object sits in the field, not on the text baseline. It breaks the
    card's corner so the card reads as a window onto something, which is
    what Haawi does with its padlock. */
+/* Inside the corner, not hanging off it. The card clips its overflow, so a
+   negative inset did not bleed the object past the edge, it sliced it. */
 .panelIcon {
 	position: absolute;
-	top: -34px;
-	right: -34px;
+	top: var(--s-6);
+	right: var(--s-6);
 	pointer-events: none;
 	user-select: none;
 }
 
+/* The object accents the headline, it does not compete with it. At 260 it
+   was the largest thing in the band and the sentence came second. */
 .darkIcon {
 	flex: none;
-	margin-right: -28px;
 	pointer-events: none;
 	user-select: none;
 }
@@ -321,16 +324,16 @@
 	}
 
 	.darkIcon {
-		width: 160px;
-		height: 160px;
-		margin: 0 0 0 -16px;
+		width: 112px;
+		height: 112px;
+		margin: 0;
 		order: -1;
 	}
 
 	.panelIcon {
-		width: 120px;
-		height: 120px;
-		top: -24px;
-		right: -24px;
+		width: 80px;
+		height: 80px;
+		top: var(--s-4);
+		right: var(--s-4);
 	}
 }
