@@ -141,7 +141,7 @@ printing a list somebody typed.
 
 | Contract | Testnet id | Note |
 |---|---|---|
-| `rinde-account` | `CBMVPFYX2SDHV6BTMYQLNKDSOB6464QRH2YNCTJ4UJ5RD5OTBHDFFGAA` | code hash `11357417f3f429545dd86c7ac4e1c9cea484c8597c98bc126b800caa9caf6a6c`; one instance per person, this is the first |
+| `rinde-account` | `CB4G6L3CHSQMPYNVHIGPKWWNRVLWXRI2EBSGNNW2DE5PGQZQJ5ZLY6IX` | code hash `813ac81e4f96b0956e320c0bc047f16a4331566791cbd49e19816d6fb172b4f4`; one instance per person, this is the first |
 | `rinde-leash` | `CDQKKYMASVFBVWO44DT7BJEASD5YMXRS53CJ46MOPZLEFMDFDNGI52AS` | |
 | `rinde-pledge` | `CAYSDT54HGL4LWOVECQ2HT2TANCWUDXJDRRCSVL5EN7OUYNHHUJP3UNK` | |
 | `rinde-split` | `CBBN64WD22RFQZD77EMLLMJQFMV7HO4U4Z5JG6M5A34GDPMRPQFVDYMJ` | |

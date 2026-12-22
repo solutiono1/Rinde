@@ -53,6 +53,21 @@ pub enum Error {
     BadThreshold = 10,
     /// This account does not authorize deploying contracts.
     UnsupportedContext = 11,
+    WrongScheme = 12,
+}
+
+/// Which signature scheme a key on this account signs with.
+///
+/// Recorded when the key is added, and checked when it signs. Without it the
+/// registry would hold Ed25519 keys and ML-DSA key digests in one namespace
+/// and let the caller pick which way to read an entry, so the only thing
+/// keeping the two apart would be sha256 and the curve. This makes a
+/// mismatch an error instead.
+#[contracttype]
+#[derive(Clone, PartialEq)]
+pub enum Scheme {
+    Ed25519,
+    MlDsa65,
 }
 
 /// A key on the account.
@@ -63,6 +78,9 @@ pub struct Signer {
     pub weight: u32,
     /// Unix seconds. Zero means it never expires, which makes it an owner key.
     pub expires_at: u64,
+    /// The scheme this key signs with. A signature of any other kind is
+    /// refused even when it verifies.
+    pub scheme: Scheme,
 }
 
 /// One signature in the bundle handed to `__check_auth`.
@@ -95,6 +113,14 @@ impl AccountSignature {
             AccountSignature::MlDsa65(key, _) => {
                 env.crypto().sha256(&Bytes::from(key.clone())).into()
             }
+        }
+    }
+
+    /// Which scheme this signature is, so the stored signer can be held to it.
+    pub(crate) fn scheme(&self) -> Scheme {
+        match self {
+            AccountSignature::Ed25519(_, _) => Scheme::Ed25519,
+            AccountSignature::MlDsa65(_, _) => Scheme::MlDsa65,
         }
     }
 
@@ -185,6 +211,9 @@ impl RindeAccount {
             &Signer {
                 weight,
                 expires_at: 0,
+                /* The constructor takes a raw Ed25519 key. A post-quantum
+                   owner is added afterwards with add_signer. */
+                scheme: Scheme::Ed25519,
             },
         );
         let mut keys = Vec::new(&env);
@@ -204,6 +233,7 @@ impl RindeAccount {
         key: BytesN<32>,
         weight: u32,
         expires_at: u64,
+        scheme: Scheme,
     ) -> Result<(), Error> {
         env.current_contract_address().require_auth();
         if weight == 0 {
@@ -219,7 +249,14 @@ impl RindeAccount {
 
         env.storage()
             .instance()
-            .set(&Key::Signer(key.clone()), &Signer { weight, expires_at });
+            .set(
+                &Key::Signer(key.clone()),
+                &Signer {
+                    weight,
+                    expires_at,
+                    scheme,
+                },
+            );
         let mut keys = Self::keys(&env);
         keys.push_back(key.clone());
         env.storage().instance().set(&Key::Keys, &keys);
@@ -411,6 +448,12 @@ impl CustomAccountInterface for RindeAccount {
                 .instance()
                 .get(&Key::Signer(id.clone()))
                 .ok_or(Error::UnknownSigner)?;
+
+            /* The entry says which scheme it was added for. A signature of
+               another kind is refused here, before it is ever verified. */
+            if signer.scheme != offered.scheme() {
+                return Err(Error::WrongScheme);
+            }
 
             if signer.expires_at != 0 {
                 if now > signer.expires_at {

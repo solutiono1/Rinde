@@ -97,28 +97,36 @@ quote a rate of its own and does not guarantee one.
 
 ## Post-quantum signing
 
-A Rinde account is a Soroban contract account, so it can hold an **ML-DSA-65**
-key alongside Ed25519. That is CAP-0087, which landed in Protocol 30, and it
-verifies inside a contract only.
+The `rinde-account` contract verifies **ML-DSA-65** signatures, the
+post-quantum scheme CAP-0087 added in Protocol 30. A signer on that contract
+can be an ML-DSA key or an Ed25519 one, and both share the same weights,
+expiry and threshold. Its tests sign with a real FIPS 204 implementation
+rather than with fixtures that agree with themselves.
 
-This is worth stating precisely, because it is easy to overclaim. Stellar's
-transaction signature scheme is still Ed25519 and a classic `G...` account
-cannot hold a post-quantum signer today. A contract account can, and ours
-does. The contract's tests sign with a real FIPS 204 implementation rather
-than with fixtures that agree with themselves.
+Two limits, because this is easy to overclaim and worth getting right.
+
+ML-DSA verification works inside a contract only. Stellar's transaction
+signature scheme is still Ed25519, so a classic `G...` account cannot hold a
+post-quantum signer no matter what it wants.
+
+And accounts people make today do not use that contract. Signing up gets you a
+custodied classic Stellar account, which is why the app shows you a `G...`
+address. The contract is deployed and tested, and moving custody onto it is
+the work that makes this reach users. Until that lands it is a capability we
+have built and not a property of your balance.
 
 ## On testnet
 
 | Contract | Address |
 |---|---|
-| `rinde-account` | [`CBMVPFYX…FGAA`](https://stellar.expert/explorer/testnet/contract/CBMVPFYX2SDHV6BTMYQLNKDSOB6464QRH2YNCTJ4UJ5RD5OTBHDFFGAA) |
+| `rinde-account` | [`CB4G6L3C…Y6IX`](https://stellar.expert/explorer/testnet/contract/CB4G6L3CHSQMPYNVHIGPKWWNRVLWXRI2EBSGNNW2DE5PGQZQJ5ZLY6IX) |
 | `rinde-leash` | [`CDQKKYMA…52AS`](https://stellar.expert/explorer/testnet/contract/CDQKKYMASVFBVWO44DT7BJEASD5YMXRS53CJ46MOPZLEFMDFDNGI52AS) |
 | `rinde-pledge` | [`CAYSDT54…3UNK`](https://stellar.expert/explorer/testnet/contract/CAYSDT54HGL4LWOVECQ2HT2TANCWUDXJDRRCSVL5EN7OUYNHHUJP3UNK) |
 | `rinde-split` | [`CBBN64WD…DYMJ`](https://stellar.expert/explorer/testnet/contract/CBBN64WD22RFQZD77EMLLMJQFMV7HO4U4Z5JG6M5A34GDPMRPQFVDYMJ) |
 | `rinde-fund` | [`CDCT33FT…MEXR`](https://stellar.expert/explorer/testnet/contract/CDCT33FTZ6L4LRUEHG6MAKNCPQSDTJ4TQQO6CQ4SX4WUEUHYPH6SMEXR) |
 
 The account contract's code hash is
-`11357417f3f429545dd86c7ac4e1c9cea484c8597c98bc126b800caa9caf6a6c`. Contracts
+`813ac81e4f96b0956e320c0bc047f16a4331566791cbd49e19816d6fb172b4f4`. Contracts
 move the native XLM Stellar Asset Contract,
 [`CDLZFC3S…CYSC`](https://stellar.expert/explorer/testnet/contract/CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC),
 which is a real SEP-41 token. Earn reads the Blend testnet pool
@@ -133,7 +141,7 @@ judge should know before reading them.
 |---|---|
 | Soroban contracts | Real. Deployed to testnet, addresses above. |
 | Cross-chain arrival | Real CCTP wiring against Circle's testnet contracts. |
-| Custody | Real. Keys are provisioned and never shown to the user. |
+| Custody | Real. Classic Stellar accounts, provisioned and never shown to the user. Not the account contract. |
 | Balances on screen | Real testnet balances. A new account is funded by Stellar's friendbot, which grants 10,000 XLM, and testnet settles in XLM, so the figure is shown in dollars. It is not 10,000 US dollars. |
 | Earn rate | Read live from the venue. |
 | Bank transfer and card | MoonPay **sandbox** credentials. No real money moves. |
@@ -150,6 +158,9 @@ judge should know before reading them.
   carries the most tokenized-stock traffic, and it cannot be built: Circle
   does not list it in CCTP, in any domain table or contract set. The corridor
   needs Circle to support the chain first.
+- **Post-quantum keys for real accounts.** The contract verifies ML-DSA-65,
+  but custody still issues classic Stellar accounts, so no account a person
+  holds carries a post-quantum key yet.
 - **An audit.** None of these contracts has had one.
 - **Live fiat.** Sandbox only, pending partner compliance approval.
 
