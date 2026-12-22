@@ -3,7 +3,6 @@ import {
 	Address,
 	BASE_FEE,
 	Contract,
-	SorobanDataBuilder,
 	TransactionBuilder,
 	nativeToScVal,
 	scValToNative,
@@ -131,52 +130,6 @@ function refusalCode(text: string): number | null {
  * resource fee is a fraction of a cent either way. Paying a rounding error to
  * never see this again is the right trade.
  */
-const RESOURCE_SLACK = 1.33
-
-type Resources = { instructions: number; diskReadBytes: number; writeBytes: number }
-
-/**
- * The three resource numbers off a simulation's transaction data.
- *
- * The SDK's types call these methods and the runtime hands them back as plain
- * properties, so both are read. A wrong guess here would be silent: the slack
- * would come out as NaN and the padding would quietly do nothing, which is the
- * exact bug it exists to prevent.
- */
-function resourcesOf(data: xdr.SorobanTransactionData): Resources {
-	const unwrap = (value: unknown): unknown =>
-		typeof value === "function" ? (value as () => unknown)() : value
-	const held = unwrap((data as unknown as { resources: unknown }).resources) as Record<
-		string,
-		unknown
-	>
-	const read = (key: string) => {
-		const value = Number(unwrap(held[key]))
-		if (!Number.isFinite(value)) throw new SorobanUnreachable(`could not read ${key}`)
-		return value
-	}
-	return {
-		instructions: read("instructions"),
-		diskReadBytes: read("diskReadBytes"),
-		writeBytes: read("writeBytes"),
-	}
-}
-
-/** The simulation's own numbers, with room to move. */
-function withSlack(simulation: Api.SimulateTransactionSuccessResponse) {
-	const built = simulation.transactionData.build()
-	const resources = resourcesOf(built)
-	const data = new SorobanDataBuilder(built)
-		.setResources(
-			Math.ceil(resources.instructions * RESOURCE_SLACK),
-			resources.diskReadBytes,
-			resources.writeBytes,
-		)
-		.setResourceFee(
-			BigInt(Math.ceil(Number(simulation.minResourceFee ?? "0") * RESOURCE_SLACK)),
-		)
-	return { ...simulation, transactionData: data }
-}
 
 /**
  * Whatever a failed transaction will say about itself.
@@ -288,14 +241,17 @@ export async function invoke(
 			.setTimeout(60)
 			.build()
 
-		/* Simulated and assembled by hand rather than with prepareTransaction,
-		   because the only thing that goes in between is the slack above, and
-		   without it a contract that moves between ledgers fails outright. */
+		/* The simulation's own resource numbers are used as they come back.
+		   They were rewritten by hand here once, to pad them, and that padding
+		   was what produced a resource fee above the uint32 ceiling the fee
+		   field holds, so every deposit failed before it was ever signed. The
+		   headroom that padding was meant to give is in the inclusion fee
+		   above, which is the field that absorbs a busy ledger. */
 		const simulation = await server.simulateTransaction(tx)
 		if (Api.isSimulationError(simulation)) {
 			throw new ContractRefused(simulation.error, refusalCode(simulation.error))
 		}
-		prepared = assembleTransaction(tx, withSlack(simulation)).build().toXDR()
+		prepared = assembleTransaction(tx, simulation).build().toXDR()
 	} catch (error) {
 		if (error instanceof ContractRefused) {
 			await fail("refused", error.message)
