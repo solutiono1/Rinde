@@ -12,7 +12,7 @@ import {
 	RefreshCw,
 	Wallet,
 } from "lucide-react"
-import { useMockAccount } from "../providers/MockAccountProvider"
+import { useAccount } from "../providers/AccountProvider"
 import PageHead from "../components/app/PageHead"
 import Empty from "../components/app/Empty"
 import {
@@ -45,7 +45,7 @@ function when(iso: string) {
 }
 
 export default function Arrive() {
-	const { online, chains, balance, cashOut } = useMockAccount()
+	const { online, chains, balance, cashOut } = useAccount()
 	const live = chains.filter((c) => c.status === "live")
 
 	const [side, setSide] = useState<Side>(() =>

@@ -36,6 +36,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done
 - [x] Frontend UX-flow pass (Landing, Onboarding, Home) — **done
       2026-12-13**, on `claude/frontend-ux-flow`. Built ahead of Wallet
       Core per explicit instruction, using a client-side `MockAccountProvider`
+      (renamed `AccountProvider` on 2026-12-22, once it was neither)
       standing in for real auth/session state — no backend calls, nothing
       wired to Wallet Core or Soroban yet. Covers Landing, the 5-step
       onboarding flow (signup → handle → PIN/biometric → ready → fund), and

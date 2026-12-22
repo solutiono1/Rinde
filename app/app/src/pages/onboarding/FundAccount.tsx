@@ -1,5 +1,5 @@
 import { Link, Navigate } from "react-router-dom"
-import { useMockAccount } from "../../providers/MockAccountProvider"
+import { useAccount } from "../../providers/AccountProvider"
 import styles from "./FundAccount.module.css"
 
 /* UX.md section 2, step 5. Three options, and the third is deliberately not
@@ -11,7 +11,7 @@ import styles from "./FundAccount.module.css"
    balance on the way. */
 
 export default function FundAccount() {
-	const { step, handle } = useMockAccount()
+	const { step, handle } = useAccount()
 
 	if (step !== "accountReady") {
 		return <Navigate to="/signup" replace />

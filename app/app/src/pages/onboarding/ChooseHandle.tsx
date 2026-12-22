@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { Navigate, useNavigate } from "react-router-dom"
 import OnboardingCard from "../../components/onboarding/OnboardingCard"
-import { useMockAccount } from "../../providers/MockAccountProvider"
+import { useAccount } from "../../providers/AccountProvider"
 import { MIN_LENGTH, checkHandle, cleanHandle, suggestHandles } from "../../lib/handle"
 import { api } from "../../lib/api"
 import type { HandleVerdict } from "../../lib/handle"
@@ -19,7 +19,7 @@ import styles from "./ChooseHandle.module.css"
 
 export default function ChooseHandle() {
 	const navigate = useNavigate()
-	const { step, claimHandle, online } = useMockAccount()
+	const { step, claimHandle, online } = useAccount()
 	const [value, setValue] = useState("")
 	const [checking, setChecking] = useState(false)
 	const [verdict, setVerdict] = useState<HandleVerdict>({ state: "empty" })

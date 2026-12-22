@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { Bell, Check, Search } from "lucide-react"
-import { useMockAccount } from "../../providers/MockAccountProvider"
+import { useAccount } from "../../providers/AccountProvider"
 import { greet } from "../../lib/greeting"
 import CommandPalette from "./CommandPalette"
 import s from "./TopBar.module.css"
@@ -20,7 +20,7 @@ function ago(minutes: number) {
 
 export default function TopBar() {
 	const { name, handle, notifications, unread, markAllRead, markRead } =
-		useMockAccount()
+		useAccount()
 	const navigate = useNavigate()
 	const [paletteOpen, setPaletteOpen] = useState(false)
 	const [bellOpen, setBellOpen] = useState(false)

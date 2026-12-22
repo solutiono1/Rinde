@@ -22,13 +22,24 @@ import {
 } from "../lib/session"
 
 /**
- * Client-side-only mock account state for the UX flow prototype.
+ * One account's state, read from the server when there is one.
  *
- * No backend exists yet. This is the frontend flow/UX-design pass from
- * UX.md, built before Wallet Core and the real auth/session layer. Every
- * field here gets replaced by real API calls once SECURITY.md §5 (auth)
- * and §2.3 (PIN/biometric gate) are actually implemented. Resets on reload
- * on purpose: there is nothing real to persist yet.
+ * This began as a client-side stand-in written before the backend existed,
+ * and the name said so for longer than it was true. It is now the place the
+ * app asks the API who you are, what you hold, what is earning, and what
+ * moved: signing up, signing in, the handle, the PIN, the Stellar account
+ * and its balance, the fund position, and paying a handle all go through
+ * here and reach real endpoints.
+ *
+ * What is still a stand-in, and the reason this file keeps two modes at all:
+ * when the server cannot be reached, `online` goes false and the screens
+ * fall back to demo numbers rather than showing a balance of nothing and
+ * implying the money is gone. Those numbers live in the DEMO_ constants
+ * below, they are only ever loaded behind a flag the browser sets, and
+ * anything built on them is marked so a screen never mixes the two.
+ *
+ * Activity, goals, notifications and agent passes have no endpoint yet and
+ * are local for now.
  */
 
 export type { AuthMethod } from "../lib/session"
@@ -154,7 +165,7 @@ export interface AccessToken {
 	lastUsed: string
 }
 
-interface MockAccountState {
+interface AccountState {
 	step: OnboardingStep
 	/** False until we know who you are, so guards do not redirect early. */
 	hydrated: boolean
@@ -216,7 +227,24 @@ interface MockAccountState {
 	/** Null on success, otherwise the sentence to show under the form. */
 	setPin: (pin: string) => Promise<string | null>
 	finishOnboarding: () => void
-	sendMoney: (to: string, amount: number, note: string) => string
+	/**
+	 * Pays a handle.
+	 *
+	 * Online this is the real thing: the handle is resolved to an address,
+	 * the PIN buys a grant hashed against that address and that amount, and
+	 * the server signs one Stellar payment. The reference that comes back is
+	 * the transaction hash, not a number this file made up. Anything the
+	 * payment had to take out of the fund comes back with it, because the
+	 * screen says that is what will happen and ought to be able to prove it.
+	 *
+	 * Offline it moves the demo numbers, as every other screen does.
+	 */
+	sendMoney: (
+		to: string,
+		amount: number,
+		note: string,
+		pin?: string,
+	) => Promise<SendResult>
 	createLeash: (input: Omit<Leash, "id" | "spent" | "revoked">) => void
 	revokeLeash: (id: string) => void
 	createPledge: (input: Omit<PledgeRecord, "id" | "status">) => void
@@ -255,6 +283,19 @@ interface MockAccountState {
 	resetDemo: () => void
 }
 
+/** What a payment came back with. */
+export type SendResult =
+	| {
+			ok: true
+			/** The Stellar transaction hash, or a demo reference when offline. */
+			reference: string
+			/** What the payment redeemed from the fund, when it had to. */
+			redeemed: string | null
+			/** False when this was the offline demo rather than a real payment. */
+			real: boolean
+	  }
+	| { ok: false; message: string }
+
 /** What claiming a handle came back with. */
 export type HandleClaim =
 	| { ok: true; handle: string }
@@ -269,7 +310,7 @@ function messageFor(error: unknown) {
 	return "Something went wrong. Try again."
 }
 
-const MockAccountContext = createContext<MockAccountState | null>(null)
+const AccountContext = createContext<AccountState | null>(null)
 
 const DEMO_ACTIVITY: ActivityEvent[] = [
 	{
@@ -475,7 +516,7 @@ function nextId(prefix: string) {
 	return `${prefix}-${Math.random().toString(36).slice(2, 9)}`
 }
 
-export function MockAccountProvider({ children }: { children: ReactNode }) {
+export function AccountProvider({ children }: { children: ReactNode }) {
 	const [step, setStep] = useState<OnboardingStep>("anonymous")
 	const [authMethod, setAuthMethod] = useState<AuthMethod | null>(null)
 	const [email, setEmail] = useState("")
@@ -865,7 +906,7 @@ export function MockAccountProvider({ children }: { children: ReactNode }) {
 
 	const displayName = name || asName(handle)
 
-	const value = useMemo<MockAccountState>(
+	const value = useMemo<AccountState>(
 		() => ({
 			step,
 			hydrated,
@@ -1084,8 +1125,70 @@ export function MockAccountProvider({ children }: { children: ReactNode }) {
 			finishOnboarding: () => {
 				setStep("accountReady")
 			},
-			sendMoney: (to, amount, note) =>
-				spend(amount, "send", note ? `Sent to ${to}, ${note}` : `Sent to ${to}`),
+			sendMoney: async (to, amount, note, pin) => {
+				const label = note ? `Sent to ${to}, ${note}` : `Sent to ${to}`
+				if (!online) {
+					return {
+						ok: true,
+						reference: spend(amount, "send", label),
+						redeemed: null,
+						real: false,
+					}
+				}
+				if (!pin) return { ok: false, message: "Confirm with your PIN." }
+
+				const asked = amount.toFixed(7)
+				let paid: Awaited<ReturnType<typeof api.pay>>
+				let destination: string
+				try {
+					/* Resolved here, before the PIN, because the grant is hashed
+					   against the address rather than the handle. A handle that
+					   changes hands between the two fails the hash instead of
+					   paying somebody else. */
+					const who = await api.person(to.trim().replace(/^@/, ""))
+					destination = who.address.toUpperCase()
+					const { grant } = await api.verifyPin(pin, "stellar.payment", {
+						destination,
+						amount: asked,
+						asset: "XLM",
+						/* The payment carries no memo, so the grant must not
+						   either, or the two hashes disagree. */
+						memo: "",
+					})
+					paid = await api.pay(grant, destination, asked)
+				} catch (error) {
+					return { ok: false, message: messageFor(error) }
+				}
+
+				/* Read both sides back. A payment changes the cash balance and,
+				   when it had to redeem, the position as well. */
+				const [position, account] = await Promise.all([
+					api.fund().catch(() => null),
+					api.stellarAccount().catch(() => null),
+				])
+				if (position) setFundInfo(position)
+				if (account?.chainReadable) {
+					const native = account.balances.find((entry) => entry.asset === "XLM")
+					setChainCash(native ? Number(native.amount) : 0)
+				}
+				setActivity((list) => [
+					{
+						id: nextId("ev"),
+						kind: "send",
+						label,
+						amount: -amount,
+						date: today(),
+						txRef: paid.hash,
+					},
+					...list,
+				])
+				return {
+					ok: true,
+					reference: paid.hash,
+					redeemed: paid.redeemed,
+					real: true,
+				}
+			},
 			createLeash: (input) => {
 				setLeashes((list) => [
 					{ ...input, id: nextId("leash"), spent: 0, revoked: false },
@@ -1292,16 +1395,16 @@ export function MockAccountProvider({ children }: { children: ReactNode }) {
 	)
 
 	return (
-		<MockAccountContext.Provider value={value}>
+		<AccountContext.Provider value={value}>
 			{children}
-		</MockAccountContext.Provider>
+		</AccountContext.Provider>
 	)
 }
 
-export function useMockAccount() {
-	const ctx = useContext(MockAccountContext)
+export function useAccount() {
+	const ctx = useContext(AccountContext)
 	if (!ctx) {
-		throw new Error("useMockAccount must be used within MockAccountProvider")
+		throw new Error("useAccount must be used within AccountProvider")
 	}
 	return ctx
 }

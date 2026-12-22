@@ -141,7 +141,7 @@ printing a list somebody typed.
 
 | Contract | Testnet id | Note |
 |---|---|---|
-| `rinde-account` | `CBFLFY4DOSXNS2HBM2M2K54NEJQDK255USTWUS4K5ZDFVU5APMWZRW7O` | code hash `2f0188b277f67832314e40a414308f1af919e0a9bd75d22ef1982d9511ede958`; one instance per person, this is the first |
+| `rinde-account` | `CB4G6L3CHSQMPYNVHIGPKWWNRVLWXRI2EBSGNNW2DE5PGQZQJ5ZLY6IX` | code hash `813ac81e4f96b0956e320c0bc047f16a4331566791cbd49e19816d6fb172b4f4`; one instance per person, this is the first |
 | `rinde-leash` | `CDQKKYMASVFBVWO44DT7BJEASD5YMXRS53CJ46MOPZLEFMDFDNGI52AS` | |
 | `rinde-pledge` | `CAYSDT54HGL4LWOVECQ2HT2TANCWUDXJDRRCSVL5EN7OUYNHHUJP3UNK` | |
 | `rinde-split` | `CBBN64WD22RFQZD77EMLLMJQFMV7HO4U4Z5JG6M5A34GDPMRPQFVDYMJ` | |
@@ -753,7 +753,7 @@ call sends the cookie (`credentials: "include"`), and no code in the browser
 can read it, because it is HttpOnly.
 
 What moved off localStorage and onto the server: who you are, whether you are
-signed in, and which handle you hold. `MockAccountProvider` asks `/v1/me` at
+signed in, and which handle you hold. `AccountProvider` asks `/v1/me` at
 boot instead of reading a cookie it wrote itself.
 
 What is still local, and still demo: the numbers. Balance, activity, leashes,

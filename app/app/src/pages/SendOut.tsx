@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
 import { Banknote, Check, Wallet } from "lucide-react"
-import { useMockAccount } from "../providers/MockAccountProvider"
+import { useAccount } from "../providers/AccountProvider"
 import PageHead from "../components/app/PageHead"
 import PinGate from "../components/app/PinGate"
 import { money, usd } from "../lib/money"
@@ -32,7 +32,7 @@ const TRACK = [
 const STELLAR_ADDRESS = /^G[A-Z2-7]{55}$/
 
 export default function SendOut() {
-	const { chains, balance, benjiAmount, sendOut } = useMockAccount()
+	const { chains, balance, benjiAmount, sendOut } = useAccount()
 	/* Stellar is the only chain that can take a payment out today, so it is not
 	   a choice. When the adapters land this becomes a selector again. */
 	const chain = "Stellar"

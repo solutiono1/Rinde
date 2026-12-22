@@ -18,7 +18,14 @@
  * person doing anything extra, which is what `ARCHITECTURE.md` section 4
  * asks for in its first line.
  */
-export type Chain = "stellar" | "ethereum" | "base" | "polygon" | "solana"
+export type Chain =
+	| "stellar"
+	| "ethereum"
+	| "base"
+	| "polygon"
+	| "solana"
+	| "arbitrum"
+	| "avalanche"
 export type Network = "testnet" | "mainnet"
 
 export type ProvisionedKey = {

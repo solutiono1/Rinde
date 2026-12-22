@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react"
 import { Users } from "lucide-react"
-import { useMockAccount } from "../providers/MockAccountProvider"
+import { useAccount } from "../providers/AccountProvider"
 import PageHead from "../components/app/PageHead"
 import PinGate from "../components/app/PinGate"
 import Empty from "../components/app/Empty"
@@ -33,7 +33,7 @@ export function shareOut(total: number, people: number): string[] {
 }
 
 export default function Split() {
-	const mock = useMockAccount()
+	const mock = useAccount()
 	const { online } = mock
 
 	const [wrote, setWrote] = useState<SplitRow[]>([])

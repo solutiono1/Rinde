@@ -3,12 +3,12 @@ import { Navigate, useNavigate } from "react-router-dom"
 import OnboardingCard from "../../components/onboarding/OnboardingCard"
 import Confetti from "../../components/motion/Confetti"
 import Icon3D from "../../components/ui/Icon3D"
-import { useMockAccount } from "../../providers/MockAccountProvider"
+import { useAccount } from "../../providers/AccountProvider"
 import styles from "./AccountReady.module.css"
 
 export default function AccountReady() {
 	const navigate = useNavigate()
-	const { step, handle, finishOnboarding } = useMockAccount()
+	const { step, handle, finishOnboarding } = useAccount()
 	const [ready, setReady] = useState(false)
 
 	useEffect(() => {

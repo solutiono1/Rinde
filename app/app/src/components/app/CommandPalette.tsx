@@ -18,7 +18,7 @@ import {
 	Wallet,
 	type LucideIcon,
 } from "lucide-react"
-import { useMockAccount } from "../../providers/MockAccountProvider"
+import { useAccount } from "../../providers/AccountProvider"
 import s from "./CommandPalette.module.css"
 
 /* Jump to, the way Comparta and Haawi do it: one field, pages first, then
@@ -43,7 +43,7 @@ export default function CommandPalette({
 }) {
 	const navigate = useNavigate()
 	const { activity, chains, hideAmounts, toggleHideAmounts, markAllRead, unread } =
-		useMockAccount()
+		useAccount()
 	const [query, setQuery] = useState("")
 	const [cursor, setCursor] = useState(0)
 	const [flash, setFlash] = useState("")

@@ -35,6 +35,8 @@ const RPC = {
 	ethereum: setting("ETHEREUM_RPC") ?? "https://ethereum-sepolia-rpc.publicnode.com",
 	base: setting("BASE_RPC") ?? "https://sepolia.base.org",
 	polygon: setting("POLYGON_RPC") ?? "https://polygon-amoy-bor-rpc.publicnode.com",
+	arbitrum: setting("ARBITRUM_RPC") ?? "https://sepolia-rollup.arbitrum.io/rpc",
+	avalanche: setting("AVALANCHE_RPC") ?? "https://api.avax-test.network/ext/bc/C/rpc",
 	solana: setting("SOLANA_RPC") ?? "https://api.devnet.solana.com",
 }
 
@@ -126,10 +128,54 @@ export const CHAINS: Record<Chain, ChainInfo> = {
 			mainnet: "https://explorer.solana.com",
 		},
 	},
+
+	arbitrum: {
+		key: "arbitrum",
+		label: "Arbitrum",
+		kind: "evm",
+		decimals: 6,
+		cctpDomain: 3,
+		rpc: { testnet: RPC.arbitrum, mainnet: setting("ARBITRUM_RPC_MAINNET") ?? null },
+		stablecoin: {
+			/* Arbitrum Sepolia, chain id 421614. symbol() returned USDC and
+			   decimals() returned 6, both read off the chain on 2026-12-22. */
+			testnet: "0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d",
+			/* Arbitrum One. symbol() returned USDC on mainnet the same day. */
+			mainnet: "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+		},
+		explorer: { testnet: "https://sepolia.arbiscan.io", mainnet: "https://arbiscan.io" },
+	},
+
+	avalanche: {
+		key: "avalanche",
+		label: "Avalanche",
+		kind: "evm",
+		decimals: 6,
+		cctpDomain: 1,
+		rpc: { testnet: RPC.avalanche, mainnet: setting("AVALANCHE_RPC_MAINNET") ?? null },
+		stablecoin: {
+			/* Fuji, chain id 43113. symbol() returned USDC and decimals()
+			   returned 6, both read off the chain on 2026-12-22. */
+			testnet: "0x5425890298aed601595a70AB815c96711a31Bc65",
+			/* C-Chain, from Circle's own contract page. The public mainnet RPC
+			   would not answer an eth_call from here, so unlike every other
+			   address in this file this one was not confirmed on the chain
+			   itself. It is Circle's published address, nothing more. */
+			mainnet: "0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E",
+		},
+		explorer: { testnet: "https://testnet.snowtrace.io", mainnet: "https://snowtrace.io" },
+	},
 }
 
 /** Where money can arrive from. Stellar is the destination, not a source. */
-export const SOURCE_CHAINS: Chain[] = ["solana", "base", "ethereum", "polygon"]
+export const SOURCE_CHAINS: Chain[] = [
+	"solana",
+	"base",
+	"ethereum",
+	"polygon",
+	"arbitrum",
+	"avalanche",
+]
 
 export const ALL_CHAINS: Chain[] = ["stellar", ...SOURCE_CHAINS]
 

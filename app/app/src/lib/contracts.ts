@@ -30,7 +30,7 @@ export const CONTRACTS: RindeContract[] = [
 	{
 		key: "account",
 		name: "Account",
-		id: "CBFLFY4DOSXNS2HBM2M2K54NEJQDK255USTWUS4K5ZDFVU5APMWZRW7O",
+		id: "CB4G6L3CHSQMPYNVHIGPKWWNRVLWXRI2EBSGNNW2DE5PGQZQJ5ZLY6IX",
 		what: "Holds the keys to one account. Session keys expire and cannot change the locks.",
 	},
 	{
@@ -61,7 +61,7 @@ export const CONTRACTS: RindeContract[] = [
 
 /** The account contract's code, so the server can open one per person. */
 export const ACCOUNT_WASM_HASH =
-	"2f0188b277f67832314e40a414308f1af919e0a9bd75d22ef1982d9511ede958"
+	"813ac81e4f96b0956e320c0bc047f16a4331566791cbd49e19816d6fb172b4f4"
 
 export type ContractLiveness = {
 	live: boolean

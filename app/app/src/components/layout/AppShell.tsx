@@ -14,9 +14,9 @@ import {
 } from "lucide-react"
 import TopBar from "../app/TopBar"
 import {
-	useMockAccount,
+	useAccount,
 	type OnboardingStep,
-} from "../../providers/MockAccountProvider"
+} from "../../providers/AccountProvider"
 import styles from "./AppShell.module.css"
 
 /* Haawi's dashboard shape: a dark rail down the left, the work on the right.
@@ -73,7 +73,7 @@ const ONBOARDING_STEP: Record<
 }
 
 export default function AppShell() {
-	const { step, hydrated } = useMockAccount()
+	const { step, hydrated } = useAccount()
 	const { pathname } = useLocation()
 
 	/* The signed in half of the app is behind the session. Wait until we know

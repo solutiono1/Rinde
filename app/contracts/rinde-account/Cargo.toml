@@ -22,3 +22,6 @@ soroban-sdk = { workspace = true }
 [dev-dependencies]
 soroban-sdk = { workspace = true, features = ["testutils"] }
 ed25519-dalek = "2"
+# A real FIPS 204 signer, so the post-quantum tests sign for themselves
+# rather than asserting against bytes this repository made up.
+fips204 = "0.5"

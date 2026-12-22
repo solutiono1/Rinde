@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { Navigate, useNavigate } from "react-router-dom"
 import OnboardingCard from "../../components/onboarding/OnboardingCard"
-import { useMockAccount } from "../../providers/MockAccountProvider"
+import { useAccount } from "../../providers/AccountProvider"
 import styles from "./SetupPin.module.css"
 
 /**
@@ -22,7 +22,7 @@ const MAX = 6
 
 export default function SetupPin() {
 	const navigate = useNavigate()
-	const { step, setPin: commitPin } = useMockAccount()
+	const { step, setPin: commitPin } = useAccount()
 	const [pin, setPinValue] = useState("")
 	const [confirmPin, setConfirmPin] = useState("")
 	const [error, setError] = useState<string | null>(null)

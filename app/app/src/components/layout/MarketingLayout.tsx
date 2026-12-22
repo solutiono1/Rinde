@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import { Link, Outlet, useLocation } from "react-router-dom"
 import { motion, AnimatePresence } from "motion/react"
 import styles from "./MarketingLayout.module.css"
-import { useMockAccount } from "../../providers/MockAccountProvider"
+import { useAccount } from "../../providers/AccountProvider"
 
 /* Barister's move, measured from the recording: the headline lands first and
    the chrome arrives after it settles. On the landing page the headline is
@@ -74,7 +74,7 @@ export default function MarketingLayout() {
 	const onSky = pathname === "/"
 	/* With a session in the browser the door is already open, so the bar says
 	   so rather than asking a signed in person to sign up again. */
-	const { step, hydrated } = useMockAccount()
+	const { step, hydrated } = useAccount()
 	const signedIn = hydrated && step === "accountReady"
 	const [open, setOpen] = useState(false)
 	const wrap = useRef<HTMLDivElement>(null)

@@ -1,5 +1,5 @@
 import { StrKey } from "@stellar/stellar-sdk"
-import { chainInfo } from "../chains.js"
+import { ALL_CHAINS, chainInfo } from "../chains.js"
 import type { Chain, Network } from "../custody/types.js"
 
 /**
@@ -34,13 +34,18 @@ import type { Chain, Network } from "../custody/types.js"
  * bank would send.
  */
 
-export const CCTP_DOMAINS: Record<Chain, number> = {
-	ethereum: 0,
-	solana: 5,
-	base: 6,
-	polygon: 7,
-	stellar: 27,
-}
+/**
+ * Circle's domain per chain, derived rather than restated.
+ *
+ * This used to be a second literal list beside the one in `chains.ts`. Two
+ * lists of the same numbers is how a chain ends up with the right domain in
+ * one file and a stale one in the other, and a wrong domain here does not
+ * fail loudly: it addresses a burn to the wrong chain, which is money gone.
+ * So the table has one home, `chains.ts`, and this reads it.
+ */
+export const CCTP_DOMAINS: Record<Chain, number> = Object.fromEntries(
+	ALL_CHAINS.map((chain) => [chain, chainInfo(chain).cctpDomain]),
+) as Record<Chain, number>
 
 /**
  * Circle's testnet contracts.
