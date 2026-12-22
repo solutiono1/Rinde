@@ -1,4 +1,5 @@
 import type { Network } from "../custody/types.js"
+import { setting } from "../lib/setting.js"
 
 /**
  * Where the three contracts live.
@@ -18,19 +19,19 @@ export type ContractName = "leash" | "pledge" | "split"
 export const CONTRACTS: Record<ContractName, Record<Network, string | null>> = {
 	leash: {
 		testnet:
-			process.env.LEASH_CONTRACT_ID ??
+			setting("LEASH_CONTRACT_ID") ??
 			"CDQKKYMASVFBVWO44DT7BJEASD5YMXRS53CJ46MOPZLEFMDFDNGI52AS",
 		mainnet: null,
 	},
 	pledge: {
 		testnet:
-			process.env.PLEDGE_CONTRACT_ID ??
+			setting("PLEDGE_CONTRACT_ID") ??
 			"CAYSDT54HGL4LWOVECQ2HT2TANCWUDXJDRRCSVL5EN7OUYNHHUJP3UNK",
 		mainnet: null,
 	},
 	split: {
 		testnet:
-			process.env.SPLIT_CONTRACT_ID ??
+			setting("SPLIT_CONTRACT_ID") ??
 			"CBBN64WD22RFQZD77EMLLMJQFMV7HO4U4Z5JG6M5A34GDPMRPQFVDYMJ",
 		mainnet: null,
 	},
@@ -46,7 +47,7 @@ export const CONTRACTS: Record<ContractName, Record<Network, string | null>> = {
  */
 export const TOKEN: Record<Network, string | null> = {
 	testnet:
-		process.env.TOKEN_CONTRACT_ID ??
+		setting("TOKEN_CONTRACT_ID") ??
 		"CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
 	mainnet: null,
 }

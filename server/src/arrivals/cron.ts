@@ -2,6 +2,7 @@ import { sql } from "../db.js"
 import { env } from "../env.js"
 import { driveJob, runArrivals } from "./router.js"
 import { stalledJobs } from "./jobs.js"
+import { setting } from "../lib/setting.js"
 
 /**
  * The safety net.
@@ -102,7 +103,7 @@ let running = false
  * than stacking on top of it.
  */
 export function startArrivalCron(log: (line: string) => void = console.log) {
-	const seconds = Number(process.env.ARRIVALS_CRON_SECONDS ?? 0)
+	const seconds = Number(setting("ARRIVALS_CRON_SECONDS") ?? 0)
 	if (!Number.isFinite(seconds) || seconds <= 0) {
 		log("[arrivals] safety net off. Set ARRIVALS_CRON_SECONDS to turn it on.")
 		return null

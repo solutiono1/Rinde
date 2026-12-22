@@ -1,4 +1,5 @@
 import type { Chain, Network } from "./custody/types.js"
+import { setting } from "./lib/setting.js"
 
 /**
  * The chains money can arrive from, and the facts about each one.
@@ -31,10 +32,10 @@ export type ChainInfo = {
    A deployment overrides each one, because a public RPC rate limits and goes
    down, and an arrival that was missed because of that is a real failure. */
 const RPC = {
-	ethereum: process.env.ETHEREUM_RPC ?? "https://ethereum-sepolia-rpc.publicnode.com",
-	base: process.env.BASE_RPC ?? "https://sepolia.base.org",
-	polygon: process.env.POLYGON_RPC ?? "https://polygon-amoy-bor-rpc.publicnode.com",
-	solana: process.env.SOLANA_RPC ?? "https://api.devnet.solana.com",
+	ethereum: setting("ETHEREUM_RPC") ?? "https://ethereum-sepolia-rpc.publicnode.com",
+	base: setting("BASE_RPC") ?? "https://sepolia.base.org",
+	polygon: setting("POLYGON_RPC") ?? "https://polygon-amoy-bor-rpc.publicnode.com",
+	solana: setting("SOLANA_RPC") ?? "https://api.devnet.solana.com",
 }
 
 export const CHAINS: Record<Chain, ChainInfo> = {
@@ -66,7 +67,7 @@ export const CHAINS: Record<Chain, ChainInfo> = {
 		kind: "evm",
 		decimals: 6,
 		cctpDomain: 0,
-		rpc: { testnet: RPC.ethereum, mainnet: process.env.ETHEREUM_RPC_MAINNET ?? null },
+		rpc: { testnet: RPC.ethereum, mainnet: setting("ETHEREUM_RPC_MAINNET") ?? null },
 		stablecoin: {
 			/* Sepolia. symbol() returned USDC and decimals() returned 6. */
 			testnet: "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238",
@@ -84,7 +85,7 @@ export const CHAINS: Record<Chain, ChainInfo> = {
 		kind: "evm",
 		decimals: 6,
 		cctpDomain: 6,
-		rpc: { testnet: RPC.base, mainnet: process.env.BASE_RPC_MAINNET ?? null },
+		rpc: { testnet: RPC.base, mainnet: setting("BASE_RPC_MAINNET") ?? null },
 		stablecoin: {
 			/* Base Sepolia. symbol() returned USDC and decimals() returned 6. */
 			testnet: "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
@@ -99,7 +100,7 @@ export const CHAINS: Record<Chain, ChainInfo> = {
 		kind: "evm",
 		decimals: 6,
 		cctpDomain: 7,
-		rpc: { testnet: RPC.polygon, mainnet: process.env.POLYGON_RPC_MAINNET ?? null },
+		rpc: { testnet: RPC.polygon, mainnet: setting("POLYGON_RPC_MAINNET") ?? null },
 		stablecoin: {
 			/* Amoy. symbol() returned USDC and decimals() returned 6. */
 			testnet: "0x41E94Eb019C0762f9Bfcf9Fb1E58725BfB0e7582",
@@ -114,7 +115,7 @@ export const CHAINS: Record<Chain, ChainInfo> = {
 		kind: "solana",
 		decimals: 6,
 		cctpDomain: 5,
-		rpc: { testnet: RPC.solana, mainnet: process.env.SOLANA_RPC_MAINNET ?? null },
+		rpc: { testnet: RPC.solana, mainnet: setting("SOLANA_RPC_MAINNET") ?? null },
 		stablecoin: {
 			/* Devnet. getTokenSupply returned 6 decimals and a live supply. */
 			testnet: "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU",

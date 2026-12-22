@@ -1,3 +1,5 @@
+import { setting } from "./lib/setting.js"
+
 /**
  * Configuration, read once and checked once.
  *
@@ -30,10 +32,10 @@ const google =
 export const env = {
 	databaseUrl: required("DATABASE_URL"),
 	/** Where the browser app runs. CORS and OAuth redirects both need it. */
-	appOrigin: process.env.APP_ORIGIN ?? "http://localhost:5173",
+	appOrigin: setting("APP_ORIGIN") ?? "http://localhost:5173",
 	/** Where this API is reachable. Google redirects back to it. */
-	apiOrigin: process.env.API_ORIGIN ?? "http://localhost:8787",
-	port: Number(process.env.PORT ?? 8787),
+	apiOrigin: setting("API_ORIGIN") ?? "http://localhost:8787",
+	port: Number(setting("PORT") ?? 8787),
 	/* Secure cookies need HTTPS. Development runs on http://localhost, so the
 	   flag comes off there and nowhere else. */
 	production: process.env.NODE_ENV === "production",
@@ -49,8 +51,8 @@ export const env = {
 		| "testnet"
 		| "mainnet",
 	/** Null means verification emails are logged rather than sent. */
-	resendApiKey: process.env.RESEND_API_KEY ?? null,
-	emailFrom: process.env.EMAIL_FROM ?? "Rinde <hello@rinde.app>",
+	resendApiKey: setting("RESEND_API_KEY") ?? null,
+	emailFrom: setting("EMAIL_FROM") ?? "Rinde <hello@rinde.app>",
 }
 
 export type Env = typeof env

@@ -2,6 +2,7 @@ import type { ChainAccount } from "../chain-accounts.js"
 import type { Network } from "../custody/types.js"
 import { fromStroops, invoke, read, toStroops } from "../soroban.js"
 import { FundUnavailable, type Fund, type FundPosition, type FundRates, type InvokeNote } from "./types.js"
+import { setting } from "../lib/setting.js"
 
 /**
  * The testnet stand-in, backed by the `rinde-fund` contract.
@@ -19,7 +20,7 @@ import { FundUnavailable, type Fund, type FundPosition, type FundRates, type Inv
 /** Deployed to testnet on 2026-12-15. One place, matching `app/scaffold.yml`. */
 export const FUND_CONTRACT: Record<Network, string | null> = {
 	testnet:
-		process.env.FUND_CONTRACT_ID ??
+		setting("FUND_CONTRACT_ID") ??
 		"CDCT33FTZ6L4LRUEHG6MAKNCPQSDTJ4TQQO6CQ4SX4WUEUHYPH6SMEXR",
 	mainnet: null,
 }

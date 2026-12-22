@@ -1,6 +1,7 @@
 import type { ChainAccount } from "../chain-accounts.js"
 import type { Network } from "../custody/types.js"
 import { fromStroops, invoke, read, toStroops, type Arg } from "../soroban.js"
+import { setting } from "../lib/setting.js"
 import {
 	FundRefused,
 	FundUnavailable,
@@ -44,9 +45,9 @@ import {
 /** From blend-utils' own testnet.contracts.json, read 2026-12-16. */
 export const BLEND_POOL: Record<Network, string | null> = {
 	testnet:
-		process.env.BLEND_POOL_ID ??
+		setting("BLEND_POOL_ID") ??
 		"CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
-	mainnet: process.env.BLEND_POOL_ID_MAINNET ?? null,
+	mainnet: setting("BLEND_POOL_ID_MAINNET") ?? null,
 }
 
 /**
@@ -60,7 +61,7 @@ export const BLEND_POOL: Record<Network, string | null> = {
 export const BLEND_RESERVE: Record<Network, { id: string; code: string } | null> = {
 	testnet: {
 		id:
-			process.env.BLEND_RESERVE_ID ??
+			setting("BLEND_RESERVE_ID") ??
 			"CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
 		code: "XLM",
 	},
