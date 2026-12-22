@@ -158,7 +158,7 @@ export default function Landing() {
 						    It was larger and hung off the corner, but the card clips
 						    its overflow, so the object read as cut rather than as
 						    bleeding. Sized to sit inside with air around it. */}
-						<Icon3D name={current.icon} size={104} className={styles.panelIcon} />
+						<Icon3D name={current.icon} size={88} className={styles.panelIcon} />
 						<span className={`label ${styles.panelLabel}`}>{current.tab}</span>
 						<h3 className={`display-md ${styles.panelTitle}`}>{current.title}</h3>
 						<p className={styles.panelBody}>{current.body}</p>

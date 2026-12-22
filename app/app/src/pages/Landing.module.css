@@ -306,12 +306,16 @@
 /* The object sits in the field, not on the text baseline. It breaks the
    card's corner so the card reads as a window onto something, which is
    what Haawi does with its padlock. */
-/* Inside the corner, not hanging off it. The card clips its overflow, so a
-   negative inset did not bleed the object past the edge, it sliced it. */
+/* Bottom right, not top right. In the corner above, the object sat over the
+   label, the heading and, on a narrow card, the body: the wallet covered the
+   last letters of "four chains" and the pie covered "lending pool or". The
+   bottom right of these cards is the one part with no words in it, because
+   the link that ends them is short, so the object goes there and the text is
+   never read through it. */
 .panelIcon {
 	position: absolute;
-	top: var(--s-6);
 	right: var(--s-6);
+	bottom: var(--s-6);
 	pointer-events: none;
 	user-select: none;
 }
@@ -332,16 +336,16 @@
 	}
 
 	.darkIcon {
-		width: 112px;
-		height: 112px;
+		--icon-size: 112px;
 		margin: 0;
 		order: -1;
 	}
 
+	/* The card gets shorter and narrower here and the link sits closer to the
+	   edge, so the object comes down with it. */
 	.panelIcon {
-		width: 80px;
-		height: 80px;
-		top: var(--s-4);
+		--icon-size: 64px;
 		right: var(--s-4);
+		bottom: var(--s-4);
 	}
 }
