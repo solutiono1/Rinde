@@ -1,0 +1,19 @@
+.form {
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+}
+
+.label {
+	display: flex;
+	flex-direction: column;
+	gap: 0.4rem;
+	font-size: 0.85rem;
+	color: var(--color-text-muted);
+}
+
+.error {
+	font-size: 0.85rem;
+	color: var(--color-error);
+	margin: 0;
+}

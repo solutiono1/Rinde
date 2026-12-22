@@ -1,104 +1,110 @@
-import { labPrefix } from "@stellar-scaffold/app-lib"
-import React from "react"
 import { Link } from "react-router-dom"
-import { GuessTheNumber } from "../components/GuessTheNumber"
+import { useMockAccount } from "../providers/MockAccountProvider"
 import styles from "./Home.module.css"
 
-const Home: React.FC = () => (
-	<div className={styles.Home}>
-		<div>
-			<h1>Yay! You&apos;re on Stellar!</h1>
-			<p>
-				A local development template designed to help you build dApps on the
-				Stellar network. This environment lets you easily test wallet
-				connections, smart contract interactions, transaction verifications,
-				etc.{" "}
-				<Link to="https://scaffoldstellar.org/docs/intro" target="_blank">
-					View docs
-				</Link>
-			</p>
-		</div>
+const QUICK_ACTIONS = [
+	{ to: "/send", label: "Send", icon: "↗" },
+	{ to: "/split", label: "Split", icon: "⑂" },
+	{ to: "/leash", label: "Leash", icon: "⛓" },
+	{ to: "/pledge", label: "Pledge", icon: "◈" },
+	{ to: "/arrive", label: "Add money", icon: "+" },
+]
 
-		<div className="card">
-			<h2>Sample Contracts</h2>
-			<p>
-				<strong>Guess The Number:</strong> Interact with the sample contract
-				from the{" "}
-				<Link
-					to="https://scaffoldstellar.org/docs/tutorial/overview"
-					target="_blank"
-				>
-					Scaffold Tutorial
-				</Link>{" "}
-				using an automatically generated contract client.
-			</p>
-			<GuessTheNumber />
-			<p>Or take a look at other sample contracts to get you started:</p>
-			<nav className={styles.contractNav}>
-				<a
-					href="https://github.com/OpenZeppelin/stellar-contracts/tree/main/examples"
-					target="_blank"
-					rel="noreferrer"
-				>
-					OpenZeppelin sample contracts
-				</a>
-				<a
-					href="https://github.com/stellar/soroban-examples"
-					target="_blank"
-					rel="noreferrer"
-				>
-					Soroban sample contracts
-				</a>
-			</nav>
-		</div>
+const ACTIVITY_LABELS: Record<string, string> = {
+	arrive: "Arrived",
+	send: "Sent",
+	receive: "Received",
+	split: "Split",
+	leash: "Leash",
+	pledge: "Pledge",
+}
 
-		<div className="card">
-			<h2>Start Building</h2>
-			<ol>
-				<li>
-					Add your contract under <code>/src/contracts</code>
-				</li>
-				<li>
-					Contracts are built by Scaffold when you run <code>npm start</code>
-				</li>
-				<li>
-					Changes are rebuilt automatically by <code>Vite</code>
-				</li>
-				<li>
-					Interact with your contract immediately in the Contract Explorer
-				</li>
-			</ol>
-			<p>
-				Watch the full process in our{" "}
-				<Link to="https://www.youtube.com/watch?v=86hWe8Ragtg&list=PLmr3tp_7-7Gjj6gn5-bBn-QTMyaWzwOU5&index=1">
-					Youtube tutorial
-				</Link>
-				<br />
-				Get inspired by our showcase of{" "}
-				<Link to="https://scaffoldstellar.org/showcase">Example frontends</Link>
-				<br />
-				Ready to deploy?{" "}
-				<Link to="https://developers.stellar.org/docs/tools/cli/install-cli">
-					Read the mainnet deployment guide
-				</Link>
-			</p>
-		</div>
+export default function Home() {
+	const { handle, balance, benjiAmount, isYielding, activity } =
+		useMockAccount()
 
-		<section className={styles.cards}>
-			<div className="card">
-				<p>
-					Invoke your smart contract using the{" "}
-					<Link to="/debug">Contract Explorer</Link>
-				</p>
+	if (balance === 0) {
+		return (
+			<div className={styles.empty}>
+				<div className={styles.emptyCard}>
+					<span className="testnet-tag">Testnet</span>
+					<h1 className={styles.emptyTitle}>
+						@{handle || "you"}, your balance is empty
+					</h1>
+					<p className={styles.emptySubtitle}>
+						Bring in money from a friend, another chain, or a card — it
+						starts earning the moment it lands.
+					</p>
+					<Link to="/signup/fund" className="btn-primary">
+						Add money
+					</Link>
+				</div>
 			</div>
-			<div className="card">
-				<p>
-					Browse your local transactions with the{" "}
-					<Link to={labPrefix()}>Transaction Explorer</Link>
-				</p>
-			</div>
-		</section>
-	</div>
-)
+		)
+	}
 
-export default Home
+	return (
+		<div className={styles.home}>
+			<section className={styles.balanceCard}>
+				<div className={styles.balanceTop}>
+					<span className={styles.balanceLabel}>@{handle}</span>
+					{isYielding && (
+						<span className={styles.yieldingBadge}>
+							<span className={styles.yieldingDot} />
+							Yielding
+						</span>
+					)}
+				</div>
+				<div className={styles.balanceAmount}>${balance.toFixed(2)}</div>
+				<details className={styles.productiveDetail}>
+					<summary>How this is earning</summary>
+					<p>
+						${benjiAmount.toFixed(2)} is held in BENJI, Franklin Templeton's
+						tokenized money-market fund on Stellar, earning real yield every
+						second. We redeem exactly what you need the instant you spend —
+						the rest keeps working.
+					</p>
+				</details>
+			</section>
+
+			<section className={styles.quickActions}>
+				{QUICK_ACTIONS.map((action) => (
+					<Link key={action.to} to={action.to} className={styles.actionTile}>
+						<span className={styles.actionIcon}>{action.icon}</span>
+						<span>{action.label}</span>
+					</Link>
+				))}
+			</section>
+
+			<section className={styles.activitySection}>
+				<h2 className={styles.activityHeading}>Activity</h2>
+				{activity.length === 0 ? (
+					<p className={styles.activityEmpty}>Nothing yet.</p>
+				) : (
+					<ul className={styles.activityList}>
+						{activity.map((event) => (
+							<li key={event.id} className={styles.activityRow}>
+								<div>
+									<div className={styles.activityLabel}>{event.label}</div>
+									<div className={styles.activityMeta}>
+										{ACTIVITY_LABELS[event.kind] ?? event.kind} · {event.date}
+									</div>
+								</div>
+								<span
+									className={
+										event.amount >= 0
+											? styles.amountPositive
+											: styles.amountNegative
+									}
+								>
+									{event.amount >= 0 ? "+" : "−"}$
+									{Math.abs(event.amount).toFixed(2)}
+								</span>
+							</li>
+						))}
+					</ul>
+				)}
+			</section>
+		</div>
+	)
+}
