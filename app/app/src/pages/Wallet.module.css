@@ -1,0 +1,292 @@
+/* ------------------------------------------------------------ total card */
+
+.total {
+	background: var(--canvas);
+	border-radius: var(--radius-card);
+	box-shadow: var(--shadow-card);
+	padding: var(--s-8);
+}
+
+.totalTop {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--s-4);
+}
+
+.totalLabel {
+	font-size: var(--label);
+	font-weight: 600;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--ink-muted);
+}
+
+.eye {
+	display: grid;
+	place-items: center;
+	width: 32px;
+	height: 32px;
+	border: none;
+	border-radius: 50%;
+	background: none;
+	color: var(--ink-muted);
+	cursor: pointer;
+}
+
+.total .eye:hover:not(:disabled) {
+	background: var(--canvas-alt);
+	color: var(--ink);
+}
+
+.totalAmount {
+	font-family: var(--font-display);
+	font-size: var(--display-lg);
+	line-height: 1;
+	letter-spacing: -1.5px;
+	color: var(--ink);
+	margin-top: var(--s-3);
+}
+
+.masked {
+	color: var(--ink-muted);
+	font-size: 0.42em;
+	letter-spacing: 0.14em;
+	vertical-align: 0.5em;
+}
+
+.totalMeta {
+	font-size: var(--body-sm);
+	color: var(--ink-muted);
+	margin: var(--s-3) 0 0;
+}
+
+.up {
+	color: var(--accent);
+	font-weight: 600;
+}
+
+/* --------------------------------------------------------------- actions */
+
+.actions {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: var(--s-3);
+	margin-top: var(--s-8);
+}
+
+.action {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--s-2);
+	padding: var(--s-4) var(--s-2);
+	border-radius: var(--radius-chip);
+	background: var(--canvas-alt);
+	color: var(--ink);
+	text-decoration: none;
+	font-size: var(--body-sm);
+	font-weight: 500;
+	transition:
+		background var(--dur-ui) var(--ease),
+		transform var(--dur-ui) var(--ease);
+}
+
+.action:hover {
+	background: var(--accent-soft);
+	transform: translateY(-1px);
+}
+
+.actionIcon {
+	display: grid;
+	place-items: center;
+	width: 40px;
+	height: 40px;
+	border-radius: 50%;
+	background: var(--canvas);
+	color: var(--accent);
+}
+
+.actionLabel {
+	text-align: center;
+	line-height: 1.3;
+}
+
+/* ------------------------------------------------------------------ tabs */
+
+.tabs {
+	display: flex;
+	gap: var(--s-2);
+	padding: 4px;
+	background: var(--canvas);
+	border-radius: var(--radius-chip);
+	box-shadow: var(--shadow-card);
+}
+
+.tab,
+.tabOn {
+	flex: 1;
+	border: none;
+	background: none;
+	padding: 9px var(--s-4);
+	border-radius: 9px;
+	font-family: var(--font-body);
+	font-size: var(--body-sm);
+	font-weight: 600;
+	color: var(--ink-muted);
+	cursor: pointer;
+	transition:
+		background var(--dur-ui) var(--ease),
+		color var(--dur-ui) var(--ease);
+}
+
+.tabs .tabOn,
+.tabs .tabOn:hover:not(:disabled) {
+	background: var(--band);
+	color: #ffffff;
+}
+
+.tabs .tab:hover:not(:disabled) {
+	background: var(--canvas-alt);
+	color: var(--ink);
+}
+
+/* ---------------------------------------------------------------- assets */
+
+.assetList {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.assetRow {
+	display: grid;
+	grid-template-columns: 40px minmax(0, 1fr) auto;
+	grid-template-areas:
+		"coin text right"
+		".    note note";
+	align-items: center;
+	gap: var(--s-2) var(--s-4);
+	padding: var(--s-4) 0;
+	border-bottom: 1px solid var(--hairline);
+}
+
+.assetRow:last-child {
+	border-bottom: none;
+}
+
+.coin {
+	grid-area: coin;
+	display: grid;
+	place-items: center;
+	width: 40px;
+	height: 40px;
+	border-radius: 50%;
+	background: var(--canvas-alt);
+	overflow: hidden;
+}
+
+.coin img {
+	display: block;
+	width: 32px;
+	height: 32px;
+}
+
+/* BENJI is a fund share, not a listed token, so it gets a letter chip
+   rather than a logo we would have to invent. */
+.coinText {
+	font-family: var(--font-display);
+	font-size: 19px;
+	color: var(--accent);
+	letter-spacing: 0.02em;
+}
+
+.assetText {
+	grid-area: text;
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.assetSymbol {
+	font-weight: 600;
+	color: var(--ink);
+}
+
+.assetName {
+	font-size: var(--body-sm);
+	color: var(--ink-muted);
+}
+
+.assetRight {
+	grid-area: right;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	text-align: right;
+}
+
+.assetUnits {
+	font-weight: 600;
+	color: var(--ink);
+}
+
+.assetValue {
+	font-size: var(--body-sm);
+	color: var(--ink-muted);
+}
+
+
+/* -------------------------------------------------------------- activity */
+
+.eventRow {
+	display: grid;
+	grid-template-columns: 32px minmax(0, 1fr) auto;
+	align-items: center;
+	gap: var(--s-4);
+	padding: var(--s-4) 0;
+	border-bottom: 1px solid var(--hairline);
+}
+
+.eventRow:last-child {
+	border-bottom: none;
+}
+
+.eventIcon {
+	display: grid;
+	place-items: center;
+	width: 32px;
+	height: 32px;
+	border-radius: 50%;
+	flex: none;
+}
+
+.in {
+	background: var(--accent-soft);
+	color: var(--accent);
+}
+
+.out {
+	background: var(--canvas-alt);
+	color: var(--ink-muted);
+}
+
+.eventText {
+	min-width: 0;
+}
+
+/* ------------------------------------------------------------------- 640 */
+
+@media (max-width: 640px) {
+	.total {
+		padding: var(--s-6);
+	}
+
+	.totalAmount {
+		font-size: var(--display-md);
+	}
+
+	.actions {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}

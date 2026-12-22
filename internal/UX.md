@@ -52,13 +52,65 @@ comes once this flow map is approved.
    it's just "your account is ready."**
 5. **Fund your account** (first action, not a forced step) — three visible
    options:
-   - "Receive from a friend" → show `@handle` / QR to share.
-   - "Add money" → deposit addresses for Solana/Arbitrum (Arrive flow) once
-     that's live; clearly marked if still testnet-only.
-   - "Skip for now" → land on an empty-state Home screen with a clear CTA,
-     never a dead end.
+   - "Receive from a friend" → `/receive`: the handle, a QR of
+     `rinde.app/@handle`, copy and share. Built 2026-12-15.
+   - "Add money" → `/arrive`, the deposit addresses; clearly marked while
+     still testnet-only.
+   - "Skip for now" → a text link, not a third option with equal weight,
+     landing on an empty-state Home with a clear CTA and never a dead end.
 6. **(Optional, phase 2) Light KYC** — only if/when required by custody
    compliance review (see `SECURITY.md` regulatory posture). Not in MVP.
+
+### 2a. Log in (the returning half of the door, built 2026-12-15)
+
+Sign up creates an account; `/login` finds one that already exists. Both
+screens are the same shape: email and password first, Google after a labelled
+rule, the fine print and the link to the other door underneath. The two paths
+converge on one session cookie, as `SECURITY.md` §5 locks it.
+
+- `/login` and `/signup` both redirect to `/home` when a session already
+  exists, and every signed-in route redirects to `/login` when one does not.
+- The browser half of the session lives in `app/app/src/lib/session.ts`: a
+  `rinde_session` cookie carrying an opaque id, plus the account in
+  localStorage. The server will own the cookie and replace the localStorage
+  half with a `/me` call. **Nothing there is a credential**, and the PIN gate
+  stays a separate lock.
+- Log in only recognises accounts opened in that browser, because there is no
+  account server yet. The real version checks the password or the Google token
+  before issuing the cookie; the screen does not change.
+- Sign out drops the cookie and leaves the account. Reset demo forgets it.
+
+### 2b. Handle rules (built 2026-12-15)
+
+In `app/app/src/lib/handle.ts`, so the page only renders the verdict:
+
+- 4 to 20 characters, `a-z0-9_`, must start with a letter and hold at least
+  two letters.
+- A reserved list (`rinde`, `admin`, `support`, ...) so nobody can pose as us.
+- A word filter over a leetspeak-normalised reading of the handle, with a
+  second reading that collapses repeated letters so `fuuuck` and `a_s_s` are
+  caught too. A short allowlist runs first, or the filter refuses Scunthorpe,
+  analysis and shiitake.
+- **A handle is unique across Rinde, so it is scarce.** The registry in the
+  same file holds the names that are gone, and `claimHandle` adds the one you
+  take, so a second account cannot have it. The live version is a unique index
+  on the server, checked at claim time, not only at keystroke time.
+- **A taken name comes back with three that are free.** `suggestHandles` builds
+  the candidates a person would have tried anyway (`name1`, `realname`,
+  `name26`, `itsname`, `name_`, `namehq`, ...) and runs every one back through
+  `checkHandle`, so a suggestion is never reserved, blocked or already held.
+  One tap fills the field.
+- **It is a Rinde handle, not a name service.** It works between Rinde accounts
+  and nowhere else. It is not an ENS or SNS domain, not `name.rinde`, not
+  `name@rinde`, and not a wallet address. The page says so under the field so
+  nobody expects to resolve it from another app.
+- **Wired to the API, 2026-12-15.** Shape is answered in the browser as you
+  type; whether the name is free is a debounced call to
+  `GET /v1/handles/:handle`, and the claim is `POST /v1/me/handle`. If somebody
+  takes the name between the check and the claim, the unique index refuses it
+  and the screen shows the clash with fresh suggestions rather than pretending.
+- **It is a screen, not a guarantee.** The word filter still needs a report
+  path. The reserved list is now a table, not a bundle.
 
 ## 3. Home / Dashboard (the screen a returning user lands on)
 

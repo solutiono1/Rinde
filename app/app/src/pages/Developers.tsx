@@ -4,7 +4,7 @@ import styles from "./Developers.module.css"
 export default function Developers() {
 	return (
 		<div className={styles.page}>
-			<span className="testnet-tag">Coming soon</span>
+			<span className={styles.soon}>Coming soon</span>
 			<h1>Build with Rinde</h1>
 			<p className={styles.sub}>
 				REST API, an MCP server, and a TypeScript SDK for moving money

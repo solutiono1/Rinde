@@ -1,0 +1,31 @@
+{
+  "name": "@rinde/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Rinde API: accounts, handles and sessions.",
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=.env src/index.ts",
+    "start": "tsx --env-file-if-exists=.env src/index.ts",
+    "migrate": "tsx --env-file-if-exists=.env src/migrate.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@hono/node-server": "^1.14.0",
+    "@stellar/stellar-sdk": "^17.5.0",
+    "bs58": "^6.0.0",
+    "hash-wasm": "^4.12.0",
+    "hono": "^4.7.0",
+    "pg": "^8.13.0",
+    "viem": "^2.58.13",
+    "zod": "^3.24.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/pg": "^8.11.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0",
+    "vitest": "^2.1.0"
+  }
+}

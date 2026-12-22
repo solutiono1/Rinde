@@ -1,0 +1,240 @@
+/* Two series, validated against a white surface with the skill's checker:
+   lightness band, chroma floor, CVD separation and normal vision all pass;
+   the lighter fill warns on contrast, which is why the legend, the last
+   bar's label and the table under the chart all carry the numbers. */
+.figure {
+	margin: 0;
+	display: flex;
+	flex-direction: column;
+	gap: var(--s-4);
+}
+
+.head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--s-4);
+	flex-wrap: wrap;
+}
+
+.headText {
+	display: flex;
+	align-items: center;
+	gap: var(--s-3);
+}
+
+.title {
+	font-family: var(--font-display);
+	font-size: var(--heading-sm);
+	color: var(--ink);
+}
+
+.tag {
+	font-size: var(--label);
+	font-weight: 600;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--signal);
+	background: var(--tint-cream);
+	border-radius: 999px;
+	padding: 3px 9px;
+}
+
+/* ---------------------------------------------------------------- ranges */
+
+.ranges {
+	display: flex;
+	gap: 2px;
+	padding: 3px;
+	background: var(--canvas-alt);
+	border-radius: 10px;
+}
+
+.range,
+.rangeOn {
+	border: none;
+	background: none;
+	padding: 5px 11px;
+	border-radius: 7px;
+	font-family: var(--font-body);
+	font-size: var(--body-sm);
+	font-weight: 600;
+	color: var(--ink-muted);
+	cursor: pointer;
+}
+
+.ranges .rangeOn,
+.ranges .rangeOn:hover:not(:disabled) {
+	background: var(--canvas);
+	color: var(--ink);
+	box-shadow: 0 1px 2px rgba(16, 21, 16, 0.08);
+}
+
+.ranges .range:hover:not(:disabled) {
+	background: none;
+	color: var(--ink);
+}
+
+/* ---------------------------------------------------------------- legend */
+
+.legend {
+	display: flex;
+	gap: var(--s-6);
+	font-size: var(--body-sm);
+	color: var(--ink-muted);
+}
+
+.key {
+	display: flex;
+	align-items: center;
+	gap: 7px;
+}
+
+.swatch {
+	width: 10px;
+	height: 10px;
+	border-radius: 3px;
+}
+
+.swatchPrincipal {
+	background: #4bae7f;
+}
+
+.swatchEarnings {
+	background: #0a6b3d;
+}
+
+/* ------------------------------------------------------------------ plot */
+
+.plot {
+	display: grid;
+	grid-auto-flow: column;
+	grid-auto-columns: 1fr;
+	align-items: end;
+	gap: var(--s-2);
+	height: 200px;
+	padding-top: 44px;
+}
+
+.col {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--s-2);
+	height: 100%;
+	justify-content: flex-end;
+	cursor: default;
+}
+
+.col:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 3px;
+	border-radius: 6px;
+}
+
+.stack {
+	display: flex;
+	flex-direction: column;
+	justify-content: flex-end;
+	width: 100%;
+	max-width: 44px;
+	flex: 1;
+	/* A 2px surface gap between the two fills, per the mark spec. */
+	gap: 2px;
+}
+
+.principal {
+	background: #4bae7f;
+	min-height: 2px;
+}
+
+/* The data end is the top of the bar, so only that corner is rounded. */
+.earnings {
+	background: #0a6b3d;
+	border-radius: 4px 4px 0 0;
+	min-height: 2px;
+}
+
+.axis,
+.axisOn {
+	font-size: var(--body-sm);
+	color: var(--ink-muted);
+	flex: none;
+}
+
+.axisOn {
+	color: var(--ink);
+	font-weight: 600;
+}
+
+/* ----------------------------------------------------------------- hover */
+
+.tip {
+	position: absolute;
+	bottom: calc(100% + 6px);
+	left: 50%;
+	transform: translateX(-50%);
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+	white-space: nowrap;
+	background: var(--band);
+	color: #ffffff;
+	border-radius: 8px;
+	padding: 6px 10px;
+	font-size: var(--body-sm);
+	z-index: 2;
+	pointer-events: none;
+}
+
+.tip span {
+	color: rgba(255, 255, 255, 0.72);
+	font-size: 12px;
+}
+
+/* ------------------------------------------------------------ note/table */
+
+.note {
+	font-size: var(--body-sm);
+	line-height: 1.55;
+	color: var(--ink-muted);
+	margin: 0;
+}
+
+.noteStrong {
+	color: var(--ink);
+}
+
+.table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: var(--body-sm);
+}
+
+.table th,
+.table td {
+	text-align: right;
+	padding: 7px var(--s-2);
+	border-bottom: 1px solid var(--hairline);
+	color: var(--ink-muted);
+	font-weight: 500;
+}
+
+.table thead th {
+	color: var(--ink);
+	font-weight: 600;
+}
+
+.table th:first-child,
+.table tbody th {
+	text-align: left;
+	color: var(--ink);
+}
+
+@media (max-width: 640px) {
+	.plot {
+		height: 160px;
+		gap: 4px;
+	}
+}

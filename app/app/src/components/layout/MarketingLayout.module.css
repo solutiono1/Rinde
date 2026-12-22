@@ -1,87 +1,369 @@
 .layout {
+	position: relative;
 	min-height: 100vh;
 	display: flex;
 	flex-direction: column;
 }
 
+/* Full bleed, logo hard against the page edge like Haawi and Barister, nav
+   grouped into one dark bar on the right. The header does NOT share the
+   content's 1200px measure; it hugs the viewport. */
 .header {
+	position: sticky;
+	top: 0;
+	z-index: 40;
 	display: flex;
 	align-items: center;
-	gap: 2.5rem;
-	padding: 1.25rem 3rem;
+	justify-content: space-between;
+	gap: var(--s-6);
+	padding: var(--s-4) clamp(16px, 2.6vw, 40px);
+	background: color-mix(in srgb, var(--canvas) 86%, transparent);
+	backdrop-filter: blur(12px);
 }
 
 .logo {
-	font-weight: 700;
-	font-size: 1.25rem;
-	color: var(--color-text);
+	font-family: var(--font-display);
+	font-size: 28px;
+	letter-spacing: -0.5px;
+	line-height: 1;
+	color: var(--ink);
 	text-decoration: none;
+	flex: none;
 }
 
-.nav {
+.navWrap {
+	position: relative;
+	flex: none;
+}
+
+/* Barister's single dark bar. The CTA is a white block inside it, not a
+   separate button floating beside it. */
+.bar {
 	display: flex;
-	gap: 1.75rem;
-	flex: 1;
+	align-items: stretch;
+	height: 44px;
 }
 
-.nav a {
-	color: var(--color-text-muted);
+/* The dark field covers the links only. The white CTA butts against it and
+   carries the right rounding itself, so no two rounded paths overlap. */
+.barLinks {
+	display: flex;
+	align-items: stretch;
+	background: var(--band);
+	border-radius: var(--radius-btn-sm) 0 0 var(--radius-btn-sm);
+}
+
+.barLinks .barLink {
+	border: none;
+	border-radius: 0;
+}
+
+.barLinks > *:first-child {
+	border-radius: var(--radius-btn-sm) 0 0 var(--radius-btn-sm);
+}
+
+.barLink {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--s-2);
+	font-family: var(--font-body);
+	font-size: var(--body-sm);
+	font-weight: 500;
+	color: rgba(255, 255, 255, 0.82);
 	text-decoration: none;
-	font-size: 0.95rem;
+	padding: 0 var(--s-4);
+	background: none;
+	border: none;
+	cursor: pointer;
+	white-space: nowrap;
+	transition:
+		color var(--dur-ui) var(--ease),
+		background var(--dur-ui) var(--ease);
 }
 
-.nav a:hover {
-	color: var(--color-text);
+.barLinks .barLink:hover:not(:disabled) {
+	color: #ffffff;
+	background: rgba(255, 255, 255, 0.07);
+}
+
+.bar .barTriggerOpen,
+.bar .barTriggerOpen:hover:not(:disabled) {
+	color: #ffffff;
+	background: rgba(255, 255, 255, 0.12);
+}
+
+.caret {
+	transition: transform var(--dur-ui) var(--ease);
+}
+
+.caretOpen {
+	transform: rotate(180deg);
+}
+
+.barCta {
+	display: inline-flex;
+	align-items: center;
+	font-family: var(--font-body);
+	font-size: var(--body-sm);
+	font-weight: 600;
+	color: var(--ink);
+	background: #ffffff;
+	text-decoration: none;
+	border-radius: 0 var(--radius-btn-sm) var(--radius-btn-sm) 0;
+	padding: 0 var(--s-6);
+	white-space: nowrap;
+	transition: background var(--dur-ui) var(--ease);
+}
+
+.barCta:hover {
+	background: var(--canvas-alt);
+}
+
+.header :focus-visible {
+	outline: 2px solid var(--accent-bright);
+	outline-offset: -2px;
+}
+
+/* Dropdown. Right aligned under the bar, cream panel, two columns. */
+.panel {
+	position: absolute;
+	top: calc(100% + 8px);
+	right: 0;
+	display: grid;
+	grid-template-columns: repeat(2, minmax(180px, auto));
+	gap: var(--s-10);
+	background: var(--canvas-alt);
+	border: 1px solid var(--hairline);
+	border-radius: var(--radius-card);
+	padding: var(--s-6) var(--s-8);
+	min-width: 420px;
+}
+
+.panelCol {
+	display: flex;
+	flex-direction: column;
+	gap: var(--s-3);
+}
+
+.panelHeading {
+	color: var(--ink-muted);
+	margin-bottom: var(--s-1);
+}
+
+.panelLink {
+	display: inline-flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--s-6);
+	font-size: var(--body-md);
+	font-weight: 500;
+	color: var(--ink);
+	text-decoration: none;
+	transition: color var(--dur-ui) var(--ease);
+}
+
+.panelLink span {
+	color: var(--ink-muted);
+	transition:
+		transform var(--dur-ui) var(--ease),
+		color var(--dur-ui) var(--ease);
+}
+
+.panelLink:hover {
+	color: var(--accent);
+}
+
+.panelLink:hover span {
+	color: var(--accent);
+	transform: translateX(3px);
 }
 
 .main {
 	flex: 1;
 }
 
+/* ------------------------------------------------------------- footer */
+
 .footer {
-	border-top: 1px solid var(--color-border);
-	padding: 2rem 3rem;
+	--gutter: clamp(20px, 5vw, 64px);
+	position: relative;
+	overflow: hidden;
+	width: 100%;
+	background: var(--band);
+	color: #ffffff;
+	padding: var(--s-28) var(--gutter) 0;
+	margin-top: var(--s-20);
+}
+
+.footerLead {
+	max-width: 1200px;
+	margin: 0 auto;
+	text-align: center;
+	position: relative;
+	z-index: 1;
+}
+
+.footerHeading {
+	font-family: var(--font-display);
+	font-size: clamp(40px, 6vw, 72px);
+	line-height: 1.02;
+	letter-spacing: -1.5px;
+	color: #ffffff;
+	margin: 0;
+}
+
+.footerSub {
+	font-size: var(--body-lg);
+	line-height: 1.6;
+	color: rgba(255, 255, 255, 0.64);
+	margin: var(--s-6) auto 0;
+	max-width: 54ch;
+}
+
+.footerLinks {
 	display: flex;
-	align-items: center;
+	justify-content: center;
 	flex-wrap: wrap;
-	gap: 1.5rem;
+	gap: var(--s-10);
+	margin-top: var(--s-10);
+}
+
+.footerLinks a {
+	color: #ffffff;
+	text-decoration: none;
+	font-size: var(--body-md);
+	font-weight: 500;
+	transition: color var(--dur-ui) var(--ease);
+}
+
+.footerLinks a:hover {
+	color: var(--accent-bright);
+}
+
+/* ------------------------------------------------------- footer base */
+
+.footerBase {
+	position: relative;
+	z-index: 1;
+	max-width: 1200px;
+	margin: 0 auto;
+	padding: var(--s-16) 0 var(--s-8);
+	display: grid;
+	grid-template-columns: auto 1fr;
+	align-items: center;
+	gap: var(--s-6) var(--s-10);
 }
 
 .footerLogo {
-	font-weight: 700;
-	color: var(--color-text);
+	font-family: var(--font-display);
+	font-size: 24px;
+	letter-spacing: -0.4px;
+	color: #ffffff;
 }
 
-.footerNav {
+.footerLegal {
 	display: flex;
-	gap: 1.5rem;
-	flex: 1;
+	flex-wrap: wrap;
+	gap: var(--s-6);
+	justify-self: end;
 }
 
-.footerNav a {
-	color: var(--color-text-muted);
+.footerLegal a {
+	color: rgba(255, 255, 255, 0.58);
 	text-decoration: none;
-	font-size: 0.875rem;
+	font-size: var(--body-sm);
+	transition: color var(--dur-ui) var(--ease);
 }
 
-.footerNav a:hover {
-	color: var(--color-text);
+.footerLegal a:hover {
+	color: #ffffff;
 }
 
 .footerNote {
-	font-size: 0.8rem;
-	color: var(--color-text-muted);
+	grid-column: 1 / -1;
+	font-size: var(--body-sm);
+	line-height: 1.6;
+	color: rgba(255, 255, 255, 0.46);
+	max-width: 72ch;
 }
 
-@media (max-width: 640px) {
-	.header {
-		padding: 1rem 1.25rem;
-		gap: 1rem;
-	}
-	.nav {
+/* The wordmark runs off the bottom of the page, the way Pagor ends theirs:
+   present, unreadable as a label, and clearly not a button. */
+.footerMark {
+	display: block;
+	font-family: var(--font-display);
+	font-size: clamp(120px, 26vw, 400px);
+	line-height: 0.78;
+	letter-spacing: -0.04em;
+	text-align: center;
+	color: rgba(255, 255, 255, 0.055);
+	margin-bottom: -0.17em;
+	user-select: none;
+	pointer-events: none;
+}
+
+@media (max-width: 860px) {
+	/* The two anchor links go; the bar keeps Developers and the CTA, which is
+	   what a phone actually needs. */
+	.barLinks > a[href^="/#"] {
 		display: none;
 	}
-	.footer {
-		padding: 1.5rem 1.25rem;
+	.panel {
+		min-width: 0;
+		width: min(92vw, 420px);
+		gap: var(--s-6);
+		padding: var(--s-6) var(--s-6);
 	}
+}
+
+@media (max-width: 767px) {
+	.footer {
+		padding-top: var(--s-16);
+	}
+
+	.footerBase {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.footerLegal {
+		justify-self: start;
+	}
+
+	.footerLinks {
+		gap: var(--s-6);
+	}
+}
+
+/* ------------------------------------------- landing: header over the sky
+   Measured from Haawi: the hero photograph covers the header as well as the
+   hero, the header has no surface of its own, and it is not sticky. Scroll
+   Haawi to 1600 and there is no bar at the top of the viewport at all. So the
+   wordmark and the nav sit straight on the sky and leave with it, and no
+   blurred white strip is ever drawn over the page. Every other marketing page
+   keeps the cream bar above, where it has a light page to sit on. */
+.headerOnSky {
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	background: none;
+	backdrop-filter: none;
+}
+
+.headerOnSky .logo {
+	color: #ffffff;
+}
+
+/* With the header taken out of the flow, the sky already starts at the top of
+   the page, so the main element needs no pull of its own. */
+.mainOnSky {
+	margin-top: 0;
+}
+
+/* The X link is a mark, not a word, so it needs to sit on the same baseline
+   as Terms and Privacy beside it. */
+.footerIcon {
+	display: inline-flex;
+	align-items: center;
+	line-height: 1;
 }

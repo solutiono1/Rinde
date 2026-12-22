@@ -1,116 +1,341 @@
-/* Rinde brand theme — overrides the scaffold's generic tokens.
-   Loaded after @stellar-scaffold/app-lib/styles.css in main.tsx, so these
-   values win. /debug (Contract Explorer) keeps using the base tokens too —
-   same palette everywhere, just Rinde's own colors instead of the generic
-   scaffold purple. */
+/* Rinde design system tokens.
+   Spec: internal/DESIGN_SYSTEM.md. Loaded after the scaffold's styles.css in
+   main.tsx so these values win.
+
+   Two faces only: Englebert for display, Manrope for body and UI.
+   One accent. Depth comes from colour blocking, not shadows. */
 
 :root {
-	--color-bg: #fbfaf7;
-	--color-surface: #f3f1ea;
+	/* Surfaces */
+	--canvas: #ffffff;
+	--canvas-alt: #f7f6f3;
+	--band: #0e1a14;
+
+	/* Ink */
+	--ink: #101510;
+	--ink-muted: #5c6b60;
+	--hairline: #e3e1da;
+
+	/* Accent. One only.
+	   #0A6B3D gives 6.60:1 with white, passes AA for button labels.
+	   #0F8A4D was tested and rejected at 4.41:1. */
+	--accent: #0a6b3d;
+	--accent-hover: #085730;
+	--accent-bright: #12b268; /* dark bands only, 6.45:1 on --band */
+	--accent-soft: #eff8f1;
+	--signal: #c2410c; /* testnet badges and warnings only */
+	--error: #c23b3b;
+
+	/* Tab tints, feature band only */
+	--tint-blue: #eef4ff;
+	--tint-green: #eff8f1;
+	--tint-cream: #fdf6ec;
+	--tint-violet: #f4f0fa;
+
+	/* Type */
+	--font-display: "Englebert", Georgia, serif;
+	--font-body: "Manrope", system-ui, -apple-system, sans-serif;
+
+	--display-xxl: 96px;
+	--display-xl: 72px;
+	--display-lg: 56px;
+	--display-md: 40px;
+	--heading-sm: 24px;
+	--body-xl: 20px;
+	--body-lg: 18px;
+	--body-md: 16px;
+	--body-sm: 15px;
+	--label: 12px;
+
+	/* Space. 4px base, permitted values only. */
+	--s-1: 4px;
+	--s-2: 8px;
+	--s-3: 12px;
+	--s-4: 16px;
+	--s-5: 20px;
+	--s-6: 24px;
+	--s-8: 32px;
+	--s-10: 40px;
+	--s-12: 48px;
+	--s-14: 56px;
+	--s-16: 64px;
+	--s-20: 80px;
+	--s-28: 112px;
+
+	/* The marketing header: 44px bar plus 16px padding either side. The
+	   landing hero pulls itself up by exactly this so the sky runs behind it. */
+	--header-h: 76px;
+
+	/* Radius */
+	--radius-btn: 7px;
+	--radius-btn-sm: 6px;
+	--radius-card: 16px;
+	--radius-chip: 12px;
+
+	/* Elevation. Single tier. Floating product shot only. */
+	--shadow-float: rgba(0, 0, 0, 0.7) 0 26px 80px -24px;
+
+	/* Signed in surfaces sit on soft shadow rather than a hairline. A drawn
+	   border makes a dense page look like a spreadsheet. */
+	--shadow-card:
+		0 1px 2px rgba(16, 21, 16, 0.04), 0 8px 24px rgba(16, 21, 16, 0.05);
+	--shadow-card-hover:
+		0 1px 2px rgba(16, 21, 16, 0.05), 0 12px 32px rgba(16, 21, 16, 0.08);
+	--shadow-pop:
+		0 2px 6px rgba(16, 21, 16, 0.06), 0 18px 48px rgba(16, 21, 16, 0.14);
+
+	/* Motion. Measured from the Barister recording at 30fps. */
+	--ease: cubic-bezier(0.2, 0, 0, 1);
+	--dur-ui: 160ms;
+	--dur-reveal: 400ms;
+	--stagger: 120ms;
+
+	/* Legacy aliases so scaffold surfaces (/debug) keep working */
+	--color-bg: var(--canvas);
+	--color-surface: var(--canvas-alt);
 	--color-surface-strong: #ece9df;
-	--color-text: #10231c;
-	--color-text-muted: #5b6b64;
-	--color-border: #dedad0;
-	--color-accent: #0f9d58;
-	--color-accent-strong: #0b7a44;
-	--color-accent-soft: #e3f3ea;
-	--color-success: #0f9d58;
-	--color-error: #c23b3b;
-	--color-warning: #c2821f;
-	--radius: 14px;
-	--radius-sm: 8px;
-	--shadow: 0 2px 16px rgba(16, 35, 28, 0.06);
-	--shadow-lg: 0 8px 32px rgba(16, 35, 28, 0.1);
+	--color-text: var(--ink);
+	--color-text-muted: var(--ink-muted);
+	--color-border: var(--hairline);
+	--color-accent: var(--accent);
+	--color-accent-strong: var(--accent-hover);
+	--color-accent-soft: var(--accent-soft);
+	--color-success: var(--accent);
+	--color-error: var(--error);
+	--color-warning: var(--signal);
+	--radius: var(--radius-card);
+	--radius-sm: var(--radius-btn);
+	--shadow: none;
+	--shadow-lg: var(--shadow-float);
+}
+
+@media (max-width: 767px) {
+	:root {
+		--display-xxl: 44px;
+		--display-xl: 38px;
+		--display-lg: 34px;
+		--display-md: 28px;
+		--heading-sm: 20px;
+		--body-xl: 18px;
+		--body-lg: 16px;
+	}
+}
+
+html {
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
 }
 
 body {
-	background: var(--color-bg);
+	background: var(--canvas);
+	color: var(--ink);
+	font-family: var(--font-body);
+	font-size: var(--body-md);
+	line-height: 1.6;
 }
 
-/* Rinde buttons: filled primary by default, scaffold's button rule above
-   stays as the neutral/secondary look (used by Contract Explorer etc). */
-.btn-primary {
-	font-family: inherit;
-	font-size: 0.95rem;
+/* Display type. Negative tracking is mandatory, flattening it kills the voice. */
+.display-xxl,
+.display-xl,
+.display-lg,
+.display-md {
+	font-family: var(--font-display);
+	font-weight: 400;
+	color: var(--ink);
+	margin: 0;
+	text-wrap: balance;
+}
+
+.display-xxl {
+	font-size: var(--display-xxl);
+	line-height: 0.95;
+	letter-spacing: -2px;
+}
+.display-xl {
+	font-size: var(--display-xl);
+	line-height: 1;
+	letter-spacing: -1.8px;
+}
+.display-lg {
+	font-size: var(--display-lg);
+	line-height: 1.05;
+	letter-spacing: -1.5px;
+}
+.display-md {
+	font-size: var(--display-md);
+	line-height: 1.1;
+	letter-spacing: -1.2px;
+}
+
+.label {
+	font-size: var(--label);
 	font-weight: 600;
-	padding: 0.8rem 1.5rem;
-	border-radius: var(--radius-sm);
-	border: none;
-	background: var(--color-accent);
-	color: #ffffff;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	line-height: 1.5;
+}
+
+/* Money is always Manrope with tabular figures. Never the display face. */
+.numeric {
+	font-family: var(--font-body);
+	font-variant-numeric: tabular-nums;
+	font-feature-settings: "tnum";
+}
+
+/* No underline inside a button, ever. Hard rule 5.4. */
+button,
+.btn-primary,
+.btn-secondary,
+.btn-link,
+a.btn-primary,
+a.btn-secondary,
+a.btn-link {
+	text-decoration: none;
+}
+
+button a,
+.btn-primary a,
+.btn-secondary a,
+.btn-link a,
+button :any-link {
+	text-decoration: none;
+}
+
+.btn-primary,
+.btn-secondary {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--s-2);
+	font-family: var(--font-body);
+	font-size: var(--body-md);
+	font-weight: 600;
+	line-height: 1.5;
+	height: 52px;
+	padding: 0 var(--s-6);
+	border-radius: var(--radius-btn);
 	cursor: pointer;
-	transition: background 0.15s ease;
+	transition:
+		background var(--dur-ui) var(--ease),
+		color var(--dur-ui) var(--ease),
+		transform var(--dur-ui) var(--ease);
+}
+
+.btn-primary {
+	border: none;
+	background: var(--accent);
+	color: #ffffff;
 }
 
 .btn-primary:hover:not(:disabled) {
-	background: var(--color-accent-strong);
+	background: var(--accent-hover);
 }
 
-.btn-primary:disabled {
+.btn-primary:active:not(:disabled) {
+	transform: translateY(2px);
+}
+
+.btn-primary:disabled,
+.btn-secondary:disabled {
 	opacity: 0.5;
 	cursor: not-allowed;
+	transform: none;
 }
 
 .btn-secondary {
-	font-family: inherit;
-	font-size: 0.95rem;
-	font-weight: 500;
-	padding: 0.8rem 1.5rem;
-	border-radius: var(--radius-sm);
-	border: 1px solid var(--color-border);
+	border: 1px solid var(--hairline);
 	background: transparent;
-	color: var(--color-text);
-	cursor: pointer;
+	color: var(--ink);
 }
 
 .btn-secondary:hover:not(:disabled) {
-	background: var(--color-surface);
+	background: var(--canvas-alt);
 }
 
+.btn-secondary:active:not(:disabled) {
+	transform: translateY(2px);
+}
+
+/* Text action. A second action in a viewport is this, not a second button. */
 .btn-link {
-	font-family: inherit;
-	font-size: 0.9rem;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-family: var(--font-body);
+	font-size: var(--body-md);
+	font-weight: 500;
 	border: none;
 	background: none;
-	color: var(--color-accent);
+	color: var(--accent);
 	cursor: pointer;
 	padding: 0;
-	text-decoration: underline;
+	transition: color var(--dur-ui) var(--ease);
+}
+
+/* The scaffold ships button:hover:not(:disabled) { background: var(--color-border) }
+   at a higher specificity than a plain class, so a link shaped button grows a
+   grey slab the moment the cursor touches it. Match that specificity here. */
+.btn-link:hover:not(:disabled) {
+	color: var(--accent-hover);
+	background: none;
+	border: none;
+}
+
+/* A button is a block level child in a flex column, so it would stretch to
+   the full width of whatever card it sits in. */
+.btn-link {
+	align-self: flex-start;
+	width: auto;
+}
+
+/* Focus visible on every interactive element. Hard rule 5.8. */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
 }
 
 .rinde-input {
-	font-family: inherit;
-	font-size: 1rem;
-	padding: 0.85rem 1rem;
-	border-radius: var(--radius-sm);
-	border: 1px solid var(--color-border);
-	background: #ffffff;
-	color: var(--color-text);
+	font-family: var(--font-body);
+	font-size: var(--body-md);
+	height: 52px;
+	padding: 0 var(--s-4);
+	border-radius: var(--radius-btn);
+	border: 1px solid var(--hairline);
+	background: var(--canvas);
+	color: var(--ink);
 	width: 100%;
+	transition: border-color var(--dur-ui) var(--ease);
+}
+
+.rinde-input::placeholder {
+	color: var(--ink-muted);
 }
 
 .rinde-input:focus {
-	outline: 2px solid var(--color-accent);
+	border-color: var(--accent);
+	outline: 2px solid var(--accent);
 	outline-offset: -1px;
 }
 
+/* Depth is colour blocking, not shadows. Cards carry a hairline, no shadow. */
 .rinde-card {
-	background: #ffffff;
-	border: 1px solid var(--color-border);
-	border-radius: var(--radius);
-	box-shadow: var(--shadow);
+	background: var(--canvas);
+	border: 1px solid var(--hairline);
+	border-radius: var(--radius-card);
 }
 
-.testnet-tag {
-	display: inline-flex;
-	align-items: center;
-	gap: 0.35rem;
-	font-size: 0.75rem;
-	font-weight: 600;
-	letter-spacing: 0.02em;
-	text-transform: uppercase;
-	color: var(--color-warning);
-	background: #fbf0dd;
-	border-radius: 999px;
-	padding: 0.2rem 0.6rem;
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+		scroll-behavior: auto !important;
+	}
 }

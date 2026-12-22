@@ -238,10 +238,32 @@ hunting each chain's own external testnet faucet (Circle's, Solana devnet,
 etc.) during a demo. Hard-gated to testnet environments only, never
 reachable on mainnet. Implementation: call existing public faucet APIs
 where they exist; deploy our own mock ERC-20 test stable where they don't.
-**Open gap, flagged honestly:** BENJI itself is a real regulated fund with
-no public testnet version — a mock BENJI-equivalent contract (same
-interface, fake backing) is likely needed for a testnet demo of the
-productive-balance layer; not yet designed.
+**Gap closed, 2026-12-15 — step 5.** The suspicion was right and it is now
+checked rather than assumed. BENJI is real: issuer
+`GBHNGLLIE3KWGKCHIKMHJ5HVZHYIK7WTBE4QF5PLAKL4CJGSEU7HZIW5`, listed in
+Franklin Templeton's own SEP-1 file at
+`https://www.franklintempleton.com/.well-known/stellar.toml`, "1 BENJI token
+corresponds to 1 share of the fund", anchored to FOBXX. Three things decide
+the design:
+
+1. That issuer has `auth_required`, `auth_revocable` and
+   `auth_clawback_enabled` set on mainnet. A trustline does nothing until
+   Franklin Templeton authorizes it, can be switched off, and the tokens can
+   be pulled back. There is no permissionless integration, for us or anyone.
+2. BENJI does not exist on testnet. The same public key exists there as an
+   empty friendbotted account with no home domain and no asset.
+3. 65 different mainnet issuers use the asset code `BENJI`, with home domains
+   like `franklintempleton.hqlumens.com`, `goldmansachs.ripplebank.si` and
+   `dtcc.trade`. Exactly one is real. The code is therefore never matched on
+   its own; the issuer is pinned in source.
+
+So: `rinde-fund`, a testnet stand-in contract with BENJI's mechanics and none
+of its substance, deployed and running; and `BenjiFund` in the server, which
+implements the same interface and refuses every call with those reasons
+written out. Mainnet swaps one for the other and nothing above the interface
+changes. FOBXX was paying 3.84% seven-day current yield as of 2026-11-27 per
+Franklin Templeton's own fund page, which is the gross rate the stand-in is
+configured with; Rinde keeps 84 basis points of it and the screen says so.
 
 **Testnet vs. mainnet — locked 2026-12-13: testnet for the hackathon
 submission.** The rules accept either; testnet avoids real-money regulatory

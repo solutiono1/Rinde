@@ -1,0 +1,121 @@
+.tabs {
+	display: flex;
+	gap: var(--s-2);
+	padding: 4px;
+	background: var(--canvas);
+	border-radius: var(--radius-chip);
+	box-shadow: var(--shadow-card);
+}
+
+.tab,
+.tabOn {
+	flex: 1;
+	border: none;
+	background: none;
+	padding: 9px var(--s-4);
+	border-radius: 9px;
+	font-family: var(--font-body);
+	font-size: var(--body-sm);
+	font-weight: 600;
+	color: var(--ink-muted);
+	cursor: pointer;
+	transition:
+		background var(--dur-ui) var(--ease),
+		color var(--dur-ui) var(--ease);
+}
+
+.tabs .tabOn,
+.tabs .tabOn:hover:not(:disabled) {
+	background: var(--band);
+	color: #ffffff;
+}
+
+.tabs .tab:hover:not(:disabled) {
+	background: var(--canvas-alt);
+	color: var(--ink);
+}
+
+.doorRow {
+	display: grid;
+	grid-template-columns: 44px minmax(0, 1fr) auto;
+	align-items: center;
+	gap: var(--s-4);
+	padding: var(--s-4) 0;
+	border-bottom: 1px solid var(--hairline);
+}
+
+.doorRow:last-child {
+	border-bottom: none;
+}
+
+.addressActions {
+	display: flex;
+	align-items: center;
+	gap: var(--s-4);
+	flex-wrap: wrap;
+}
+
+.qr {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: var(--s-3);
+	margin-top: var(--s-4);
+}
+
+/* The svg paints its own quiet zone, but a white pad around it keeps the
+   code off the tinted card and gives scanners the contrast they want. */
+.qrPad {
+	display: inline-flex;
+	padding: var(--s-3);
+	border-radius: 12px;
+	background: #ffffff;
+}
+
+@media (max-width: 640px) {
+	.doorRow {
+		grid-template-columns: 44px minmax(0, 1fr);
+	}
+
+	.doorRow > :last-child {
+		grid-column: 2;
+		justify-self: start;
+	}
+}
+
+/* The chain picker inside the address card. Small, quiet, and only there
+   when the server lists more than one door. */
+.doorPick {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--s-2);
+	margin-bottom: var(--s-4);
+}
+
+.door,
+.doorOn {
+	border: 1px solid var(--hairline);
+	background: var(--canvas);
+	padding: 6px var(--s-3);
+	border-radius: var(--radius-chip);
+	font-family: var(--font-body);
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--ink-muted);
+	cursor: pointer;
+	transition:
+		background var(--dur-ui) var(--ease),
+		border-color var(--dur-ui) var(--ease),
+		color var(--dur-ui) var(--ease);
+}
+
+.door:hover:not(:disabled) {
+	color: var(--ink);
+	border-color: var(--ink-muted);
+}
+
+.doorOn {
+	background: var(--accent-soft);
+	border-color: var(--accent);
+	color: var(--accent);
+}

@@ -1,0 +1,294 @@
+/* The same dim and blur the command palette uses. One behaviour, two panels. */
+.scrim {
+	position: fixed;
+	inset: 0;
+	z-index: 60;
+	background: rgba(14, 26, 20, 0.32);
+	backdrop-filter: blur(2px);
+}
+
+.bar {
+	display: flex;
+	align-items: center;
+	gap: var(--s-6);
+	height: 76px;
+	padding: 0 var(--s-8);
+	background: var(--canvas);
+	border-bottom: 1px solid var(--hairline);
+	flex: none;
+}
+
+.greetBlock {
+	display: flex;
+	align-items: center;
+	gap: var(--s-3);
+	min-width: 0;
+}
+
+.greet {
+	font-family: var(--font-display);
+	font-size: 22px;
+	line-height: 1.1;
+	letter-spacing: -0.3px;
+	color: var(--ink);
+	margin: 0;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+
+/* ---------------------------------------------------------------- search */
+
+.search {
+	display: flex;
+	align-items: center;
+	gap: var(--s-3);
+	flex: 1;
+	max-width: 320px;
+	margin-left: auto;
+	height: 40px;
+	padding: 0 var(--s-3) 0 var(--s-4);
+	border: 1px solid var(--hairline);
+	border-radius: var(--radius-chip);
+	background: var(--canvas-alt);
+	color: var(--ink-muted);
+	font-family: var(--font-body);
+	font-size: var(--body-sm);
+	cursor: pointer;
+	transition:
+		border-color var(--dur-ui) var(--ease),
+		background var(--dur-ui) var(--ease);
+}
+
+/* Two classes, so this beats app-lib/styles.css painting every button. */
+.bar .search:hover:not(:disabled) {
+	background: var(--canvas);
+	border-color: var(--ink-muted);
+}
+
+.searchLabel {
+	flex: 1;
+	text-align: left;
+}
+
+.kbd {
+	font-family: var(--font-body);
+	font-size: 11px;
+	font-weight: 600;
+	color: var(--ink-muted);
+	background: var(--canvas);
+	border: 1px solid var(--hairline);
+	border-radius: 5px;
+	padding: 2px 6px;
+	line-height: 1.4;
+}
+
+/* ----------------------------------------------------------------- right */
+
+.right {
+	display: flex;
+	align-items: center;
+	gap: var(--s-2);
+	flex: none;
+}
+
+.bellWrap {
+	position: relative;
+}
+
+/* Lifted over the scrim while the panel is open, so the bell stays clickable
+   and the panel stays sharp while everything behind it dims. */
+.bellWrapOpen {
+	z-index: 61;
+}
+
+.icon {
+	position: relative;
+	display: grid;
+	place-items: center;
+	width: 40px;
+	height: 40px;
+	border: none;
+	border-radius: 50%;
+	background: none;
+	color: var(--ink-muted);
+	cursor: pointer;
+	transition:
+		background var(--dur-ui) var(--ease),
+		color var(--dur-ui) var(--ease);
+}
+
+.right .icon:hover:not(:disabled) {
+	background: var(--canvas-alt);
+	color: var(--ink);
+}
+
+.dot {
+	position: absolute;
+	top: 5px;
+	right: 4px;
+	min-width: 16px;
+	height: 16px;
+	padding: 0 4px;
+	border-radius: 999px;
+	background: var(--accent);
+	color: #ffffff;
+	font-size: 10px;
+	font-weight: 700;
+	line-height: 16px;
+	text-align: center;
+	box-shadow: 0 0 0 2px var(--canvas);
+}
+
+.avatar {
+	display: grid;
+	place-items: center;
+	width: 36px;
+	height: 36px;
+	border-radius: 50%;
+	background: var(--accent);
+	color: #ffffff;
+	font-weight: 600;
+	font-size: var(--body-sm);
+	text-decoration: none;
+	flex: none;
+}
+
+/* ------------------------------------------------------------- bell popup */
+
+.pop {
+	position: absolute;
+	top: calc(100% + 10px);
+	right: 0;
+	width: 340px;
+	background: var(--canvas);
+	border-radius: var(--radius-card);
+	box-shadow: var(--shadow-pop);
+	z-index: 50;
+	overflow: hidden;
+}
+
+.popHead {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--s-4);
+	padding: var(--s-4) var(--s-4) var(--s-3);
+	border-bottom: 1px solid var(--hairline);
+}
+
+.popTitle {
+	font-weight: 600;
+	color: var(--ink);
+	font-size: var(--body-sm);
+}
+
+.popEmpty {
+	font-size: var(--body-sm);
+	color: var(--ink-muted);
+	padding: var(--s-6) var(--s-4);
+	margin: 0;
+}
+
+.popList {
+	list-style: none;
+	margin: 0;
+	padding: var(--s-2) 0;
+	max-height: 60vh;
+	overflow-y: auto;
+}
+
+.note,
+.noteRead {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	width: 100%;
+	text-align: left;
+	border: none;
+	background: none;
+	padding: var(--s-3) var(--s-4);
+	cursor: pointer;
+	font-family: var(--font-body);
+}
+
+.pop .note:hover:not(:disabled),
+.pop .noteRead:hover:not(:disabled) {
+	background: var(--canvas-alt);
+}
+
+.noteTop {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--s-3);
+}
+
+.noteTitle {
+	font-size: var(--body-sm);
+	font-weight: 600;
+	color: var(--ink);
+}
+
+.noteRead .noteTitle {
+	font-weight: 500;
+	color: var(--ink-muted);
+}
+
+/* The unread marker. A dot beside the title, not a whole coloured row. */
+.note .noteTitle::before {
+	content: "";
+	display: inline-block;
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: var(--accent);
+	margin-right: 7px;
+	vertical-align: 1px;
+}
+
+.noteAgo {
+	font-size: 11px;
+	color: var(--ink-muted);
+	flex: none;
+}
+
+.noteBody {
+	font-size: var(--body-sm);
+	line-height: 1.5;
+	color: var(--ink-muted);
+}
+
+/* ------------------------------------------------------------------- 760 */
+
+@media (max-width: 760px) {
+	.bar {
+		height: 64px;
+		padding: 0 var(--s-4);
+		gap: var(--s-3);
+	}
+
+	.greet {
+		font-size: 18px;
+	}
+
+
+	.searchLabel,
+	.kbd {
+		display: none;
+	}
+
+	.search {
+		flex: none;
+		width: 40px;
+		max-width: none;
+		padding: 0;
+		justify-content: center;
+		border-radius: 50%;
+	}
+
+	.pop {
+		width: min(340px, calc(100vw - var(--s-8)));
+	}
+}

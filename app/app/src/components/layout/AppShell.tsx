@@ -1,35 +1,125 @@
-import { NavLink, Outlet } from "react-router-dom"
+import { NavLink, Navigate, Outlet, useLocation } from "react-router-dom"
+import {
+	ArrowUpRight,
+	House,
+	Link2,
+	LifeBuoy,
+	PieChart,
+	Settings,
+	PiggyBank,
+	Rocket,
+	Split,
+	Wallet,
+	type LucideIcon,
+} from "lucide-react"
+import TopBar from "../app/TopBar"
+import {
+	useMockAccount,
+	type OnboardingStep,
+} from "../../providers/MockAccountProvider"
 import styles from "./AppShell.module.css"
 
-const NAV_ITEMS = [
-	{ to: "/home", label: "Home" },
-	{ to: "/wallet", label: "Wallet" },
-	{ to: "/settings", label: "Settings" },
+/* Haawi's dashboard shape: a dark rail down the left, the work on the right.
+   Same routes, same destinations as the old top bar. Icons are Lucide (ISC),
+   the same open set Haawi's rail uses. */
+
+type Entry = { to: string; label: string; icon: LucideIcon }
+
+const NAV_MAIN: Entry[] = [
+	{ to: "/home", label: "Home", icon: House },
+	{ to: "/wallet", label: "Wallet", icon: Wallet },
+	{ to: "/earn", label: "Earn", icon: PiggyBank },
+	{ to: "/send", label: "Send", icon: ArrowUpRight },
+	{ to: "/split", label: "Split", icon: Split },
 ]
 
+const NAV_MORE: Entry[] = [
+	{ to: "/send-out", label: "Send out", icon: Rocket },
+	{ to: "/leash", label: "Leash", icon: Link2 },
+	{ to: "/pledge", label: "Pledge", icon: PieChart },
+]
+
+/* Help then Settings, the pair every reference closes its rail with. The
+   Soroban console is a developer tool, not a place a person goes, so it lives
+   in the command palette instead of taking a seat here. */
+const NAV_FOOT: Entry[] = [
+	{ to: "/#faq", label: "Help", icon: LifeBuoy },
+	{ to: "/settings", label: "Settings", icon: Settings },
+]
+
+function Item({ to, label, icon: Icon }: Entry) {
+	return (
+		<NavLink
+			to={to}
+			className={({ isActive }) => (isActive ? styles.navActive : styles.navLink)}
+		>
+			<Icon className={styles.navIcon} size={18} strokeWidth={1.75} aria-hidden="true" />
+			<span className={styles.navLabel}>{label}</span>
+		</NavLink>
+	)
+}
+
+/** Where somebody who is signed in but not finished should be.
+
+    Keyed by the steps that can actually reach it, so adding a step to
+    OnboardingStep fails here rather than redirecting to nowhere. */
+const ONBOARDING_STEP: Record<
+	Exclude<OnboardingStep, "anonymous" | "accountReady">,
+	string
+> = {
+	signedUp: "/signup/handle",
+	handleSet: "/signup/pin",
+	pinSet: "/signup/ready",
+}
+
 export default function AppShell() {
+	const { step, hydrated } = useMockAccount()
+	const { pathname } = useLocation()
+
+	/* The signed in half of the app is behind the session. Wait until we know
+	   who you are before deciding, or a reload would bounce a signed in person
+	   out to the door they already came through. */
+	if (!hydrated) return null
+	if (step === "anonymous") {
+		return <Navigate to="/login" replace state={{ from: pathname }} />
+	}
+	/* Signed in, but the account is not finished. Coming back from Google
+	   lands here with a session and no handle, and the right answer is the
+	   next step of signing up, not the sign in page again. */
+	if (step !== "accountReady") {
+		return <Navigate to={ONBOARDING_STEP[step]} replace />
+	}
+
 	return (
 		<div className={styles.layout}>
-			<header className={styles.header}>
-				<span className={styles.logo}>Rinde</span>
-				<nav className={styles.nav}>
-					{NAV_ITEMS.map((item) => (
-						<NavLink
-							key={item.to}
-							to={item.to}
-							className={({ isActive }) =>
-								isActive ? styles.navActive : styles.navLink
-							}
-						>
-							{item.label}
-						</NavLink>
+			<aside className={styles.rail}>
+				<NavLink to="/" className={styles.logo}>
+					Rinde
+				</NavLink>
+
+				<nav className={styles.nav} aria-label="Account">
+					{NAV_MAIN.map((i) => (
+						<Item key={i.to} {...i} />
+					))}
+					<span className={styles.rule} />
+					{NAV_MORE.map((i) => (
+						<Item key={i.to} {...i} />
 					))}
 				</nav>
-				<span className="testnet-tag">Testnet</span>
-			</header>
-			<main className={styles.main}>
-				<Outlet />
-			</main>
+
+				<nav className={styles.navFoot} aria-label="Settings">
+					{NAV_FOOT.map((i) => (
+						<Item key={i.to} {...i} />
+					))}
+				</nav>
+			</aside>
+
+			<div className={styles.body}>
+				<TopBar />
+				<main className={styles.main}>
+					<Outlet />
+				</main>
+			</div>
 		</div>
 	)
 }

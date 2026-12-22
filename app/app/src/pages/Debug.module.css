@@ -1,0 +1,43 @@
+/* One row of facts per contract. Small, quiet, and monospaced where the value
+   is something you would copy rather than read. */
+
+.idRow {
+	display: flex;
+	align-items: center;
+	gap: var(--s-4);
+	flex-wrap: wrap;
+	margin-top: var(--s-3);
+}
+
+.id {
+	font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+	font-size: var(--body-sm);
+	color: var(--color-text);
+	background: var(--color-surface-strong);
+	border-radius: var(--radius-sm);
+	padding: 2px 8px;
+}
+
+.facts {
+	display: flex;
+	gap: var(--s-6);
+	margin: var(--s-4) 0 0;
+	flex-wrap: wrap;
+}
+
+.facts div {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.facts dt {
+	font-size: var(--body-sm);
+	color: var(--color-text-muted);
+}
+
+.facts dd {
+	margin: 0;
+	font-size: var(--body-sm);
+	color: var(--color-text);
+}

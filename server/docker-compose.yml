@@ -1,0 +1,15 @@
+# Postgres for local development, if you would rather not use a hosted one.
+# `docker compose up -d` and the DATABASE_URL in .env.example works as written.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: rinde
+      POSTGRES_PASSWORD: rinde
+      POSTGRES_DB: rinde_dev
+    ports:
+      - "5432:5432"
+    volumes:
+      - rinde-pg:/var/lib/postgresql/data
+volumes:
+  rinde-pg:

@@ -1,0 +1,202 @@
+import { describe, expect, it } from "vitest"
+import {
+	BLEND_POOL,
+	BLEND_REFUSALS,
+	BLEND_RESERVE,
+	BLEND_TODO,
+	BlendFund,
+	borrowRate,
+	supplyRate,
+} from "../src/fund/blend.js"
+import { venueKey, venues } from "../src/fund/index.js"
+
+/** Each test is named after what it stops happening. */
+
+/**
+ * The testnet XLM reserve, read off the pool on 2026-12-16.
+ *
+ * These are not invented numbers. They were taken from `get_reserve` against
+ * the live testnet pool, which is the only way the curve below can be checked
+ * against something other than itself.
+ */
+const XLM_CONFIG = {
+	c_factor: 9_000_000,
+	decimals: 7,
+	enabled: true,
+	index: 0,
+	l_factor: 9_000_000,
+	max_util: 9_500_000,
+	r_base: 5_000,
+	r_one: 300_000,
+	r_three: 10_000_000,
+	r_two: 2_000_000,
+	reactivity: 50,
+	supply_cap: 0n,
+	util: 5_000_000,
+}
+
+const USDC_CONFIG = {
+	...XLM_CONFIG,
+	index: 3,
+	r_base: 5_000,
+	r_one: 300_000,
+	r_two: 1_000_000,
+	r_three: 10_000_000,
+	util: 7_000_000,
+}
+
+const SCALAR_7 = 10_000_000n
+const ONE = SCALAR_7
+
+describe("Blend's interest curve", () => {
+	it("charges the base rate and nothing else when nobody has borrowed a thing", () => {
+		expect(borrowRate(XLM_CONFIG, 0n, ONE)).toBe(5_000n)
+	})
+
+	it("reaches exactly r_base plus r_one at the target, where the first slope ends", () => {
+		const target = BigInt(XLM_CONFIG.util)
+		expect(borrowRate(XLM_CONFIG, target, ONE)).toBe(
+			BigInt(XLM_CONFIG.r_base + XLM_CONFIG.r_one),
+		)
+	})
+
+	it("reaches r_base plus r_one plus r_two at 95%, where the second slope ends", () => {
+		expect(borrowRate(XLM_CONFIG, 9_500_000n, ONE)).toBe(
+			BigInt(XLM_CONFIG.r_base + XLM_CONFIG.r_one + XLM_CONFIG.r_two),
+		)
+	})
+
+	it("climbs steeply past 95%, which is the whole point of the third slope", () => {
+		const atKink = borrowRate(XLM_CONFIG, 9_500_000n, ONE)
+		const past = borrowRate(XLM_CONFIG, 9_900_000n, ONE)
+		expect(past).toBeGreaterThan(atKink * 3n)
+	})
+
+	it("never goes backwards as more of the pool is borrowed", () => {
+		let last = -1n
+		for (let util = 0n; util <= SCALAR_7; util += 100_000n) {
+			const rate = borrowRate(USDC_CONFIG, util, ONE)
+			expect(rate).toBeGreaterThanOrEqual(last)
+			last = rate
+		}
+	})
+
+	it("scales with the pool's own rate modifier rather than ignoring it", () => {
+		const plain = borrowRate(USDC_CONFIG, 8_000_000n, ONE)
+		const doubled = borrowRate(USDC_CONFIG, 8_000_000n, ONE * 2n)
+		expect(doubled).toBeGreaterThan(plain)
+	})
+})
+
+describe("what a supplier actually gets", () => {
+	const reserve = (b_supply: bigint, b_rate: bigint, d_supply: bigint, d_rate: bigint) => ({
+		asset: "C",
+		config: XLM_CONFIG,
+		scalar: 10_000_000n,
+		data: {
+			b_rate,
+			b_supply,
+			backstop_credit: 0n,
+			d_rate,
+			d_supply,
+			ir_mod: ONE,
+			last_time: 1n,
+		},
+	})
+	const pool = { bstop_rate: 1_000_000, max_positions: 8, min_collateral: 0n, oracle: "G", status: 0 }
+
+	it("pays nothing when nobody is borrowing, because the interest comes from borrowers", () => {
+		const idle = reserve(1_000_000_000n, 1_000_000_000_000n, 0n, 1_000_000_000_000n)
+		expect(supplyRate(idle, pool)).toBe(0n)
+	})
+
+	it("pays nothing out of an empty reserve rather than dividing by zero", () => {
+		const empty = reserve(0n, 1_000_000_000_000n, 0n, 1_000_000_000_000n)
+		expect(supplyRate(empty, pool)).toBe(0n)
+	})
+
+	it("is always below what borrowers pay, because only part of the pool is lent", () => {
+		const half = reserve(2_000_000_000n, 1_000_000_000_000n, 1_000_000_000n, 1_000_000_000_000n)
+		const supply = supplyRate(half, pool)
+		const borrow = borrowRate(XLM_CONFIG, 5_000_000n, ONE)
+		expect(supply).toBeLessThan(borrow)
+		expect(supply).toBeGreaterThan(0n)
+	})
+
+	it("takes the backstop's cut off the top rather than off the borrowers", () => {
+		const half = reserve(2_000_000_000n, 1_000_000_000_000n, 1_000_000_000n, 1_000_000_000_000n)
+		const withBackstop = supplyRate(half, pool)
+		const without = supplyRate(half, { ...pool, bstop_rate: 0 })
+		expect(withBackstop).toBeLessThan(without)
+	})
+
+	it("does not read a pool lent past its own supply as more than fully lent", () => {
+		const over = reserve(1_000_000_000n, 1_000_000_000_000n, 9_000_000_000n, 1_000_000_000_000n)
+		const full = reserve(1_000_000_000n, 1_000_000_000_000n, 1_000_000_000n, 1_000_000_000_000n)
+		expect(supplyRate(over, pool)).toBe(supplyRate(full, pool))
+	})
+})
+
+describe("the Blend venue", () => {
+	it("knows it cannot run on mainnet until there is a mainnet pool to run on", () => {
+		expect(new BlendFund("mainnet").configured).toBe(false)
+		expect(BLEND_POOL.mainnet).toBeNull()
+		expect(BLEND_RESERVE.mainnet).toBeNull()
+	})
+
+	it("is ready on testnet, with a pool and a reserve that were read not remembered", () => {
+		const blend = new BlendFund("testnet")
+		expect(blend.configured).toBe(true)
+		expect(blend.asset).toBe("XLM")
+		expect(BLEND_POOL.testnet).toMatch(/^C[A-Z2-7]{55}$/)
+		expect(BLEND_RESERVE.testnet?.id).toMatch(/^C[A-Z2-7]{55}$/)
+	})
+
+	it("calls itself a pool and not a fund, because it is not one", () => {
+		const said = new BlendFund("testnet").describe().toLowerCase()
+		expect(said).toContain("lending pool")
+		expect(said).not.toContain("money market")
+	})
+
+	it("says a withdrawal can be made to wait, which is the part people get caught by", () => {
+		expect(new BlendFund("testnet").describe()).toContain("wait")
+		expect(BLEND_REFUSALS[1207]).toContain("still yours")
+	})
+
+	it("takes no spread, because there is nowhere in Blend's flow to take one", async () => {
+		const rates = await new BlendFund("testnet").rates("testnet")
+		expect(rates.spreadBps).toBe(0)
+		expect(rates.netBps).toBe(rates.grossBps)
+	}, 30_000)
+
+	it("still has the mainnet work written down rather than assumed done", () => {
+		expect(BLEND_TODO.length).toBeGreaterThan(3)
+		expect(BLEND_TODO.join(" ")).toContain("spread")
+	})
+})
+
+describe("the venues on offer", () => {
+	it("is the stand-in on testnet, because testnet Blend quotes a farm rate", () => {
+		expect(venueKey("testnet")).toBe("rinde-fund")
+	})
+
+	it("is Blend on mainnet, because there is no stand-in there and never will be", () => {
+		expect(venueKey("mainnet")).toBe("blend")
+	})
+
+	it("lists every venue, so two that cannot take money are not hidden behind one that can", () => {
+		const listed = venues("testnet")
+		expect(listed.map((v) => v.key).sort()).toEqual(["benji", "blend", "rinde-fund"])
+		expect(listed.filter((v) => v.active)).toHaveLength(1)
+	})
+
+	it("does not offer a testnet stand-in on mainnet", () => {
+		expect(venues("mainnet").map((v) => v.key)).not.toContain("rinde-fund")
+	})
+
+	it("admits that BENJI cannot take money, rather than listing it as if it could", () => {
+		const benji = venues("testnet").find((v) => v.key === "benji")
+		expect(benji?.configured).toBe(false)
+		expect(benji?.active).toBe(false)
+	})
+})

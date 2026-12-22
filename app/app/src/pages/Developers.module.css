@@ -11,3 +11,14 @@
 .sub {
 	color: var(--color-text-muted);
 }
+
+/* The status above the heading. A label, not a badge: the page already says
+   what it is, and an orange pill made a roadmap note look like a warning. */
+.soon {
+	display: inline-block;
+	font-size: var(--label);
+	font-weight: 600;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--ink-muted);
+}

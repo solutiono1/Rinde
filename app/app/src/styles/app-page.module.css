@@ -1,0 +1,519 @@
+/* Shared chrome for every signed in page. One module, imported by each page,
+   so Wallet, Send, Split, Leash and Pledge cannot drift apart. */
+
+.page {
+	display: flex;
+	flex-direction: column;
+	gap: var(--s-6);
+	width: 100%;
+}
+
+/* A page that is one form and nothing else. A field 1100px wide is harder to
+   fill in, not easier, so Send keeps a column. */
+.pageNarrow {
+	max-width: 720px;
+	margin-inline: auto;
+}
+
+.head {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	align-items: center;
+	gap: var(--s-4);
+}
+
+.headIcon {
+	display: grid;
+	place-items: center;
+	width: 52px;
+	height: 52px;
+	border-radius: 15px;
+	background: var(--accent-soft);
+}
+
+.headText {
+	min-width: 0;
+}
+
+.title {
+	font-family: var(--font-display);
+	font-size: 34px;
+	line-height: 1.05;
+	letter-spacing: -0.5px;
+	color: var(--ink);
+	margin: 0;
+}
+
+.sub {
+	font-size: var(--body-sm);
+	line-height: 1.5;
+	color: var(--ink-muted);
+	margin: 6px 0 0;
+	max-width: 56ch;
+}
+
+/* --------------------------------------------------------------- cards */
+
+.card {
+	background: var(--canvas);
+	border: none;
+	border-radius: var(--radius-card);
+	box-shadow: var(--shadow-card);
+	padding: var(--s-6) var(--s-8);
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+/* A card the whole of which is a link or a button. */
+.cardAction {
+	display: block;
+	width: 100%;
+	text-align: left;
+	text-decoration: none;
+	color: inherit;
+	cursor: pointer;
+	transition:
+		box-shadow var(--dur-ui) var(--ease),
+		transform var(--dur-ui) var(--ease);
+}
+
+.cardAction:hover {
+	box-shadow: var(--shadow-card-hover);
+	transform: translateY(-1px);
+}
+
+/* The round glyph chip every reference card leads with. */
+.chip {
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	border-radius: 50%;
+	background: var(--canvas-alt);
+	color: var(--ink);
+	flex: none;
+}
+
+.chipAccent {
+	background: var(--accent-soft);
+	color: var(--accent);
+}
+
+.chipTop {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: var(--s-4);
+	margin-bottom: var(--s-6);
+}
+
+.chevron {
+	color: var(--ink-muted);
+	flex: none;
+}
+
+.tileTitle {
+	font-size: var(--body-lg);
+	font-weight: 600;
+	color: var(--ink);
+	margin: 0;
+}
+
+.tileSub {
+	font-size: var(--body-sm);
+	line-height: 1.5;
+	color: var(--ink-muted);
+	margin: var(--s-2) 0 0;
+}
+
+.tileRight {
+	text-align: right;
+	flex: none;
+}
+
+/* The two column body. Cards sit side by side above 1000px and stack below
+   it, in the order they are written.
+
+   They stretch to the same height on purpose. Pagor, Comparta and Haawi all
+   do this and it is most of why their pages look built rather than stacked: a
+   row of cards reads as one row. A short card next to a tall one, each at its
+   own height, is the ragged edge that makes a dashboard look unfinished. */
+.cols {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: var(--s-6);
+	align-items: stretch;
+}
+
+/* When one side carries the page: a form, or the list everything else is
+   about. */
+.colsLead {
+	grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+}
+
+.colsTrail {
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+}
+
+@media (max-width: 999px) {
+	.cols,
+	.colsLead,
+	.colsTrail {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+/* ------------------------------------------------------------ empty state
+
+   Haawi's empty card, measured: a round glyph chip, one line of text under it
+   and the action under that, all centred in a card that keeps its height so
+   the page does not jump when the first row arrives. */
+.emptyState {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	text-align: center;
+	gap: var(--s-3);
+	padding: var(--s-12) var(--s-4);
+	min-height: 200px;
+	flex: 1;
+}
+
+.emptyIcon {
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	border-radius: 50%;
+	background: var(--canvas-alt);
+	color: var(--ink-muted);
+	margin-bottom: var(--s-1);
+}
+
+.emptyLine {
+	font-size: var(--body-sm);
+	color: var(--ink-muted);
+	margin: 0;
+}
+
+/* The action sits a step below the line, never beside it. */
+.emptyState > :last-child:not(.emptyLine) {
+	margin-top: var(--s-2);
+}
+
+.grid2 {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: var(--s-4);
+	align-items: stretch;
+}
+
+.grid3 {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: var(--s-4);
+	align-items: stretch;
+}
+
+/* Three cards across, each wider than it is tall. Below 1000px they fall to
+   one column rather than two, because a 3 across grid reflowing to 2 leaves an
+   orphan and an orphan is what makes a row look broken. */
+.row3 {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: var(--s-6);
+	align-items: stretch;
+}
+
+/* Eight cards of wildly different height, as a settings page always is. A
+   two-column grid makes the short one grow a pool of white to match the tall
+   one next to it, so the column packs instead: every card keeps its own
+   height and the only ragged edge is the very bottom. */
+.pack {
+	columns: 2;
+	column-gap: var(--s-6);
+	margin-bottom: calc(var(--s-6) * -1);
+}
+
+.pack > * {
+	break-inside: avoid;
+	margin-bottom: var(--s-6);
+}
+
+@media (max-width: 999px) {
+	.pack {
+		columns: 1;
+	}
+}
+
+/* One card that owns its row. */
+.rowFull {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--s-6);
+}
+
+@media (max-width: 999px) {
+	.row3,
+	.grid3 {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+.sectionLabel {
+	font-family: var(--font-display);
+	font-size: var(--heading-sm);
+	color: var(--ink);
+	margin: var(--s-4) 0 0;
+}
+
+.sectionSub {
+	font-size: var(--body-sm);
+	color: var(--ink-muted);
+	margin: var(--s-2) 0 0;
+}
+
+.cardTint {
+	background: var(--tint-green);
+}
+
+.cardHead {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--s-4);
+	margin-bottom: var(--s-4);
+}
+
+.cardTitle {
+	font-family: var(--font-display);
+	font-size: var(--heading-sm);
+	color: var(--ink);
+	margin: 0;
+}
+
+.cardNote {
+	font-size: var(--body-sm);
+	line-height: 1.55;
+	color: var(--ink-muted);
+	margin: var(--s-4) 0 0;
+}
+
+/* When the note is the last thing in a card, it sits on the floor of it.
+   Cards in a row are the same height, so without this the shorter one ends in
+   a pool of white and the row stops looking like a row. */
+.card > .cardNote:last-child,
+.card > .hint:last-child {
+	margin-top: auto;
+	padding-top: var(--s-4);
+}
+
+/* --------------------------------------------------------------- forms */
+
+.form {
+	display: flex;
+	flex-direction: column;
+	gap: var(--s-4);
+}
+
+.field {
+	display: flex;
+	flex-direction: column;
+	gap: var(--s-2);
+}
+
+.fieldRow {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: var(--s-4);
+}
+
+.label {
+	font-size: var(--label);
+	font-weight: 600;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--ink-muted);
+}
+
+.hint {
+	font-size: var(--body-sm);
+	color: var(--ink-muted);
+}
+
+.error {
+	font-size: var(--body-sm);
+	color: var(--error);
+}
+
+.actions {
+	display: flex;
+	align-items: center;
+	gap: var(--s-4);
+	margin-top: var(--s-2);
+	flex-wrap: wrap;
+}
+
+/* ---------------------------------------------------------------- lists */
+
+.list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.listRow {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	gap: var(--s-4);
+	padding: var(--s-4) 0;
+	border-bottom: 1px solid var(--hairline);
+}
+
+.listRow:last-child {
+	border-bottom: none;
+}
+
+.rowLabel {
+	font-weight: 500;
+	color: var(--ink);
+}
+
+.rowMeta {
+	font-size: var(--body-sm);
+	color: var(--ink-muted);
+	margin-top: 2px;
+	overflow-wrap: anywhere;
+}
+
+.rowRight {
+	text-align: right;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: var(--s-2);
+}
+
+.amount {
+	font-weight: 600;
+	color: var(--ink);
+}
+
+.empty {
+	font-size: var(--body-sm);
+	color: var(--ink-muted);
+	padding: var(--s-4) 0;
+	margin: 0;
+}
+
+/* ---------------------------------------------------------------- pills */
+
+.pill {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--s-2);
+	font-size: var(--label);
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	padding: 3px 9px;
+	border-radius: 999px;
+	background: var(--canvas-alt);
+	color: var(--ink-muted);
+	white-space: nowrap;
+}
+
+.pillLive {
+	background: var(--accent-soft);
+	color: var(--accent);
+}
+
+.pillWarn {
+	background: var(--tint-cream);
+	color: var(--signal);
+}
+
+/* ----------------------------------------------------------------- bars */
+
+.bar {
+	height: 6px;
+	border-radius: 999px;
+	background: var(--hairline);
+	overflow: hidden;
+	width: 160px;
+}
+
+.barFill {
+	display: block;
+	height: 100%;
+	background: var(--accent);
+}
+
+/* ------------------------------------------------------------- monospace */
+
+.mono {
+	font-family: "Inconsolata", ui-monospace, SFMono-Regular, Menlo, monospace;
+	font-size: var(--body-sm);
+	color: var(--ink-muted);
+	overflow-wrap: anywhere;
+}
+
+
+/* ---------------------------------------------------------------- switch */
+
+.switchOff,
+.switchOn {
+	position: relative;
+	width: 44px;
+	height: 26px;
+	border: none;
+	border-radius: 999px;
+	cursor: pointer;
+	padding: 0;
+	flex: none;
+	transition: background var(--dur-ui) var(--ease);
+}
+
+.switchOff,
+.switchOff:hover:not(:disabled) {
+	background: var(--hairline);
+}
+
+.switchOn,
+.switchOn:hover:not(:disabled) {
+	background: var(--accent);
+}
+
+.knob {
+	position: absolute;
+	top: 3px;
+	left: 3px;
+	width: 20px;
+	height: 20px;
+	border-radius: 50%;
+	background: #ffffff;
+	transition: transform var(--dur-ui) var(--ease);
+}
+
+.switchOn .knob {
+	transform: translateX(18px);
+}
+
+/* ------------------------------------------------------------------- 640 */
+
+@media (max-width: 640px) {
+	.card {
+		padding: var(--s-6);
+	}
+
+	.fieldRow {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.bar {
+		width: 110px;
+	}
+}

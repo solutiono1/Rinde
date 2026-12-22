@@ -1,89 +1,135 @@
 import { useState } from "react"
-import { useNavigate } from "react-router-dom"
+import { Link, Navigate, useNavigate } from "react-router-dom"
 import OnboardingCard from "../../components/onboarding/OnboardingCard"
+import GoogleMark from "../../components/ui/GoogleMark"
 import { useMockAccount } from "../../providers/MockAccountProvider"
-import styles from "./SignUp.module.css"
+import { api } from "../../lib/api"
+import s from "./auth.module.css"
+
+/* Pagor's shape: the fields first, the primary button under them, Google
+   after a labelled rule. The flow behind it is unchanged, step one of four. */
 
 export default function SignUp() {
 	const navigate = useNavigate()
-	const { signUp } = useMockAccount()
+	const { signUp, step, hydrated, googleSignInUrl } = useMockAccount()
 	const [email, setEmail] = useState("")
 	const [password, setPassword] = useState("")
-	const [mode, setMode] = useState<"choose" | "email">("choose")
+	const [error, setError] = useState<string | null>(null)
+	const [busy, setBusy] = useState(false)
+	const [agreed, setAgreed] = useState(false)
 
-	function continueWithGoogle() {
-		// Real flow: Google OAuth code flow -> Auth.js session cookie
-		// (SECURITY.md §5). No chain/wallet step here at all.
-		signUp("google")
+	/* Already signed in on this browser, so there is nothing to create. */
+	if (hydrated && step === "accountReady") {
+		return <Navigate to="/home" replace />
+	}
+
+	/* A full navigation, not a fetch: Google has to see the browser, and the
+	   session cookie comes back on the redirect to us. */
+	async function withGoogle() {
+		if (!agreed) {
+			setError("Tick the box to agree before you continue.")
+			return
+		}
+		if (googleSignInUrl) {
+			/* The tick rides along to the server, because the account does
+			   not exist yet and it will not be made without it. */
+			window.location.href = api.googleUrl("/home", true)
+			return
+		}
+		await signUp("google")
 		navigate("/signup/handle")
 	}
 
-	function continueWithEmail(e: React.FormEvent) {
+	async function withEmail(e: React.FormEvent) {
 		e.preventDefault()
-		if (!email || !password) return
-		signUp("email")
+		if (!agreed) {
+			setError("Tick the box to agree before you continue.")
+			return
+		}
+		if (password.length < 12) {
+			setError("Use at least 12 characters.")
+			return
+		}
+		setError(null)
+		setBusy(true)
+		const problem = await signUp("email", email.trim().toLowerCase(), password)
+		setBusy(false)
+		if (problem) {
+			setError(problem)
+			return
+		}
 		navigate("/signup/handle")
 	}
 
 	return (
 		<OnboardingCard
 			stepIndex={0}
-			title="Create your Rinde account"
-			subtitle="No crypto wallet to set up here — that comes later, and you'll never see a seed phrase."
+			title="Create your account"
+			subtitle="No wallet to set up, and no seed phrase to write down."
 		>
-			{mode === "choose" ? (
-				<>
-					<button
-						type="button"
-						className="btn-primary"
-						onClick={continueWithGoogle}
-					>
-						Continue with Google
-					</button>
-					<button
-						type="button"
-						className="btn-secondary"
-						onClick={() => setMode("email")}
-					>
-						Continue with email
-					</button>
-				</>
-			) : (
-				<form className={styles.form} onSubmit={continueWithEmail}>
-					<label className={styles.label}>
-						Email
-						<input
-							className="rinde-input"
-							type="email"
-							value={email}
-							onChange={(e) => setEmail(e.target.value)}
-							placeholder="you@example.com"
-							required
-						/>
-					</label>
-					<label className={styles.label}>
-						Password
-						<input
-							className="rinde-input"
-							type="password"
-							value={password}
-							onChange={(e) => setPassword(e.target.value)}
-							placeholder="At least 12 characters"
-							required
-						/>
-					</label>
-					<button type="submit" className="btn-primary">
-						Create account
-					</button>
-					<button
-						type="button"
-						className="btn-link"
-						onClick={() => setMode("choose")}
-					>
-						← Back
-					</button>
-				</form>
-			)}
+			<form className={s.form} onSubmit={withEmail}>
+				<label className={s.field}>
+					<span className={s.label}>Email</span>
+					<input
+						className="rinde-input"
+						type="email"
+						autoComplete="email"
+						value={email}
+						onChange={(e) => setEmail(e.target.value)}
+						placeholder="you@example.com"
+						required
+					/>
+				</label>
+				<label className={s.field}>
+					<span className={s.label}>Password</span>
+					<input
+						className="rinde-input"
+						type="password"
+						autoComplete="new-password"
+						value={password}
+						onChange={(e) => setPassword(e.target.value)}
+						placeholder="At least 12 characters"
+						required
+					/>
+				</label>
+				<label className={s.consent}>
+					<input
+						type="checkbox"
+						checked={agreed}
+						onChange={(e) => setAgreed(e.target.checked)}
+					/>
+					<span>
+						I am 18 or over and I agree to the{" "}
+						<Link to="/terms">Terms</Link> and the{" "}
+						<Link to="/privacy">Privacy policy</Link>.
+					</span>
+				</label>
+				{error ? <p className={s.error}>{error}</p> : null}
+				<button
+					type="submit"
+					className={`btn-primary ${s.submit}`}
+					disabled={busy}
+				>
+					{busy ? "Creating your account" : "Create account"}
+				</button>
+			</form>
+
+			<p className={s.divider}>or continue with Google</p>
+
+			<button
+				type="button"
+				className={s.google}
+				onClick={withGoogle}
+				disabled={busy}
+			>
+				<span className={s.googleText}>
+					<span className={s.googleName}>Continue with Google</span>
+				</span>
+				<span className={s.googleMark}>
+					<GoogleMark size={20} />
+				</span>
+			</button>
+
 		</OnboardingCard>
 	)
 }

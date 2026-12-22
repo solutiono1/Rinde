@@ -45,3 +45,9 @@ app-lib/clients/*
 
 # TypeScript incremental build info
 *.tsbuildinfo
+
+# npm lockfile. Untracked on purpose: this repo is installed from both
+# Windows and Linux, so npm rewrites the platform specific entries on every
+# install and the file blocks pulls. Re-track it before a real deployment,
+# where a reproducible install actually matters.
+package-lock.json

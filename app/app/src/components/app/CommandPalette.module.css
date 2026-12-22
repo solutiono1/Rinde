@@ -1,0 +1,185 @@
+.backdrop {
+	position: fixed;
+	inset: 0;
+	z-index: 60;
+	background: rgba(14, 26, 20, 0.32);
+	backdrop-filter: blur(2px);
+	display: flex;
+	justify-content: center;
+	align-items: flex-start;
+	padding: 12vh var(--s-4) var(--s-4);
+}
+
+.panel {
+	width: 100%;
+	max-width: 560px;
+	background: var(--canvas);
+	border-radius: var(--radius-card);
+	box-shadow: var(--shadow-pop);
+	overflow: hidden;
+	display: flex;
+	flex-direction: column;
+	max-height: 70vh;
+}
+
+.field {
+	display: flex;
+	align-items: center;
+	gap: var(--s-3);
+	padding: var(--s-4) var(--s-6);
+	border-bottom: 1px solid var(--hairline);
+	color: var(--ink-muted);
+	flex: none;
+}
+
+.input {
+	flex: 1;
+	min-width: 0;
+	border: none;
+	outline: none;
+	background: none;
+	font-family: var(--font-body);
+	font-size: var(--body-lg);
+	color: var(--ink);
+	padding: 0;
+}
+
+/* The caret is the focus indicator here. A ring would draw a box around a
+   field that is deliberately borderless, and read as an input inside an input. */
+.panel .input:focus-visible {
+	outline: none;
+}
+
+.input::placeholder {
+	color: var(--ink-muted);
+}
+
+.kbd {
+	font-family: var(--font-body);
+	font-size: 11px;
+	font-weight: 600;
+	letter-spacing: 0.02em;
+	color: var(--ink-muted);
+	background: var(--canvas-alt);
+	border-radius: 5px;
+	padding: 2px 6px;
+	line-height: 1.4;
+}
+
+.results {
+	overflow-y: auto;
+	padding: var(--s-2) 0 var(--s-3);
+}
+
+.group {
+	font-size: var(--label);
+	font-weight: 600;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--ink-muted);
+	padding: var(--s-4) var(--s-6) var(--s-2);
+}
+
+.row,
+.rowOn {
+	display: flex;
+	align-items: center;
+	gap: var(--s-3);
+	width: 100%;
+	text-align: left;
+	border: none;
+	background: none;
+	padding: 9px var(--s-6);
+	cursor: pointer;
+	color: var(--ink);
+	font-family: var(--font-body);
+	font-size: var(--body-md);
+}
+
+/* Beats app-lib/styles.css, which paints every button on hover. */
+.results .rowOn:hover:not(:disabled),
+.results .rowOn {
+	background: var(--accent-soft);
+}
+
+.results .row:hover:not(:disabled) {
+	background: none;
+}
+
+.rowIcon {
+	display: grid;
+	place-items: center;
+	width: 28px;
+	height: 28px;
+	border-radius: 8px;
+	background: var(--canvas-alt);
+	color: var(--ink-muted);
+	flex: none;
+}
+
+.rowOn .rowIcon {
+	background: var(--canvas);
+	color: var(--accent);
+}
+
+.rowText {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	flex: 1;
+}
+
+.rowLabel {
+	font-weight: 500;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.rowHint {
+	font-size: var(--body-sm);
+	color: var(--ink-muted);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.enter {
+	color: var(--accent);
+	flex: none;
+}
+
+.none {
+	font-size: var(--body-sm);
+	color: var(--ink-muted);
+	padding: var(--s-6);
+	margin: 0;
+}
+
+.foot {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--s-4);
+	padding: var(--s-3) var(--s-6);
+	border-top: 1px solid var(--hairline);
+	font-size: var(--body-sm);
+	color: var(--ink-muted);
+	flex: none;
+}
+
+.footKeys {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+@media (max-width: 640px) {
+	.backdrop {
+		padding: var(--s-4);
+	}
+
+	.footKeys {
+		display: none;
+	}
+}
