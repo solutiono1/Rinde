@@ -33,6 +33,30 @@ supabase.com and copy the connection string it gives you.
 docker compose up -d
 ```
 
+**Local, on Windows without Docker.** Windows has no apt, and Docker Desktop
+is a large install for one database. If you have WSL, put Postgres there and
+leave everything else on Windows: the repository, Node and Vite do not move,
+and the only thing that crosses is a connection to 127.0.0.1:5432. In an
+Ubuntu tab:
+
+```bash
+sudo apt install -y postgresql
+```
+
+```bash
+sudo service postgresql start
+```
+
+```bash
+sudo -u postgres psql -c "create role rinde login password 'rinde';" -c "create database rinde_dev owner rinde;"
+```
+
+WSL does not keep the service running between sessions, so the start line is
+needed each time you open that tab. Without WSL, postgresql.org offers a zip
+of the Windows binaries with no installer and no administrator rights:
+`initdb -D C:\pgsql\data -U postgres -W`, then `pg_ctl -D C:\pgsql\data
+start`, then the same two SQL statements.
+
 Then, from this folder:
 
 ```bash
@@ -43,7 +67,9 @@ npm install
 cp .env.example .env
 ```
 
-Put your connection string in `DATABASE_URL`, then:
+All three give the database that `.env.example` already points at, so there
+is nothing to edit. A hosted one needs its connection string in
+`DATABASE_URL`. Then:
 
 ```bash
 npm run dev
