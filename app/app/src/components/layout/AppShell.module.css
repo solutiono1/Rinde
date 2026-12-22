@@ -53,8 +53,24 @@
 	gap: 2px;
 }
 
+/* Help and Settings close the rail as a pair on one line. They are not two
+   more destinations in the list above, they are the rail's utility row, and
+   stacking them read as a list that had been cut off. Two equal halves say
+   pair. The labels are short enough that centring each in its half costs no
+   room and squares the ragged left edge two unequal words would leave. */
 .navFoot {
 	margin-top: auto;
+	flex-direction: row;
+	gap: var(--s-2);
+}
+
+.navFoot .navLink,
+.navFoot .navActive {
+	flex: 1;
+	min-width: 0;
+	justify-content: center;
+	gap: var(--s-2);
+	padding: 10px var(--s-2);
 }
 
 .navLink,
