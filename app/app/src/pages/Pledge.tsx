@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react"
 import { Lock } from "lucide-react"
-import { useMockAccount } from "../providers/MockAccountProvider"
+import { useAccount } from "../providers/AccountProvider"
 import PageHead from "../components/app/PageHead"
 import PinGate from "../components/app/PinGate"
 import Empty from "../components/app/Empty"
@@ -37,7 +37,7 @@ function day(unix: number) {
 }
 
 export default function Pledge() {
-	const mock = useMockAccount()
+	const mock = useAccount()
 	const { online, balance } = mock
 
 	const [rows, setRows] = useState<PledgeRow[]>([])

@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { ArrowDownToLine, ArrowUpToLine, Plus, Target } from "lucide-react"
-import { useMockAccount } from "../providers/MockAccountProvider"
+import { useAccount } from "../providers/AccountProvider"
 import PageHead from "../components/app/PageHead"
 import Empty from "../components/app/Empty"
 import ProjectionChart from "../components/app/ProjectionChart"
@@ -29,7 +29,7 @@ export default function Earn() {
 		saveFundSettings,
 		resetFundSettings,
 		hideAmounts,
-	} = useMockAccount()
+	} = useAccount()
 
 	const cash = Math.max(0, Math.round((balance - benjiAmount) * 100) / 100)
 	const [amount, setAmount] = useState("")

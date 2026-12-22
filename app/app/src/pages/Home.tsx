@@ -13,7 +13,7 @@ import {
 	Split,
 	type LucideIcon,
 } from "lucide-react"
-import { useMockAccount } from "../providers/MockAccountProvider"
+import { useAccount } from "../providers/AccountProvider"
 import Empty from "../components/app/Empty"
 import Icon3D from "../components/ui/Icon3D"
 import { MASK, money, usd } from "../lib/money"
@@ -88,7 +88,7 @@ export default function Home() {
 		toggleHideAmounts,
 		earnApy,
 		earnedToDate,
-	} = useMockAccount()
+	} = useAccount()
 	const show = !hideAmounts
 	const cash = Math.max(0, Math.round((balance - benjiAmount) * 100) / 100)
 	const working = balance > 0 ? (benjiAmount / balance) * 100 : 0

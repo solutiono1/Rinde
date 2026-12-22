@@ -3,7 +3,7 @@ import { Link } from "react-router-dom"
 import { QRCodeSVG } from "qrcode.react"
 import { Check, Copy, Share2 } from "lucide-react"
 import PageHead from "../components/app/PageHead"
-import { useMockAccount } from "../providers/MockAccountProvider"
+import { useAccount } from "../providers/AccountProvider"
 import s from "../styles/app-page.module.css"
 import r from "./Receive.module.css"
 
@@ -12,7 +12,7 @@ import r from "./Receive.module.css"
    field: on Rinde the handle is the address, and that is the point. */
 
 export default function Receive() {
-	const { handle } = useMockAccount()
+	const { handle } = useAccount()
 	const [copied, setCopied] = useState<"handle" | "link" | null>(null)
 	const at = `@${handle || "you"}`
 	const link = `https://rinde.app/${at}`

@@ -753,7 +753,7 @@ call sends the cookie (`credentials: "include"`), and no code in the browser
 can read it, because it is HttpOnly.
 
 What moved off localStorage and onto the server: who you are, whether you are
-signed in, and which handle you hold. `MockAccountProvider` asks `/v1/me` at
+signed in, and which handle you hold. `AccountProvider` asks `/v1/me` at
 boot instead of reading a cookie it wrote itself.
 
 What is still local, and still demo: the numbers. Balance, activity, leashes,

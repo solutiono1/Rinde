@@ -2,7 +2,7 @@ import { useState } from "react"
 import { Link, Navigate, useNavigate } from "react-router-dom"
 import OnboardingCard from "../../components/onboarding/OnboardingCard"
 import GoogleMark from "../../components/ui/GoogleMark"
-import { useMockAccount } from "../../providers/MockAccountProvider"
+import { useAccount } from "../../providers/AccountProvider"
 import { api } from "../../lib/api"
 import s from "./auth.module.css"
 
@@ -11,7 +11,7 @@ import s from "./auth.module.css"
 
 export default function SignUp() {
 	const navigate = useNavigate()
-	const { signUp, step, hydrated, googleSignInUrl } = useMockAccount()
+	const { signUp, step, hydrated, googleSignInUrl } = useAccount()
 	const [email, setEmail] = useState("")
 	const [password, setPassword] = useState("")
 	const [error, setError] = useState<string | null>(null)

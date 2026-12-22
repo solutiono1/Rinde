@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { Check, Code2, Copy, ExternalLink, KeyRound, Plus, Trash2 } from "lucide-react"
-import { useMockAccount } from "../providers/MockAccountProvider"
+import { useAccount } from "../providers/AccountProvider"
 import PageHead from "../components/app/PageHead"
 import Empty from "../components/app/Empty"
 import { usd } from "../lib/money"
@@ -40,7 +40,7 @@ export default function Settings() {
 		resetDemo,
 		signOut: endSession,
 		online,
-	} = useMockAccount()
+	} = useAccount()
 	const navigate = useNavigate()
 
 	/* The account id is needed to confirm a deletion, because the PIN is tied

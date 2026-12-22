@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { Link } from "react-router-dom"
 import { ArrowDownLeft, ArrowUpRight, Banknote, Check, Clock, Coins, Copy, ExternalLink, Eye, EyeOff, Plus, Split as SplitIcon, type LucideIcon } from "lucide-react"
-import { useMockAccount } from "../providers/MockAccountProvider"
+import { useAccount } from "../providers/AccountProvider"
 import { MASK, money, units, usd } from "../lib/money"
 import s from "../styles/app-page.module.css"
 import w from "./Wallet.module.css"
@@ -46,7 +46,7 @@ export default function Wallet() {
 		hideAmounts,
 		toggleHideAmounts,
 		earnedToDate,
-	} = useMockAccount()
+	} = useAccount()
 	const [tab, setTab] = useState<Tab>("assets")
 	const [copied, setCopied] = useState<string | null>(null)
 	const stellar = chains.find((c) => c.name === "Stellar")

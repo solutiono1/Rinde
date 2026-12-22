@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { Link } from "react-router-dom"
 import { CheckCircle2 } from "lucide-react"
-import { useMockAccount } from "../providers/MockAccountProvider"
+import { useAccount } from "../providers/AccountProvider"
 import PageHead from "../components/app/PageHead"
 import PinGate from "../components/app/PinGate"
 import s from "../styles/app-page.module.css"
@@ -19,7 +19,7 @@ function money(v: number) {
 }
 
 export default function Send() {
-	const { balance, sendMoney, online } = useMockAccount()
+	const { balance, sendMoney, online } = useAccount()
 	const [stage, setStage] = useState<Stage>("compose")
 	const [to, setTo] = useState("")
 	const [amount, setAmount] = useState("")

@@ -2,7 +2,7 @@ import { useState } from "react"
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom"
 import OnboardingCard from "../../components/onboarding/OnboardingCard"
 import GoogleMark from "../../components/ui/GoogleMark"
-import { useMockAccount } from "../../providers/MockAccountProvider"
+import { useAccount } from "../../providers/AccountProvider"
 import { listKnownAccounts } from "../../lib/session"
 import s from "./auth.module.css"
 
@@ -28,7 +28,7 @@ const GOOGLE_PROBLEMS: Record<string, string> = {
 
 export default function LogIn() {
 	const navigate = useNavigate()
-	const { logIn, step, hydrated, online, googleSignInUrl } = useMockAccount()
+	const { logIn, step, hydrated, online, googleSignInUrl } = useAccount()
 	const [email, setEmail] = useState("")
 	const [password, setPassword] = useState("")
 	const [error, setError] = useState<string | null>(null)

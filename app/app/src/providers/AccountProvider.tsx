@@ -22,13 +22,24 @@ import {
 } from "../lib/session"
 
 /**
- * Client-side-only mock account state for the UX flow prototype.
+ * One account's state, read from the server when there is one.
  *
- * No backend exists yet. This is the frontend flow/UX-design pass from
- * UX.md, built before Wallet Core and the real auth/session layer. Every
- * field here gets replaced by real API calls once SECURITY.md §5 (auth)
- * and §2.3 (PIN/biometric gate) are actually implemented. Resets on reload
- * on purpose: there is nothing real to persist yet.
+ * This began as a client-side stand-in written before the backend existed,
+ * and the name said so for longer than it was true. It is now the place the
+ * app asks the API who you are, what you hold, what is earning, and what
+ * moved: signing up, signing in, the handle, the PIN, the Stellar account
+ * and its balance, the fund position, and paying a handle all go through
+ * here and reach real endpoints.
+ *
+ * What is still a stand-in, and the reason this file keeps two modes at all:
+ * when the server cannot be reached, `online` goes false and the screens
+ * fall back to demo numbers rather than showing a balance of nothing and
+ * implying the money is gone. Those numbers live in the DEMO_ constants
+ * below, they are only ever loaded behind a flag the browser sets, and
+ * anything built on them is marked so a screen never mixes the two.
+ *
+ * Activity, goals, notifications and agent passes have no endpoint yet and
+ * are local for now.
  */
 
 export type { AuthMethod } from "../lib/session"
@@ -154,7 +165,7 @@ export interface AccessToken {
 	lastUsed: string
 }
 
-interface MockAccountState {
+interface AccountState {
 	step: OnboardingStep
 	/** False until we know who you are, so guards do not redirect early. */
 	hydrated: boolean
@@ -299,7 +310,7 @@ function messageFor(error: unknown) {
 	return "Something went wrong. Try again."
 }
 
-const MockAccountContext = createContext<MockAccountState | null>(null)
+const AccountContext = createContext<AccountState | null>(null)
 
 const DEMO_ACTIVITY: ActivityEvent[] = [
 	{
@@ -505,7 +516,7 @@ function nextId(prefix: string) {
 	return `${prefix}-${Math.random().toString(36).slice(2, 9)}`
 }
 
-export function MockAccountProvider({ children }: { children: ReactNode }) {
+export function AccountProvider({ children }: { children: ReactNode }) {
 	const [step, setStep] = useState<OnboardingStep>("anonymous")
 	const [authMethod, setAuthMethod] = useState<AuthMethod | null>(null)
 	const [email, setEmail] = useState("")
@@ -895,7 +906,7 @@ export function MockAccountProvider({ children }: { children: ReactNode }) {
 
 	const displayName = name || asName(handle)
 
-	const value = useMemo<MockAccountState>(
+	const value = useMemo<AccountState>(
 		() => ({
 			step,
 			hydrated,
@@ -1384,16 +1395,16 @@ export function MockAccountProvider({ children }: { children: ReactNode }) {
 	)
 
 	return (
-		<MockAccountContext.Provider value={value}>
+		<AccountContext.Provider value={value}>
 			{children}
-		</MockAccountContext.Provider>
+		</AccountContext.Provider>
 	)
 }
 
-export function useMockAccount() {
-	const ctx = useContext(MockAccountContext)
+export function useAccount() {
+	const ctx = useContext(AccountContext)
 	if (!ctx) {
-		throw new Error("useMockAccount must be used within MockAccountProvider")
+		throw new Error("useAccount must be used within AccountProvider")
 	}
 	return ctx
 }
