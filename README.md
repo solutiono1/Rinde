@@ -60,6 +60,23 @@ Rinde has no seed phrase. An account is an email address and a PIN.
 5. **You spend.** The payment redeems exactly what it needs. There is no
    separate cash-out step.
 
+## Send to a handle
+
+<div align="center">
+<img src="docs/screens/send.png" width="880" alt="The receipt after a real payment, showing the Stellar transaction hash." />
+</div>
+
+No address to paste and no chain to pick. The handle resolves to an address
+before the PIN is asked for, because the grant that authorizes the payment is
+hashed against the address rather than the handle: one that changed hands in
+between fails the hash instead of paying the wrong person. If the balance is
+earning, the payment redeems exactly what it needs on the way out.
+
+That screenshot is a real payment between two Rinde accounts on testnet.
+Verify it:
+[`fc5d0f31…2088d`](https://stellar.expert/explorer/testnet/tx/fc5d0f3155c6647e94372298a14e47e8d8462e11356a5a8719c51a9c4792088d),
+ledger 6386910, 12.5 XLM.
+
 ## Money arrives from six chains
 
 <div align="center">
@@ -142,6 +159,7 @@ judge should know before reading them.
 | Soroban contracts | Real. Deployed to testnet, addresses above. |
 | Cross-chain arrival | Real CCTP wiring against Circle's testnet contracts. |
 | Custody | Real. Classic Stellar accounts, provisioned and never shown to the user. Not the account contract. |
+| Sending to a handle | Real. The hash above is on the testnet ledger. |
 | Balances on screen | Real testnet balances. A new account is funded by Stellar's friendbot, which grants 10,000 XLM, and testnet settles in XLM, so the figure is shown in dollars. It is not 10,000 US dollars. |
 | Earn rate | Read live from the venue. |
 | Bank transfer and card | MoonPay **sandbox** credentials. No real money moves. |
@@ -164,7 +182,7 @@ judge should know before reading them.
 - **An audit.** None of these contracts has had one.
 - **Live fiat.** Sandbox only, pending partner compliance approval.
 
-## Run it
+## How to run
 
 Three parts: Postgres, the API, the web app.
 

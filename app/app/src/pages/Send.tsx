@@ -19,13 +19,18 @@ function money(v: number) {
 }
 
 export default function Send() {
-	const { balance, sendMoney } = useMockAccount()
+	const { balance, sendMoney, online } = useMockAccount()
 	const [stage, setStage] = useState<Stage>("compose")
 	const [to, setTo] = useState("")
 	const [amount, setAmount] = useState("")
 	const [note, setNote] = useState("")
 	const [error, setError] = useState<string | null>(null)
 	const [txRef, setTxRef] = useState("")
+	const [redeemed, setRedeemed] = useState<string | null>(null)
+	const [real, setReal] = useState(false)
+	const [busy, setBusy] = useState(false)
+	/* What the server refused, which is not the same as a field being wrong. */
+	const [refusal, setRefusal] = useState<string | null>(null)
 
 	const value = Number(amount)
 
@@ -49,8 +54,18 @@ export default function Send() {
 		setStage("confirm")
 	}
 
-	function confirm() {
-		setTxRef(sendMoney(to, value, note.trim()))
+	async function confirm(pin: string) {
+		setBusy(true)
+		setRefusal(null)
+		const said = await sendMoney(to, value, note.trim(), pin)
+		setBusy(false)
+		if (!said.ok) {
+			setRefusal(said.message)
+			return
+		}
+		setTxRef(said.reference)
+		setRedeemed(said.redeemed)
+		setReal(said.real)
 		setStage("done")
 	}
 
@@ -145,8 +160,14 @@ export default function Send() {
 						<div style={{ marginTop: "var(--s-6)" }}>
 							<PinGate
 								action="Moving money asks for your PIN every time."
+								real={online}
+								busy={busy}
+								problem={refusal}
 								onConfirm={confirm}
-								onCancel={() => setStage("compose")}
+								onCancel={() => {
+									setRefusal(null)
+									setStage("compose")
+								}}
 							/>
 						</div>
 					</>
@@ -163,8 +184,28 @@ export default function Send() {
 							/>
 							Sent ${money(value)} to {to}
 						</p>
-						<p className={s.cardNote}>Reference</p>
-						<p className={s.mono}>{txRef}</p>
+						{redeemed ? (
+							<p className={s.cardNote}>
+								This redeemed {redeemed} from your earning balance. The rest is
+								still earning.
+							</p>
+						) : null}
+						<p className={s.cardNote}>
+							{real ? "Transaction" : "Reference"}
+						</p>
+						{real ? (
+							<p className={s.mono}>
+								<a
+									href={`https://stellar.expert/explorer/testnet/tx/${txRef}`}
+									target="_blank"
+									rel="noreferrer"
+								>
+									{txRef}
+								</a>
+							</p>
+						) : (
+							<p className={s.mono}>{txRef}</p>
+						)}
 						<div className={s.actions}>
 							<Link to="/home" className="btn-primary">
 								Back to home
@@ -177,6 +218,8 @@ export default function Send() {
 									setTo("")
 									setAmount("")
 									setNote("")
+									setRefusal(null)
+									setRedeemed(null)
 								}}
 							>
 								Send another

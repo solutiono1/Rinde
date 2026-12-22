@@ -216,7 +216,24 @@ interface MockAccountState {
 	/** Null on success, otherwise the sentence to show under the form. */
 	setPin: (pin: string) => Promise<string | null>
 	finishOnboarding: () => void
-	sendMoney: (to: string, amount: number, note: string) => string
+	/**
+	 * Pays a handle.
+	 *
+	 * Online this is the real thing: the handle is resolved to an address,
+	 * the PIN buys a grant hashed against that address and that amount, and
+	 * the server signs one Stellar payment. The reference that comes back is
+	 * the transaction hash, not a number this file made up. Anything the
+	 * payment had to take out of the fund comes back with it, because the
+	 * screen says that is what will happen and ought to be able to prove it.
+	 *
+	 * Offline it moves the demo numbers, as every other screen does.
+	 */
+	sendMoney: (
+		to: string,
+		amount: number,
+		note: string,
+		pin?: string,
+	) => Promise<SendResult>
 	createLeash: (input: Omit<Leash, "id" | "spent" | "revoked">) => void
 	revokeLeash: (id: string) => void
 	createPledge: (input: Omit<PledgeRecord, "id" | "status">) => void
@@ -254,6 +271,19 @@ interface MockAccountState {
 	revokeToken: (id: string) => void
 	resetDemo: () => void
 }
+
+/** What a payment came back with. */
+export type SendResult =
+	| {
+			ok: true
+			/** The Stellar transaction hash, or a demo reference when offline. */
+			reference: string
+			/** What the payment redeemed from the fund, when it had to. */
+			redeemed: string | null
+			/** False when this was the offline demo rather than a real payment. */
+			real: boolean
+	  }
+	| { ok: false; message: string }
 
 /** What claiming a handle came back with. */
 export type HandleClaim =
@@ -1084,8 +1114,70 @@ export function MockAccountProvider({ children }: { children: ReactNode }) {
 			finishOnboarding: () => {
 				setStep("accountReady")
 			},
-			sendMoney: (to, amount, note) =>
-				spend(amount, "send", note ? `Sent to ${to}, ${note}` : `Sent to ${to}`),
+			sendMoney: async (to, amount, note, pin) => {
+				const label = note ? `Sent to ${to}, ${note}` : `Sent to ${to}`
+				if (!online) {
+					return {
+						ok: true,
+						reference: spend(amount, "send", label),
+						redeemed: null,
+						real: false,
+					}
+				}
+				if (!pin) return { ok: false, message: "Confirm with your PIN." }
+
+				const asked = amount.toFixed(7)
+				let paid: Awaited<ReturnType<typeof api.pay>>
+				let destination: string
+				try {
+					/* Resolved here, before the PIN, because the grant is hashed
+					   against the address rather than the handle. A handle that
+					   changes hands between the two fails the hash instead of
+					   paying somebody else. */
+					const who = await api.person(to.trim().replace(/^@/, ""))
+					destination = who.address.toUpperCase()
+					const { grant } = await api.verifyPin(pin, "stellar.payment", {
+						destination,
+						amount: asked,
+						asset: "XLM",
+						/* The payment carries no memo, so the grant must not
+						   either, or the two hashes disagree. */
+						memo: "",
+					})
+					paid = await api.pay(grant, destination, asked)
+				} catch (error) {
+					return { ok: false, message: messageFor(error) }
+				}
+
+				/* Read both sides back. A payment changes the cash balance and,
+				   when it had to redeem, the position as well. */
+				const [position, account] = await Promise.all([
+					api.fund().catch(() => null),
+					api.stellarAccount().catch(() => null),
+				])
+				if (position) setFundInfo(position)
+				if (account?.chainReadable) {
+					const native = account.balances.find((entry) => entry.asset === "XLM")
+					setChainCash(native ? Number(native.amount) : 0)
+				}
+				setActivity((list) => [
+					{
+						id: nextId("ev"),
+						kind: "send",
+						label,
+						amount: -amount,
+						date: today(),
+						txRef: paid.hash,
+					},
+					...list,
+				])
+				return {
+					ok: true,
+					reference: paid.hash,
+					redeemed: paid.redeemed,
+					real: true,
+				}
+			},
 			createLeash: (input) => {
 				setLeashes((list) => [
 					{ ...input, id: nextId("leash"), spent: 0, revoked: false },
