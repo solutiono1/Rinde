@@ -25,6 +25,10 @@ type Step = {
 	/* The composed still for this step: the product on its backdrop. */
 	shot: string
 	alt: string
+	/* Where the object sits in the copy card. The wallet and the pie are
+	   solid shapes that covered words from the top corner, so those two sit
+	   low; the @ and the card are open enough to stay high. */
+	low?: true
 }
 
 /* Typed as a non empty tuple so the first step is a Step and not a maybe.
@@ -51,6 +55,7 @@ const STEPS: [Step, ...Step[]] = [
 		body: "Stablecoins from Solana, Ethereum, Base and Polygon, and XLM on Stellar, into one account.",
 		link: "Create your account",
 		to: "/signup",
+		low: true,
 		shot: "/img/shot/shot-arrive.webp",
 		alt: "The Rinde wallet screen, money arriving from Base, Solana, Ethereum and Polygon.",
 	},
@@ -63,6 +68,7 @@ const STEPS: [Step, ...Step[]] = [
 		body: "Your balance goes to work in a lending pool or a money market fund. The rate comes from the venue and is shown live, never promised.",
 		link: "How custody works",
 		to: "#custody",
+		low: true,
 		shot: "/img/shot/shot-earn.webp",
 		alt: "The Rinde earn screen, showing what the balance has earned.",
 	},
@@ -158,7 +164,11 @@ export default function Landing() {
 						    It was larger and hung off the corner, but the card clips
 						    its overflow, so the object read as cut rather than as
 						    bleeding. Sized to sit inside with air around it. */}
-						<Icon3D name={current.icon} size={88} className={styles.panelIcon} />
+						<Icon3D
+							name={current.icon}
+							size={88}
+							className={`${styles.panelIcon} ${current.low ? styles.panelIconLow : ""}`}
+						/>
 						<span className={`label ${styles.panelLabel}`}>{current.tab}</span>
 						<h3 className={`display-md ${styles.panelTitle}`}>{current.title}</h3>
 						<p className={styles.panelBody}>{current.body}</p>

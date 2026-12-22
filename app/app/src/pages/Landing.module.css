@@ -306,18 +306,25 @@
 /* The object sits in the field, not on the text baseline. It breaks the
    card's corner so the card reads as a window onto something, which is
    what Haawi does with its padlock. */
-/* Bottom right, not top right. In the corner above, the object sat over the
-   label, the heading and, on a narrow card, the body: the wallet covered the
-   last letters of "four chains" and the pie covered "lending pool or". The
-   bottom right of these cards is the one part with no words in it, because
-   the link that ends them is short, so the object goes there and the text is
-   never read through it. */
+/* The default is the top right corner, inside it rather than hanging off it,
+   because the card clips its overflow and a negative inset sliced the object
+   instead of bleeding it. */
 .panelIcon {
 	position: absolute;
+	top: var(--s-6);
 	right: var(--s-6);
-	bottom: var(--s-6);
 	pointer-events: none;
 	user-select: none;
+}
+
+/* The wallet and the pie are solid shapes. From the top corner they read
+   straight through the words, covering the last letters of "four chains" and
+   the whole of "lending pool or", so those two drop to the bottom right,
+   which is the one part of these cards with no words in it: the link that
+   closes them is short. */
+.panelIconLow {
+	top: auto;
+	bottom: var(--s-6);
 }
 
 /* The object accents the headline, it does not compete with it. At 260 it
@@ -341,11 +348,16 @@
 		order: -1;
 	}
 
-	/* The card gets shorter and narrower here and the link sits closer to the
-	   edge, so the object comes down with it. */
+	/* A narrow card has less room beside the words, so the object shrinks and
+	   tucks closer to whichever corner it uses. */
 	.panelIcon {
 		--icon-size: 64px;
+		top: var(--s-4);
 		right: var(--s-4);
+	}
+
+	.panelIconLow {
+		top: auto;
 		bottom: var(--s-4);
 	}
 }
