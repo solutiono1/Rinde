@@ -44,6 +44,8 @@ const WATCHERS: Record<Chain, Watcher> = {
 	ethereum: new EvmWatcher("ethereum"),
 	base: new EvmWatcher("base"),
 	polygon: new EvmWatcher("polygon"),
+	arbitrum: new EvmWatcher("arbitrum"),
+	avalanche: new EvmWatcher("avalanche"),
 	solana: new SolanaWatcher(),
 }
 
