@@ -108,12 +108,30 @@ Two layers, and they are not the same kind of thing.
 authored 880 x 580 with the fit scale pinned to 1, captured at three times
 device scale. Our own work, no licence question.
 
-**The backdrop.** A blue sky over a meadow with a footpath. Supplied composed,
-and **the source is not recorded yet**. It is not `hero-sky.webp`, which is a
-different photograph and recoloured green. Rule 3 below says read the licence
-at the source rather than infer it, and rule 1 rules out generated imagery, so
-neither can be settled from the file alone. This row is open until the
-photograph's origin and licence are filled in.
+**The backdrop.** A blue sky over a meadow with a footpath, one of the built in
+backgrounds in PostSpark, https://postspark.app, a screenshot composer. Not
+`hero-sky.webp`, which is a different photograph and recoloured green.
+
+Licence, read at the source on 2026-12-22. PostSpark's support page answers
+"Can I use PostSpark for commercial projects?" with: "You can use PostSpark
+for any purpose, including commercial projects. No restrictions - even on the
+free plan." The answers sit in collapsed panels, so they have to be opened in
+a browser; a plain fetch of the page returns the questions alone. Their terms
+of service, effective 2025-07-30, carry no clause about exports either way:
+section 2a reserves PostSpark's own intellectual property and section 2b is a
+licence from the user to them, not the other way round. The support answer is
+the grant we are relying on.
+
+One thing the site does not say, recorded so nobody assumes it was checked:
+where the backgrounds come from. No page names a stock provider, a licence for
+them, or whether any are generated. The one built in background filename
+visible on their homepage is `BUILT_IN__26-tahoe-light-6k`, and Tahoe is the
+name of macOS 26, which suggests the built in set can include operating system
+wallpapers. PostSpark can grant what it owns or licenses and no more, so if
+this particular backdrop is a third party's, their answer does not reach it.
+Low risk for a testnet build, worth closing before anything ships for real:
+either ask them which photograph it is, or recompose on a backdrop whose
+licence we already hold, the way `hero-sky.webp` was built.
 
 ### Retired
 
