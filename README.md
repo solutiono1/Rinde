@@ -1,53 +1,210 @@
+<div align="center">
+
+<img src="docs/screens/landing.webp" width="880" alt="Rinde. Four chains in, one balance out." />
+
 # Rinde
 
-**Your money, any chain, always yielding.**
+**A money app where the balance is never idle.**
 
-Rinde is a multichain money app, built Stellar-first: your balance is never
-idle. Instead of sitting in a dead stablecoin balance, your money sits in a
-productive, yield-bearing position and only converts to spendable cash at the
-exact instant you spend it — same experience as a normal balance, it was just
-never idle in between.
+_Four chains in, one balance out._
 
-Built as the launchpad MVP for **Stellar Hacks: Full Orbit**, and continued
-beyond it as a real product.
+[Architecture](internal/ARCHITECTURE.md) · [Security](internal/SECURITY.md) · [Run it](#run-it)
 
-## Status
+Stellar testnet · Protocol 30 · five Soroban contracts live
 
-🚧 **Early/planning stage.** Product, architecture, UX, and security design
-are complete — see [`internal/`](./internal) for the full set of living
-design docs. Code has not started yet; follow [`internal/ROADMAP.md`](./internal/ROADMAP.md)
-for real-time build status.
+</div>
 
-## What makes Rinde different
+---
 
-- **Its own multichain wallet.** No "connect your wallet" step, no seed
-  phrase — Rinde provisions a wallet automatically at signup, starting on
-  Stellar and built from day one as a multichain adapter.
-- **Nothing sits idle.** Balances are held productively (via Stellar's BENJI
-  tokenized money-market fund) instead of as a dead stablecoin balance.
-- **Value arrives from any chain, invisibly.** Send a stablecoin or
-  tokenized asset from Solana or Arbitrum; it lands on Stellar as a
-  spendable, productive balance — no bridge UI, no gas prompt.
-- **Four social-payments primitives**, Stellar-native: Send, Split, Leash
-  (capped/revocable spending allowances), and Pledge (goal-locked funds with
-  a witness and an automatic timeout slash).
+## The idea
 
-## For developers / agents
+Receive money, send it to a handle, split a bill, lend someone a capped
+allowance, lock funds against a goal. Ordinary things a payment app does.
 
-Rinde ships a public API and an MCP server so agents can hold and spend a
-capped, revocable allowance directly — see
-[`internal/DEV_TOOLS.md`](./internal/DEV_TOOLS.md). Not live yet; tracked in
-[`internal/ROADMAP.md`](./internal/ROADMAP.md).
+The difference is what happens in between. Every dollar you are not spending
+sits in a yield-bearing position rather than a dead balance, and a payment
+unwinds exactly the amount it needs at the moment it needs it. You never
+choose to invest and you never choose to cash out.
 
-## Docs
+Rinde settles on Stellar and is built to carry value in from other chains, so
+arriving from Solana or Base is not a bridge you operate. It is a deposit
+address.
 
-- [`internal/PRD.md`](./internal/PRD.md) — product requirements
-- [`internal/ARCHITECTURE.md`](./internal/ARCHITECTURE.md) — system design
-- [`internal/UX.md`](./internal/UX.md) — screens & flows
-- [`internal/SECURITY.md`](./internal/SECURITY.md) — custody & threat model
-- [`internal/PLAN.md`](./internal/PLAN.md) · [`internal/ROADMAP.md`](./internal/ROADMAP.md) — build plan & live status
-- [`AGENTS.md`](./AGENTS.md) — run instructions (updated as code lands)
+## The problem
 
-## License
+Real assets on-chain are idle. Only about 2.6% of tokenized stocks are used as
+DeFi collateral, and Stellar carries roughly $3-4B of real-world assets next to
+about $187M of its own DeFi TVL. The value is there and it does nothing.
 
-TBD — will be set before the hackathon submission deadline.
+Meanwhile a payment app gives you a dead balance, and a DeFi app gives you
+yield but asks you to manage positions, bridges and gas. Nobody hands a normal
+person both, and starting a crypto wallet still means an extension, a seed
+phrase and finding gas before anything works.
+
+Rinde has no seed phrase. An account is an email address and a PIN.
+
+## How it works
+
+<div align="center">
+<img src="docs/screens/home.png" width="880" alt="The Rinde home screen: total balance, what is earning, what is ready to spend." />
+</div>
+
+1. **Sign up.** Email and a password, or Google. A Stellar account is created
+   and custodied for you. No seed phrase is ever shown, because none is yours
+   to lose.
+2. **Pick a handle.** People pay `@you`, not a 56-character address.
+3. **Money arrives.** From another chain, it lands as spendable balance on
+   Stellar. No wrapped asset, no bridge holding your money.
+4. **It earns.** Idle balance goes into a lending pool or a money market fund.
+   The rate shown is the venue's, never a number Rinde promises.
+5. **You spend.** The payment redeems exactly what it needs. There is no
+   separate cash-out step.
+
+## Money arrives from six chains
+
+<div align="center">
+<img src="docs/screens/arrive.png" width="880" alt="The Arrive screen, showing deposit addresses for Stellar, Solana, Base, Ethereum, Polygon, Arbitrum and Avalanche." />
+</div>
+
+Arrival is Circle's CCTP. Dollars are burned on the chain they landed on and
+minted on Stellar, so there is no wrapped asset and no bridge's own solvency
+standing between a person and their money.
+
+| Chain | CCTP domain | Testnet |
+|---|---|---|
+| Stellar | 27 | destination |
+| Ethereum | 0 | Sepolia |
+| Avalanche | 1 | Fuji |
+| Arbitrum | 3 | Sepolia |
+| Solana | 5 | Devnet |
+| Base | 6 | Sepolia |
+| Polygon | 7 | Amoy |
+
+Every address and chain id in `server/src/chains.ts` was read off the chain or
+off Circle's own contract pages, not recalled. The USDC contracts were checked
+by calling `symbol()` and `decimals()` on each one.
+
+## The balance earns
+
+<div align="center">
+<img src="docs/screens/earn.png" width="880" alt="The Earn screen, showing the venue, the live rate and what has been earned." />
+</div>
+
+Three venues, picked by what is actually reachable on testnet rather than by
+what reads well: a Blend v2 pool, a money-market position, and a local
+stand-in. The rate on screen is read from the venue each time. Rinde does not
+quote a rate of its own and does not guarantee one.
+
+## Post-quantum signing
+
+A Rinde account is a Soroban contract account, so it can hold an **ML-DSA-65**
+key alongside Ed25519. That is CAP-0087, which landed in Protocol 30, and it
+verifies inside a contract only.
+
+This is worth stating precisely, because it is easy to overclaim. Stellar's
+transaction signature scheme is still Ed25519 and a classic `G...` account
+cannot hold a post-quantum signer today. A contract account can, and ours
+does. The contract's tests sign with a real FIPS 204 implementation rather
+than with fixtures that agree with themselves.
+
+## On testnet
+
+| Contract | Address |
+|---|---|
+| `rinde-account` | [`CBMVPFYX…FGAA`](https://stellar.expert/explorer/testnet/contract/CBMVPFYX2SDHV6BTMYQLNKDSOB6464QRH2YNCTJ4UJ5RD5OTBHDFFGAA) |
+| `rinde-leash` | [`CDQKKYMA…52AS`](https://stellar.expert/explorer/testnet/contract/CDQKKYMASVFBVWO44DT7BJEASD5YMXRS53CJ46MOPZLEFMDFDNGI52AS) |
+| `rinde-pledge` | [`CAYSDT54…3UNK`](https://stellar.expert/explorer/testnet/contract/CAYSDT54HGL4LWOVECQ2HT2TANCWUDXJDRRCSVL5EN7OUYNHHUJP3UNK) |
+| `rinde-split` | [`CBBN64WD…DYMJ`](https://stellar.expert/explorer/testnet/contract/CBBN64WD22RFQZD77EMLLMJQFMV7HO4U4Z5JG6M5A34GDPMRPQFVDYMJ) |
+| `rinde-fund` | [`CDCT33FT…MEXR`](https://stellar.expert/explorer/testnet/contract/CDCT33FTZ6L4LRUEHG6MAKNCPQSDTJ4TQQO6CQ4SX4WUEUHYPH6SMEXR) |
+
+The account contract's code hash is
+`11357417f3f429545dd86c7ac4e1c9cea484c8597c98bc126b800caa9caf6a6c`. Contracts
+move the native XLM Stellar Asset Contract,
+[`CDLZFC3S…CYSC`](https://stellar.expert/explorer/testnet/contract/CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC),
+which is a real SEP-41 token. Earn reads the Blend testnet pool
+[`CCEBVDYM…4HGF`](https://stellar.expert/explorer/testnet/contract/CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF).
+
+## What is real and what is not
+
+The screenshots above are the running app, not mockups. This section is what a
+judge should know before reading them.
+
+| Part | Today |
+|---|---|
+| Soroban contracts | Real. Deployed to testnet, addresses above. |
+| Cross-chain arrival | Real CCTP wiring against Circle's testnet contracts. |
+| Custody | Real. Keys are provisioned and never shown to the user. |
+| Balances on screen | Real testnet balances. A new account is funded by Stellar's friendbot, which grants 10,000 XLM, and testnet settles in XLM, so the figure is shown in dollars. It is not 10,000 US dollars. |
+| Earn rate | Read live from the venue. |
+| Bank transfer and card | MoonPay **sandbox** credentials. No real money moves. |
+| Connect your own wallet | Not built, by design. |
+| Mainnet | Nothing. Every mainnet address in the code is null on purpose. |
+
+## What is not there yet
+
+- **Borrow-against-asset spending.** Only redeem-at-spend ships. Borrowing
+  against the position is a fast-follow.
+- **Tokenized stocks.** The productive balance is a money-market position.
+  Stellar's tokenized equities are not mature enough to custody yet.
+- **Robinhood Chain.** It is second in our own rollout order because it
+  carries the most tokenized-stock traffic, and it cannot be built: Circle
+  does not list it in CCTP, in any domain table or contract set. The corridor
+  needs Circle to support the chain first.
+- **An audit.** None of these contracts has had one.
+- **Live fiat.** Sandbox only, pending partner compliance approval.
+
+## Run it
+
+Three parts: Postgres, the API, the web app.
+
+```bash
+git clone https://github.com/solutiono1/Rinde.git && cd Rinde
+```
+
+The API needs a database and its own environment file.
+
+```bash
+cd server && cp .env.example .env && npm install
+```
+
+Point `DATABASE_URL` at a Postgres you can reach, then start it. Migrations
+run on boot.
+
+```bash
+npm start
+```
+
+The web app is a separate workspace.
+
+```bash
+cd app && npm install && cd app && npx vite
+```
+
+Tests:
+
+```bash
+cd server && npx vitest run
+```
+
+```bash
+cd app && cargo test --workspace
+```
+
+## How it is built
+
+| Part | Made with |
+|---|---|
+| Contracts | Rust, `soroban-sdk` 30.1.0, five contracts |
+| API | Hono on Node, Postgres, Zod |
+| Chain access | `@stellar/stellar-sdk`, `viem` for EVM, `bs58` for Solana |
+| Web | React, Vite, React Router, TanStack Query, Motion |
+| Custody | Turnkey |
+| Arrival | Circle CCTP v2 |
+
+Planning documents, including the decision history behind everything above,
+are in [`internal/`](internal/).
+
+---
+
+Testnet software, unaudited, and not a bank. Rinde holds no deposits and no
+real money moves here.
