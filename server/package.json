@@ -5,9 +5,9 @@
   "type": "module",
   "description": "Rinde API: accounts, handles and sessions.",
   "scripts": {
-    "dev": "tsx watch src/index.ts",
-    "start": "tsx src/index.ts",
-    "migrate": "tsx src/migrate.ts",
+    "dev": "tsx watch --env-file-if-exists=.env src/index.ts",
+    "start": "tsx --env-file-if-exists=.env src/index.ts",
+    "migrate": "tsx --env-file-if-exists=.env src/migrate.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
