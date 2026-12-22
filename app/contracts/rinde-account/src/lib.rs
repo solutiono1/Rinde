@@ -24,7 +24,7 @@ use soroban_sdk::{
     auth::{Context, CustomAccountInterface},
     contract, contracterror, contractevent, contractimpl, contracttype,
     crypto::Hash,
-    BytesN, Env, Symbol, Vec,
+    Bytes, BytesN, Env, Symbol, Vec,
 };
 
 #[contracterror]
@@ -66,11 +66,56 @@ pub struct Signer {
 }
 
 /// One signature in the bundle handed to `__check_auth`.
+///
+/// Two schemes, because Stellar is part way through a migration. Ed25519 is
+/// what classic Stellar signs with today and what a quantum computer would
+/// eventually break. ML-DSA-65 is the post-quantum scheme Protocol 30 added
+/// in CAP-0087; it verifies inside a contract only, which is exactly what
+/// this is, so a Rinde account can hold a quantum-resistant key years before
+/// a classic G... account can.
 #[contracttype]
 #[derive(Clone)]
-pub struct AccountSignature {
-    pub key: BytesN<32>,
-    pub signature: BytesN<64>,
+pub enum AccountSignature {
+    Ed25519(BytesN<32>, BytesN<64>),
+    MlDsa65(BytesN<1952>, BytesN<3309>),
+}
+
+impl AccountSignature {
+    /// The thirty-two bytes this signature is filed under on the account.
+    ///
+    /// An ML-DSA-65 public key is 1952 bytes, which cannot be a storage key
+    /// and would be wasteful as one. So the account stores the digest of the
+    /// key and the signature carries the key itself, which the digest then
+    /// has to match. Ed25519 keys are already thirty-two bytes and stand for
+    /// themselves. Both end up in the same signer registry, with the same
+    /// weights, the same expiry and the same threshold.
+    pub(crate) fn id(&self, env: &Env) -> BytesN<32> {
+        match self {
+            AccountSignature::Ed25519(key, _) => key.clone(),
+            AccountSignature::MlDsa65(key, _) => {
+                env.crypto().sha256(&Bytes::from(key.clone())).into()
+            }
+        }
+    }
+
+    /// Checks the signature, and panics if it does not hold.
+    ///
+    /// Both host functions trap rather than return false, so a forged
+    /// signature never returns here at all.
+    fn verify(&self, env: &Env, payload: &Bytes) {
+        match self {
+            AccountSignature::Ed25519(key, signature) => {
+                env.crypto().ed25519_verify(key, payload, signature)
+            }
+            /* The context is the empty string. It is a domain separator for
+               applications that reuse one key across protocols, and a Rinde
+               key signs for this account and nothing else. */
+            AccountSignature::MlDsa65(key, signature) => {
+                env.crypto()
+                    .ml_dsa_65_verify(key, payload, signature, &Bytes::new(env))
+            }
+        }
+    }
 }
 
 #[contracttype]
@@ -351,19 +396,20 @@ impl CustomAccountInterface for RindeAccount {
         let mut total: u32 = 0;
         let mut previous: Option<BytesN<32>> = None;
         for offered in signatures.iter() {
+            let id = offered.id(&env);
             /* Strictly increasing, so the same key cannot be sent twice to
                reach the threshold on its own. */
             if let Some(last) = previous {
-                if offered.key <= last {
+                if id <= last {
                     return Err(Error::SignaturesOutOfOrder);
                 }
             }
-            previous = Some(offered.key.clone());
+            previous = Some(id.clone());
 
             let signer: Signer = env
                 .storage()
                 .instance()
-                .get(&Key::Signer(offered.key.clone()))
+                .get(&Key::Signer(id.clone()))
                 .ok_or(Error::UnknownSigner)?;
 
             if signer.expires_at != 0 {
@@ -377,8 +423,7 @@ impl CustomAccountInterface for RindeAccount {
 
             /* The host panics when this does not verify. A forged signature
                therefore never reaches the sum below. */
-            env.crypto()
-                .ed25519_verify(&offered.key, &payload, &offered.signature);
+            offered.verify(&env, &payload);
             total = total.saturating_add(signer.weight);
         }
 
