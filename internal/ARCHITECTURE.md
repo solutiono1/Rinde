@@ -322,14 +322,10 @@ attempt and writes the reason on the row; past `MAX_ATTEMPTS` the job stops
 at `blocked`. Without that, a key the process cannot open means a job the
 net retries every thirty seconds forever.
 
-**What is not built.** The cross-chain legs. A job seen on Solana, Base,
-Ethereum or Polygon goes straight to `blocked` with the reason written on
-it, because carrying it to Stellar needs a signer on the source chain and
-there is not one. `cctp.ts` carries Circle's real domain numbers (Ethereum
-0, Solana 5, Base 6, Polygon 7, Stellar 27), the testnet contract addresses,
-the Iris sandbox host, and `CCTP_TODO`, which is the list of six things
-missing. A blocked row with a sentence on it beats a spinner that never
-resolves.
+**What was not built then.** The cross-chain legs. A job seen on Solana,
+Base, Ethereum or Polygon went straight to `blocked`, because carrying it to
+Stellar needs a signer on the source chain and there was not one. Section 4.2
+is that signer.
 
 **Proved on testnet, 2026-12-17.** Five doors made. Friendbot funded the
 Stellar one; the watcher found it, the job was created, the sweep moved
@@ -445,6 +441,172 @@ called it kept (`de3f3ca8…`) and the money came back. Ada wrote a 36 XLM tab
 again was refused with "That share is already paid." Ada's balance moved by
 exactly the sum of those legs and the fees.
 
+
+### 4.2 The cross-chain legs, 2026-12-22
+
+The corridor, end to end, for the three EVM chains. Base, Ethereum and
+Polygon now carry money to Stellar on their own. Solana does not, and says so
+rather than pretending.
+
+**Everything below was read off a chain, not off a page.** Circle's
+documentation was read first and then checked, because the one value in this
+corridor that destroys money if it is wrong is a value a page could get
+wrong.
+
+| Checked | How | Answer |
+| --- | --- | --- |
+| Stellar's CCTP domain | `get_local_domain` on the MessageTransmitter | 27 |
+| CCTP version on Stellar | `get_version`, and both expected versions on the forwarder | 1, which is v2 |
+| The three Stellar contracts are one set | `get_message_transmitter` and `get_token_messenger_minter` on the forwarder | They return the other two exactly |
+| The forwarder's entry point | `stellar contract info interface` | `mint_and_forward(message: Bytes, attestation: Bytes)`, no caller argument, so anyone may submit it |
+| `receive_message`'s real shape | the same | `(caller: Address, message: Bytes, attestation: Bytes) -> bool` |
+| What CCTP mints on Stellar | `name`, `symbol`, `decimals` on the SAC | `USDC`, 7 places, issuer `GBBD47IF…FLA5`, which is a classic asset and therefore needs a trustline |
+| The EVM contracts exist | `eth_getCode` on all three testnets | 2,175 bytes each, the same address per chain, which is deliberate |
+| The EVM domains | `localDomain()` on each MessageTransmitter | 0, 6, 7, matching `chains.ts` |
+| The EVM pair belongs together | `localMessageTransmitter()` on the TokenMessenger | Points back at the MessageTransmitter |
+| It is v2 and not v1 | `feeRecipient()`, which only v2 has | Answers with an address |
+| Iris's shape | a live call against a real Base Sepolia burn | `messages[0]` with `message`, `attestation`, `eventNonce`, `status: "complete"`; 404 for a hash it has never seen |
+| What a fast transfer costs | the same reply | 239,634 of 10,000,000, about 2.4 per cent |
+
+**mintRecipient is the forwarder, never the person.** This is the one place
+a mistake is a loss rather than a failure. CCTP reads `mintRecipient` as a
+contract address on every chain, so a Stellar `G` account put there mints to
+nothing, and Circle's own documentation says those funds cannot be recovered.
+So the burn is addressed to the `CctpForwarder` contract, `destinationCaller`
+is the same address so only the forwarder can complete it, and the person's
+address rides in `hookData`: twenty-four zero bytes, a `uint32` layout
+version, a `uint32` length, then the strkey as text. `cctp.ts` owns
+`mintTarget()` and `hookFor()`; nothing else in the codebase builds either by
+hand.
+
+**Standard finality, and no fee.** `minFinalityThreshold` is 2000 and
+`maxFee` is 0. Fast attests in seconds and Circle charges a percent for
+fronting it; the money here is on its way into a lending position, not
+through a checkout, so minutes are free and a percent is not. A non-zero
+`maxFee` would be permission to take one.
+
+**Rinde pays the gas.** A door on Base holds USDC and nothing else, and a
+burn costs ETH. Asking somebody to hold ETH so they can be paid in dollars is
+the friction Rinde exists to remove, so `house_keys` holds one key per chain
+per network, made through the same custodian as every other key, and
+`fuelDoor` sends the door exactly what the next call needs plus a quarter.
+It is a hot key by design: it holds a gas float, it signs without a PIN, and
+it is on no door, so the worst a stolen one can do is spend the float.
+`GET /v1/arrivals/doors` reports each address and its balance, so an empty
+one is something somebody sees before a transfer stops.
+
+**The leg is claimed before anything is broadcast.** This is the whole of the
+double spend protection and it is the reason the state machine has a
+`bridging` state at all. A job moves `seen` to `bridging` first, then burns.
+A process that dies mid-burn therefore leaves a job at `bridging` with no
+reference, and nobody knows whether the burn went out. Retrying would burn
+twice, which is somebody's money gone; refusing would strand a transfer that
+never started. So the chain is asked: the depositor is an indexed field on
+`DepositForBurn`, so `findBurn` is one filtered query over the last two
+thousand blocks and not a scan. Found means resume at `attesting` with that
+hash. Not found means it is safe to burn.
+
+**Waiting is not failing.** An attestation that is not ready yet returns the
+job unchanged and does not spend an attempt. A standard transfer waits for
+the source chain's own finality, and a job stopped at `blocked` because it
+ran out of attempts while waiting on somebody else's clock would be stopped
+for no reason. Everything that is a real refusal still counts, and still
+stops at `MAX_ATTEMPTS`.
+
+**The trustline is opened early.** Stellar will not let an account hold a
+classic asset it has not accepted, and what CCTP mints there is one. Without
+it `mint_and_forward` reverts, cleanly and having lost nothing, which is
+still a transfer stopped for a reason we could have handled. So it is opened
+when the burn goes out rather than when the attestation lands: half a minute
+of Circle's wait is a free place to put half an XLM of reserve.
+
+**The person submits their own delivery.** `mint_and_forward` takes no
+caller, so it needs no authorisation, only a source account to pay the fee.
+That is the person's own Stellar account, which is already funded. Rinde
+does not hold a fourth funded key for it, and the only Stellar signature in
+the corridor belongs to the account being paid.
+
+#### What was proved, and what was not
+
+**The burn, proved against the deployed contract.** The exact calldata
+`bridge.ts` builds was simulated on Base Sepolia's real TokenMessenger from
+an address holding USDC, with its allowance supplied as a state override that
+was read back through `allowance()` first so a node that ignored overrides
+could not fake a pass. The storage slot for that override was found by
+measurement, not from the published source: `eth_getStorageAt` puts the
+balances mapping at slot 9, so `allowed` is slot 10.
+
+| Call | Answer |
+| --- | --- |
+| Rinde's own calldata, domain 27 | ACCEPTED, 123,026 gas |
+| The same call to domain 250 | `No TokenMessenger for domain` |
+| The v1 four argument shape | reverted |
+| The same call with no allowance | `ERC20: transfer amount exceeds allowance` |
+
+The controls are the point. Domain 250 failing on a missing TokenMessenger is
+what makes domain 27 passing mean Circle has one registered for Stellar. The
+v1 shape failing is what shows the eight argument call is not being tolerated
+by a fallback. The allowance failing is what shows the simulation really
+moves the tokens.
+
+**The delivery, proved as far as it can be without a burn of our own.**
+`mint_and_forward` was simulated on the deployed forwarder with a real
+Circle-signed attestation, pulled live from Iris for a real Base Sepolia
+burn. It is addressed to another chain, so it cannot mint; what it shows is
+that the contract decodes both `Bytes` arguments and reaches its own
+validation rather than failing on a type. It answers contract error 7302 for
+that message, 7302 for the same message with its signatures corrupted, and
+7303 for empty bytes. No host error in any case.
+
+**The legs themselves, run live on 2026-12-22.** A real account, real
+addresses, a sighting shaped exactly like the one the Base watcher writes, and
+the router driven three passes. Every leg up to the one that needs real money
+ran against the real chains:
+
+- `seen` moved to `bridging` on the first pass, claiming the leg before
+  anything was signed.
+- `findBurn` queried Base Sepolia's logs for that door and found nothing, so
+  burning was safe.
+- `readyToReceive` opened the USDC trustline on Stellar. Horizon confirms it:
+  the account now carries `USDC` issued by `GBBD47IF…FLA5` at zero, and one
+  subentry. That signature was made by the custodian and submitted for real.
+- The burn then read the door's USDC balance off Base Sepolia and refused with
+  "The door on Base holds 0 of the 5000000 this transfer is for," which is
+  true, and is the right refusal.
+- Two further passes counted attempts and left the state where it was, rather
+  than retrying a leg that cannot succeed or moving a job on a lie.
+
+`GET /v1/arrivals/doors` reports the three gas addresses, each made on that
+first read and each with a balance read live off its own chain.
+
+**Not proved: one transfer, all the way through, on testnet.** That needs
+testnet USDC on an EVM door and testnet gas on the house key, and there is no
+faucet for either that answers a server. Circle's faucet is a browser with a
+captcha. So the corridor has not carried a single real dollar, and this
+document does not say it has.
+
+To finish the proof, by hand and in this order:
+
+1. `GET /v1/arrivals/doors` and take the Base address and the Base gas address.
+2. Send Base Sepolia ETH to the gas address, from faucet.circle.com or any
+   Base Sepolia faucet. A hundredth of an ETH is far more than enough.
+3. Send testnet USDC to the Base door.
+4. `POST /v1/arrivals/check`. The job should walk `seen`, `bridging`,
+   `attesting`, `credited`, `earning`, `done`, and `GET /v1/arrivals` shows
+   each stage with the burn hash and the mint hash on it.
+
+**Known and deliberate: a bridged arrival does not go to work on testnet.**
+The sweep puts the venue's own asset to work, which on testnet is XLM, and
+what the corridor delivers is USDC. So a bridged job reaches `earning` with
+"Arrived as USDC. The testnet venue settles in XLM, so it is waiting in
+cash." rather than claiming an investment that did not happen. On mainnet
+both sides are USDC and it lines up.
+
+**Solana.** Still not built, and `canBurn` returns false for it, so a Solana
+sighting stops at `blocked` saying Rinde cannot sign there yet. A CCTP burn
+on Solana is an Anchor instruction over several program accounts, not a call
+to an address, so none of the signing or calldata here applies to it.
+
 ## 5. Data model (Postgres — read-cache only, never source of truth for money)
 
 Key tables (not exhaustive — refine during build):
@@ -461,6 +623,8 @@ Key tables (not exhaustive — refine during build):
 - `pledges` — app-level metadata over on-chain escrow (witness, deadline,
   status mirrors on-chain state).
 - `arrival_jobs` — state machine for the liquidation/bridge router (see §4).
+- `house_keys` — one key per chain per network, which pays the gas a door
+  cannot (see §4.2). No person's money is ever on one.
 - `productive_balance_snapshots` — point-in-time BENJI position size per
   account, for the "% of balance held productively" success metric (see
   `PRD.md` §7).
@@ -699,10 +863,12 @@ left in "later" status after this scope expansion.
 - [x] Custody provider: **Turnkey** (MPC/TSS), locked for MVP — see §2.3.
 - [x] Fiat partner final pick: **MoonPay**, locked 2026-12-13 — see §6.6.
 - [x] EVM chain rollout order finalized by validated real traffic — see §2.1.
-- [ ] Whether `rinde-arrival-receiver` needs to be its own on-chain contract
-      or whether crediting happens purely in the off-chain router + existing
-      `rinde-productive-balance` contract call. Lean toward the latter for
-      MVP simplicity — fewer contracts to audit-review.
+- [x] Whether `rinde-arrival-receiver` needs to be its own on-chain contract:
+      **no**, answered 2026-12-22. Circle's own `CctpForwarder` on Stellar is
+      that contract, it is already deployed, and it mints and pays the
+      recipient in one atomic call. Rinde writes no contract for this and
+      audits none. Crediting is the off-chain router calling
+      `mint_and_forward`, then the existing sweep — see §4.2.
 - [ ] Borrow-against-asset spend path's contract design (fast-follow, not
       MVP — don't block MVP build on designing this now).
 - [ ] Whether a symmetric crypto-outbound offramp (Stellar → another chain)

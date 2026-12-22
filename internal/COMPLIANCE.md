@@ -51,6 +51,14 @@ endpoints on Ethereum Sepolia, Base Sepolia, Polygon Amoy and Solana devnet,
 sign in, Resend for the one transactional email, Circle's Iris sandbox for
 CCTP attestations, and Franklin Templeton's stellar.toml for the BENJI asset.
 
+From 2026-12-22 three of those are written to as well as read. The Ethereum
+Sepolia, Base Sepolia and Polygon Amoy endpoints now receive signed
+transactions, because the cross-chain legs burn USDC on the source chain. What
+goes to them is a signed transaction and nothing else: no account id, no
+email, no handle. A public endpoint sees the door address, which is on the
+chain anyway, and its own IP log, which is the same thing every RPC call has
+always given it.
+
 **No analytics of any kind.** No Google Analytics, no pixel, no session
 recording, no error reporter. There is no third party script tag on any page.
 

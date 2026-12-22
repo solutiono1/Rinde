@@ -311,6 +311,8 @@ export type DoorFromServer = {
 	/** False when nothing on this build reads that chain yet. */
 	watched: boolean
 	carries: string
+	/** False when money put here cannot be moved off that chain yet. */
+	crosses: boolean
 }
 
 export type DoorsFromServer = {
@@ -320,6 +322,7 @@ export type DoorsFromServer = {
 		name: string
 		note: string
 		routes: { from: string; fromDomain: number; to: string; toDomain: number }[]
+		gas: { chain: string; label: string; address: string | null; balance: string | null }[]
 		missing: string[]
 	}
 }

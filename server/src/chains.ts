@@ -163,3 +163,24 @@ export function fromUnits(raw: bigint, decimals: number): string {
 		.padEnd(STELLAR_DECIMALS, "0")
 	return `${sign}${whole}.${fraction}`
 }
+
+/**
+ * The same conversion, back the other way.
+ *
+ * What goes to a chain has to be in that chain's units, and the job row holds
+ * Stellar's. For USDC the trip is lossless in both directions: six places
+ * widened to seven and narrowed again is the same number, because the seventh
+ * place of an amount that came from six is always zero.
+ *
+ * A chain that counted in more places than Stellar would lose the tail here,
+ * which is why this cuts rather than rounds, the same as `fromUnits`. Sending
+ * more than arrived is the failure worth preventing; sending a stroop less is
+ * not a failure at all.
+ */
+export function toUnits(amount: string, decimals: number): bigint {
+	const negative = amount.trimStart().startsWith("-")
+	const [whole = "0", fraction = ""] = amount.replace("-", "").split(".")
+	const places = fraction.padEnd(decimals, "0").slice(0, decimals)
+	const raw = BigInt(whole) * 10n ** BigInt(decimals) + BigInt(places || "0")
+	return negative ? -raw : raw
+}

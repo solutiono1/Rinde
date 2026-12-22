@@ -1,5 +1,6 @@
 import { Hono } from "hono"
 import { CCTP_TODO, corridor } from "../arrivals/cctp.js"
+import { houseStanding } from "../arrivals/gas.js"
 import { listArrivals } from "../arrivals/jobs.js"
 import { doorsFor, runArrivals } from "../arrivals/router.js"
 import { ARRIVAL_STAGE, type ArrivalJob } from "../arrivals/types.js"
@@ -66,6 +67,15 @@ export function arrivalRoutes() {
 				name: "Circle CCTP",
 				note: "Dollars are burned on the chain they landed on and minted on Stellar, so nothing wrapped and no bridge's own solvency in between.",
 				routes: (["solana", "base", "ethereum", "polygon"] as const).map(corridor),
+				/* An empty gas key stops every transfer out of that chain, so
+				   it is reported here rather than discovered when one stops.
+				   The address is public and the balance is public; there is
+				   nothing here a person could not read off the chain. */
+				gas: await Promise.all(
+					(["base", "ethereum", "polygon"] as const).map((chain) =>
+						houseStanding(chain, env.network),
+					),
+				),
 				missing: CCTP_TODO,
 			},
 		})

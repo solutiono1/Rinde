@@ -3,7 +3,9 @@ import { chainInfo, SOURCE_CHAINS } from "../chains.js"
 import type { Chain, Network } from "../custody/types.js"
 import { env } from "../env.js"
 import { sweepIdle } from "../fund/sweep.js"
-import { corridor } from "./cctp.js"
+import { AttestationPending, attestationFor, CCTP_DOMAINS, corridor, IrisUnavailable } from "./cctp.js"
+import { burnToStellar, BridgeBlocked, canBurn, findBurn } from "./bridge.js"
+import { deliver, DeliveryBlocked, readyToReceive } from "./deliver.js"
 import {
 	listArrivals,
 	moveJob,
@@ -140,16 +142,170 @@ export async function watchAll(
 export async function driveJob(job: ArrivalJob): Promise<ArrivalJob> {
 	let current = job
 
+	const route = corridor(current.sourceChain)
+
 	if (current.state === "seen") {
-		/* Everything before `credited` needs a signer on the source chain, and
-		   there is not one. Saying so on the row beats a spinner that never
-		   resolves, and `cctp.ts` carries the list of what is missing. */
-		const route = corridor(current.sourceChain)
-		const moved = await moveJob(current.id, "seen", {
-			to: "blocked",
-			detail: `Seen on ${route.from}. Carrying it to Stellar needs a signer on ${route.from}, which is not built yet, so it is sitting where it landed.`,
+		if (!canBurn(current.sourceChain, current.network)) {
+			/* Solana, and any chain whose endpoint or stablecoin is missing. A
+			   burn there is a different instruction set, not a different
+			   address, so there is nothing here to point at it. `CCTP_TODO`
+			   names what it would take. */
+			const moved = await moveJob(current.id, "seen", {
+				to: "blocked",
+				detail: `Seen on ${route.from}. Rinde cannot sign on ${route.from} yet, so it is sitting where it landed.`,
+			})
+			return moved ?? current
+		}
+
+		/* Claim the leg BEFORE anything is broadcast. This is the whole of the
+		   double spend protection: a process that dies mid-burn leaves a job
+		   at `bridging`, and the `bridging` branch below asks the chain what
+		   actually happened rather than burning a second time. Claiming after
+		   the broadcast would leave a job at `seen` that the safety net picks
+		   up and burns again, which is somebody's money gone twice. */
+		const claimed = await moveJob(current.id, "seen", {
+			to: "bridging",
+			detail: `Carrying ${plain(current.amount)} from ${route.from} to Stellar.`,
 		})
-		return moved ?? current
+		if (!claimed) return current
+		current = claimed
+	}
+
+	if (current.state === "bridging") {
+		const door = await findChainAccount(
+			current.accountId,
+			current.sourceChain,
+			current.network,
+		)
+		const home = await findChainAccount(current.accountId, "stellar", current.network)
+		if (!door || !home) {
+			const moved = await moveJob(current.id, "bridging", {
+				to: "blocked",
+				detail: "This account is missing an address the transfer needs.",
+			})
+			return moved ?? current
+		}
+
+		/* Either the burn already happened and this is a resumed job, or it
+		   has not and this is the first attempt. The chain is the only thing
+		   that knows which, so it is asked before anything is signed. */
+		let hash: string | null = null
+		try {
+			hash = await findBurn(door)
+		} catch {
+			/* An endpoint that will not answer is a reason to wait, never a
+			   reason to assume no burn happened. */
+			const held = await noteFailure(
+				current.id,
+				"bridging",
+				`Could not read ${route.from} to check whether the burn already went out.`,
+				MAX_ATTEMPTS,
+			)
+			return held ?? current
+		}
+
+		if (!hash) {
+			/* Opened while Circle is not yet involved, so the reserve is in
+			   place before the attestation lands rather than after. */
+			try {
+				await readyToReceive(home)
+				const burn = await burnToStellar({
+					door,
+					recipient: home.publicKey,
+					amount: current.amount,
+				})
+				hash = burn.hash
+			} catch (error) {
+				if (error instanceof BridgeBlocked || error instanceof DeliveryBlocked) {
+					const held = await noteFailure(
+						current.id,
+						"bridging",
+						error.message,
+						MAX_ATTEMPTS,
+					)
+					return held ?? current
+				}
+				throw error
+			}
+		}
+
+		const moved = await moveJob(current.id, "bridging", {
+			to: "attesting",
+			detail: `Burned on ${route.from}. Waiting on Circle to sign it.`,
+			bridgeRef: hash,
+		})
+		current = moved ?? current
+	}
+
+	if (current.state === "attesting") {
+		if (!current.bridgeRef) {
+			const moved = await moveJob(current.id, "attesting", {
+				to: "blocked",
+				detail: "This transfer is waiting on a burn it has no record of.",
+			})
+			return moved ?? current
+		}
+
+		const home = await findChainAccount(current.accountId, "stellar", current.network)
+		if (!home) {
+			const moved = await moveJob(current.id, "attesting", {
+				to: "blocked",
+				detail: "The money is on its way but this account has no Stellar address.",
+			})
+			return moved ?? current
+		}
+
+		let signed
+		try {
+			signed = await attestationFor(
+				current.network,
+				CCTP_DOMAINS[current.sourceChain],
+				current.bridgeRef,
+			)
+		} catch (error) {
+			if (error instanceof AttestationPending || error instanceof IrisUnavailable) {
+				/* A wait, not a failure, so it does not spend an attempt. A
+				   standard transfer waits for the source chain's own finality,
+				   which is minutes, and a job that ran out of attempts while
+				   waiting for somebody else's clock would be stopped for no
+				   reason. */
+				return current
+			}
+			throw error
+		}
+
+		if (signed.destinationDomain !== CCTP_DOMAINS.stellar) {
+			const moved = await moveJob(current.id, "attesting", {
+				to: "blocked",
+				detail: `Circle says that burn was addressed to domain ${signed.destinationDomain}, not Stellar.`,
+			})
+			return moved ?? current
+		}
+
+		try {
+			const delivered = await deliver({ account: home, attestation: signed, note: {} })
+			const took = BigInt(signed.feeTaken)
+			const moved = await moveJob(current.id, "attesting", {
+				to: "credited",
+				detail:
+					took > 0n
+						? `Arrived on Stellar. Circle took ${took} of it as a fee.`
+						: "Arrived on Stellar.",
+				creditRef: delivered.hash,
+			})
+			current = moved ?? current
+		} catch (error) {
+			if (error instanceof DeliveryBlocked) {
+				const held = await noteFailure(
+					current.id,
+					"attesting",
+					error.message,
+					MAX_ATTEMPTS,
+				)
+				return held ?? current
+			}
+			throw error
+		}
 	}
 
 	if (current.state === "credited") {
@@ -195,7 +351,14 @@ export async function driveJob(job: ArrivalJob): Promise<ArrivalJob> {
 						? "Too small to be worth a fee, so it is waiting in cash."
 						: swept.why === "fund-unavailable"
 							? "Arrived. The venue could not be reached, so it is in cash for now."
-							: "Arrived and already at work.",
+							: /* The sweep works on whatever the venue settles in. On
+							     testnet that is XLM and a bridged arrival is USDC, so
+							     "nothing idle" there means the dollars are sitting in
+							     the account rather than that everything is at work. */
+								current.asset !== "XLM" &&
+									chainInfo("stellar").stablecoin[current.network] === null
+								? "Arrived as USDC. The testnet venue settles in XLM, so it is waiting in cash."
+								: "Arrived and already at work.",
 			})
 			current = moved ?? current
 		}
@@ -264,8 +427,18 @@ export async function doorsFor(accountId: string, network: Network = env.network
 				explorer: info.explorer[network],
 				watched: WATCHERS[chain].ready(network),
 				/* Stellar is the destination. The rest are doors, and a door
-				   that cannot carry anything across yet says so. */
-				carries: chain === "stellar" ? "settles here" : "needs the bridge leg",
+				   Rinde cannot sign on still says so rather than implying
+				   money put there will move. */
+				carries:
+					chain === "stellar"
+						? "settles here"
+						: canBurn(chain, network)
+							? "crosses on Circle CCTP"
+							: "no signer on this chain yet",
+				/* The screen needs this as a yes or no, not as a phrase, so a
+				   door that cannot move money says so in its own words rather
+				   than inheriting a sentence written for the ones that can. */
+				crosses: chain === "stellar" ? true : canBurn(chain, network),
 			}
 		}),
 	)

@@ -14,6 +14,7 @@ import {
 	CustodianUnavailable,
 	type Chain,
 	type Custodian,
+	type EvmSignRequest,
 	type Network,
 	type SignRequest,
 } from "./types.js"
@@ -150,5 +151,34 @@ export class LocalCustodian implements Custodian {
 		)
 		tx.sign(keypair)
 		return tx.toXDR()
+	}
+
+	/**
+	 * An EIP-1559 transaction, signed.
+	 *
+	 * The same address check as the Stellar path, for the same reason: the row
+	 * says which address this key is, and if the envelope disagrees then one of
+	 * the two is wrong and signing either way would be the bug.
+	 */
+	async signEvm(request: EvmSignRequest) {
+		const secret = unwrap(request.keyRef)
+		if (!secret.startsWith("0x")) {
+			throw new CustodianUnavailable("That key is not an EVM key.")
+		}
+		const signer = privateKeyToAccount(secret as `0x${string}`)
+		if (signer.address.toLowerCase() !== request.address.toLowerCase()) {
+			throw new CustodianUnavailable("That key does not belong to that address.")
+		}
+		return signer.signTransaction({
+			type: "eip1559",
+			chainId: request.chainId,
+			nonce: request.nonce,
+			to: request.to as `0x${string}`,
+			data: request.data,
+			value: request.value,
+			gas: request.gas,
+			maxFeePerGas: request.maxFeePerGas,
+			maxPriorityFeePerGas: request.maxPriorityFeePerGas,
+		})
 	}
 }

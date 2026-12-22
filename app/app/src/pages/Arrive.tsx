@@ -405,7 +405,9 @@ export default function Arrive() {
 
 							<p className={s.cardNote}>
 								{door && door.chain !== "stellar"
-									? `${door.asset} on ${chainName} only. It crosses to Stellar through ${doors?.corridor.name ?? "Circle"}.`
+									? door.crosses
+										? `${door.asset} on ${chainName} only. It crosses to Stellar through ${doors?.corridor.name ?? "Circle"}.`
+										: `Rinde cannot move money off ${chainName} yet. Use another chain for now.`
 									: `Supported ${chainName} assets only. Anything else is lost.`}
 							</p>
 							{online ? (

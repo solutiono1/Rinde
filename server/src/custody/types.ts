@@ -40,6 +40,32 @@ export type SignRequest = {
 	network: Network
 }
 
+/**
+ * An EVM transaction, before it has a signature.
+ *
+ * Stellar signing takes a built envelope; EVM signing takes the fields and
+ * produces the envelope, because the signature covers the chain id and there
+ * is no envelope without it. So this is its own shape rather than a reuse of
+ * `SignRequest`, and the custodian returns the raw signed transaction ready to
+ * broadcast.
+ *
+ * Every number is a bigint. Gwei as a float is how a fee ends up off by a
+ * factor of a thousand, and wei does not fit in a double.
+ */
+export type EvmSignRequest = {
+	keyRef: string
+	/** The 0x address the row holds, checked against the key before signing. */
+	address: string
+	chainId: number
+	nonce: number
+	to: string
+	data: `0x${string}`
+	value: bigint
+	gas: bigint
+	maxFeePerGas: bigint
+	maxPriorityFeePerGas: bigint
+}
+
 export interface Custodian {
 	/** A short name, stored on the row and shown in the console. */
 	readonly name: string
@@ -50,6 +76,15 @@ export interface Custodian {
 	provision(accountId: string, chain: Chain, network: Network): Promise<ProvisionedKey>
 	/** Returns the same envelope with our signature added. */
 	sign(request: SignRequest): Promise<string>
+	/**
+	 * Returns a signed, broadcastable EVM transaction.
+	 *
+	 * Separate from `sign` because the two chains disagree about what a
+	 * signature is over, and because a custodian can hold Stellar keys without
+	 * holding EVM ones. One that cannot do this throws CustodianUnavailable,
+	 * and the bridge leg stops with that sentence on the row.
+	 */
+	signEvm(request: EvmSignRequest): Promise<`0x${string}`>
 }
 
 export class CustodianUnavailable extends Error {}

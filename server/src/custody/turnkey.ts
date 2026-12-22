@@ -29,6 +29,7 @@ export const TURNKEY_TODO = [
 	"Set TURNKEY_ORGANIZATION_ID, TURNKEY_API_PUBLIC_KEY and TURNKEY_API_PRIVATE_KEY.",
 	"Implement provision as create-sub-organization plus create-wallet with a Stellar account.",
 	"Implement sign as sign-raw-payload over the transaction hash, then attach the signature to the envelope.",
+	"Implement signEvm as a secp256k1 wallet account per EVM chain plus sign-transaction, which is a different curve and a different activity from the Stellar one.",
 	"Point the signing log's custodian column at it and check a real signature lands on testnet.",
 ] as const
 
@@ -62,6 +63,10 @@ export class TurnkeyCustodian implements Custodian {
 	}
 
 	async sign(): Promise<never> {
+		this.refuse()
+	}
+
+	async signEvm(): Promise<never> {
 		this.refuse()
 	}
 }
