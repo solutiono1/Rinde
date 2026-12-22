@@ -5,7 +5,6 @@ import { useMockAccount } from "../../providers/MockAccountProvider"
 import { greet } from "../../lib/greeting"
 import CommandPalette from "./CommandPalette"
 import s from "./TopBar.module.css"
-import OfflineNote from "../ui/OfflineNote"
 
 /* The signed in header. Greeting on the left, jump to in the middle, bell
    and avatar on the right, the way Comparta holds it. */
@@ -85,7 +84,6 @@ export default function TopBar() {
 			<header className={s.bar}>
 				<div className={s.greetBlock}>
 					<p className={s.greet}>{greet(name, now)}</p>
-					<OfflineNote />
 				</div>
 
 				<button

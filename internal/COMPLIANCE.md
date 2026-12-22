@@ -166,6 +166,25 @@ session row under "What we hold", which it did not before. Four tests in
 window stays, a row one day past it goes, a revoked session survives until
 the grace period runs out, and a 900 day old deletion record is untouched.
 
+## Changed after the pass, on purpose
+
+The orange testnet badge is gone from the product, and so are the three
+buttons that wore it: "Fill with demo data" on Home, "Simulate an incoming
+payment" on Receive and "Reset demo" in Settings. `simulateFunding` went with
+them, having no other caller.
+
+The in app note that said "No server. Demo data." when the API does not
+answer was removed too, at the owner's direction, after a step where it was
+made quiet rather than orange. The consequence is worth writing down rather
+than discovering later: when the API is down the app still falls back to its
+own demo balances and history, and from 2026-12-22 nothing on those screens
+says so. The disclosures that remain are the marketing footer, which says
+this is a testnet build where no real money moves, and the Settings custody
+card, which says the balance above is test money. Neither is on the Home or
+Wallet screen, so a person looking at a demo balance there has nothing
+telling them it is not real. Putting a line back, somewhere quieter than the
+top bar, is the obvious fix if that ever matters.
+
 ## Still open
 
 - None of this has been reviewed by a lawyer.

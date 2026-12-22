@@ -1,6 +1,5 @@
 import { Link, Outlet, useLocation } from "react-router-dom"
 import styles from "./OnboardingLayout.module.css"
-import OfflineNote from "../ui/OfflineNote"
 
 /* Barister's sign in layout: a full bleed photograph on the left carrying the
    wordmark and the promise, the form alone on the right. The flow and the step
@@ -51,7 +50,6 @@ export default function OnboardingLayout() {
 				<div className={styles.panelInner}>
 					<Outlet />
 				</div>
-				<OfflineNote className={styles.offline} />
 				{other ? (
 					<p className={styles.other}>
 						{other.lead} <Link to={other.to}>{other.label}</Link>
