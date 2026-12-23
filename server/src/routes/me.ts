@@ -9,7 +9,7 @@ import { fund } from "../fund/index.js"
 import { FundUnavailable } from "../fund/types.js"
 import { actionHash, consumeGrant, GRANT_MESSAGE } from "../grants.js"
 import { HandleUnavailable, claimHandle, handleFor } from "../handles.js"
-import { spendableFrom } from "../fund/spend.js"
+import { spendableCash } from "../fund/spend.js"
 import { lookupAccount } from "../stellar.js"
 import { requireSession, type AppEnv } from "../middleware.js"
 import { clearedCookie } from "../sessions.js"
@@ -162,7 +162,6 @@ async function moneyLeft(accountId: string): Promise<Standing | null> {
 	if (!account) return null
 
 	const onChain = await lookupAccount(account.publicKey, env.network)
-	const cash = spendableFrom(onChain.balances)
 
 	let earning = 0
 	try {
@@ -173,6 +172,11 @@ async function moneyLeft(accountId: string): Promise<Standing | null> {
 		}
 		throw error
 	}
+
+	/* The headroom only applies once there is a position to redeem from, so
+	   what is shown as cash is what can actually be spent without stranding
+	   the rest behind a fee the account cannot pay. */
+	const cash = spendableCash(onChain.balances, earning)
 
 	/* A funded Stellar account cannot go to zero: the base reserve stays
 	   locked whatever happens. Below a tenth of an XLM of spendable cash is
