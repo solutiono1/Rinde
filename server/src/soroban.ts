@@ -162,8 +162,30 @@ function resourcesOf(data: xdr.SorobanTransactionData): Resources {
 	}
 }
 
+/**
+ * The largest number the transaction's fee field can hold.
+ *
+ * assembleTransaction adds the inclusion fee and the resource fee together and
+ * puts the total in a uint32. Past this it does not clamp or warn, it throws,
+ * and the throw surfaces to the person as "could not reach Stellar", which is
+ * not what happened.
+ */
+const MAX_FEE = 4_294_967_295
+
 /** The simulation's own numbers, with room to move. */
-function withSlack(simulation: Api.SimulateTransactionSuccessResponse) {
+function withSlack(
+	simulation: Api.SimulateTransactionSuccessResponse,
+	inclusionFee: number,
+) {
+	const measured = Number(simulation.minResourceFee ?? "0")
+	const padded = Math.ceil(measured * RESOURCE_SLACK)
+
+	/* The slack is a courtesy against a ledger moving underneath us, so it is
+	   dropped rather than allowed to tip a transaction over the fee ceiling.
+	   A call measured just under the edge would otherwise be refused for the
+	   padding alone, which is a worse failure than the drift it guards. */
+	if (inclusionFee + padded > MAX_FEE) return simulation
+
 	const built = simulation.transactionData.build()
 	const resources = resourcesOf(built)
 	const data = new SorobanDataBuilder(built)
@@ -172,9 +194,7 @@ function withSlack(simulation: Api.SimulateTransactionSuccessResponse) {
 			resources.diskReadBytes,
 			resources.writeBytes,
 		)
-		.setResourceFee(
-			BigInt(Math.ceil(Number(simulation.minResourceFee ?? "0") * RESOURCE_SLACK)),
-		)
+		.setResourceFee(BigInt(padded))
 	return { ...simulation, transactionData: data }
 }
 
@@ -295,7 +315,22 @@ export async function invoke(
 		if (Api.isSimulationError(simulation)) {
 			throw new ContractRefused(simulation.error, refusalCode(simulation.error))
 		}
-		prepared = assembleTransaction(tx, withSlack(simulation)).build().toXDR()
+
+		/* A call can cost more than the fee field can carry, whatever we do
+		   with the slack: the fund's deposit has been measured at 31 billion
+		   stroops when its accrual had gone a week untouched. Said plainly
+		   here, because the alternative is a uint32 overflow out of the SDK
+		   reported to the person as a network problem. */
+		const inclusionFee = Number(tx.fee)
+		if (inclusionFee + Number(simulation.minResourceFee ?? "0") > MAX_FEE) {
+			throw new ContractRefused(
+				"That costs more in network fees than one transaction can carry. Nothing moved.",
+				null,
+			)
+		}
+		prepared = assembleTransaction(tx, withSlack(simulation, inclusionFee))
+			.build()
+			.toXDR()
 	} catch (error) {
 		if (error instanceof ContractRefused) {
 			await fail("refused", error.message)

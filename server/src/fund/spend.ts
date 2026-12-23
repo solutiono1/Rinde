@@ -32,6 +32,58 @@ const BASE_ENTRIES = 2
 /** Enough for this payment and a redemption before it. */
 const FEE_HEADROOM = 0.01
 
+/**
+ * What a Soroban contract call costs the account that signs it.
+ *
+ * A classic payment costs a ten-thousandth of a stroop, and FEE_HEADROOM
+ * covers that with room to spare. A contract call is nothing like it. A
+ * deposit into the fund simulates at around 14 XLM on testnet, and one whose
+ * accrual had gone a week without being touched charged 3262 XLM.
+ *
+ * The sweep used to hold back the base reserve and the float and nothing else,
+ * about three XLM, then hand everything above it to a contract call costing
+ * far more than that. The account could not pay for the very transaction that
+ * moved its money, so the token contract refused it with "resulting balance is
+ * not within the allowed range" and no deposit ever landed.
+ *
+ * Sized for testnet, where these fees are measured. Mainnet resource fees are
+ * far smaller, so this is worth measuring again before it goes there.
+ */
+const DEFAULT_INVOKE_HEADROOM = 100
+
+/**
+ * How much to hold back, in XLM.
+ *
+ * The default is measured on testnet. Mainnet resource fees are far smaller
+ * and this has not been measured there, so rather than invent a number the
+ * value is left settable: FUND_INVOKE_HEADROOM overrides it. Holding back too
+ * much is the safe direction, since the money stays the person's either way.
+ */
+export function invokeHeadroom(): number {
+	const asked = Number(process.env.FUND_INVOKE_HEADROOM)
+	return Number.isFinite(asked) && asked >= 0 ? asked : DEFAULT_INVOKE_HEADROOM
+}
+
+/**
+ * What can leave the account, with a contract call's fee held back.
+ *
+ * An account with nothing earning needs no headroom: nothing it is about to
+ * do is a contract call, and holding back a hundred XLM from someone who
+ * holds a hundred and three would read as the product being broken. One with
+ * money in the fund does need it, because the payment that empties its cash
+ * is the payment that leaves the redemption unaffordable, and the money is
+ * then stuck behind a fee the account cannot pay.
+ */
+export function spendableCash(
+	balances: { asset: string; amount: string }[],
+	earning: number,
+	subentries = 0,
+): number {
+	const cash = spendableFrom(balances, subentries)
+	if (earning <= 0) return cash
+	return Math.max(0, cash - invokeHeadroom())
+}
+
 export function spendableFrom(balances: { asset: string; amount: string }[], subentries = 0) {
 	const native = balances.find((entry) => entry.asset === "XLM")
 	if (!native) return 0
@@ -57,29 +109,44 @@ export async function coverPayment(
 ): Promise<Cover> {
 	const wanted = Number(amount)
 	const onChain = await lookupAccount(account.publicKey, account.network)
-	const cash = spendableFrom(onChain.balances)
-	if (cash >= wanted) return { ok: true, redeemed: null, hash: null }
+	const gross = spendableFrom(onChain.balances)
 
-	const short = wanted - cash
+	/* Clears without reading the position when the cash covers the payment
+	   even with the headroom held back, which is the common case and saves a
+	   call to the venue. Below that the position decides both whether the
+	   headroom applies and whether there is anything to redeem. */
+	if (gross - invokeHeadroom() >= wanted) {
+		return { ok: true, redeemed: null, hash: null }
+	}
+
 	const productive = fund()
-
 	let earning = 0
 	try {
 		earning = Number((await productive.position(account)).shares)
 	} catch (error) {
 		if (error instanceof FundUnavailable) {
-			return { ok: false, short: short.toFixed(7), earning: "0" }
+			return { ok: false, short: (wanted - gross).toFixed(7), earning: "0" }
 		}
 		throw error
 	}
 
-	if (earning < short) {
-		return { ok: false, short: short.toFixed(7), earning: earning.toFixed(7) }
+	const cash = earning > 0 ? Math.max(0, gross - invokeHeadroom()) : gross
+	if (cash >= wanted) return { ok: true, redeemed: null, hash: null }
+
+	const short = wanted - cash
+
+	/* The redemption is itself a contract call and its fee comes out of the
+	   same account, so redeeming exactly the shortfall leaves the payment
+	   short by that fee. The headroom is redeemed alongside it: anything the
+	   fee does not take is swept back out next time. */
+	const needed = short + invokeHeadroom()
+	if (earning < needed) {
+		return { ok: false, short: needed.toFixed(7), earning: earning.toFixed(7) }
 	}
 
 	/* Round the redemption up to the stroop so a rounding error cannot leave
 	   the payment one unit short and send us round this loop twice. */
-	const redeemed = (Math.ceil(short * 1e7) / 1e7).toFixed(7)
+	const redeemed = (Math.ceil(needed * 1e7) / 1e7).toFixed(7)
 	const hash = await productive.redeem(account, redeemed, {
 		...note,
 		action: "fund.redeem",
