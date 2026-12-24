@@ -2,7 +2,7 @@ import { Hono } from "hono"
 import { z } from "zod"
 import { findChainAccount } from "../chain-accounts.js"
 import { env } from "../env.js"
-import { fund, venueKey, venues } from "../fund/index.js"
+import { borrowable, fund, venueKey, venues } from "../fund/index.js"
 import { BLEND_REFUSALS } from "../fund/blend.js"
 import { FUND_REFUSALS } from "../fund/demo.js"
 import {
@@ -208,6 +208,104 @@ export function fundRoutes() {
 		try {
 			const hash = await fund().redeem(account, amount, { action: "fund.redeem", ...meta(c) })
 			return c.json({ amount, hash })
+		} catch (error) {
+			const said = refusal(error)
+			if (said) return c.json(said, 400)
+			throw error
+		}
+	})
+
+	/**
+	 * What is owed against the position, and what more could be drawn.
+	 *
+	 * A venue that cannot lend answers with `available: false` rather than an
+	 * error, because not being able to borrow is a fact about the venue and
+	 * not a fault the person should see as one.
+	 */
+	app.get("/loan", async (c) => {
+		const session = c.get("session")!
+		const account = await findChainAccount(session.accountId, "stellar", env.network)
+		if (!account) return c.json({ error: "Your Rinde address is not set up yet." }, 409)
+
+		const venue = borrowable()
+		if (!venue) {
+			return c.json({
+				available: false,
+				why: `${fund().name} holds a balance but has no lending market behind it, so there is nothing to borrow against.`,
+			})
+		}
+		try {
+			return c.json({ available: true, ...(await venue.loan(account)) })
+		} catch (error) {
+			const said = refusal(error)
+			if (said) return c.json(said, 400)
+			throw error
+		}
+	})
+
+	/** Drawing against the position instead of selling it, confirmed with the PIN. */
+	app.post("/borrow", async (c) => {
+		const body = z
+			.object({ grant: z.string().min(1).max(200), amount: AMOUNT })
+			.safeParse(await c.req.json().catch(() => null))
+		if (!body.success) return c.json({ error: "Give an amount." }, 400)
+
+		const session = c.get("session")!
+		const account = await findChainAccount(session.accountId, "stellar", env.network)
+		if (!account) return c.json({ error: "Your Rinde address is not set up yet." }, 409)
+
+		const venue = borrowable()
+		if (!venue) return c.json({ error: "There is nothing to borrow against here." }, 409)
+
+		const amount = Number(body.data.amount).toFixed(7)
+		if (!(Number(amount) > 0)) return c.json({ error: "Enter an amount above zero." }, 400)
+
+		const spent = await consumeGrant(
+			body.data.grant,
+			session.accountId,
+			"fund.borrow",
+			actionHash("fund.borrow", { amount, asset: fund().asset }),
+		)
+		if (!spent.ok) return c.json({ error: GRANT_MESSAGE[spent.reason] }, 403)
+
+		try {
+			const hash = await venue.borrow(account, amount, { action: "fund.borrow", ...meta(c) })
+			return c.json({ amount, hash, loan: await venue.loan(account) })
+		} catch (error) {
+			const said = refusal(error)
+			if (said) return c.json(said, 400)
+			throw error
+		}
+	})
+
+	/** Paying a loan back, confirmed with the PIN. */
+	app.post("/repay", async (c) => {
+		const body = z
+			.object({ grant: z.string().min(1).max(200), amount: AMOUNT })
+			.safeParse(await c.req.json().catch(() => null))
+		if (!body.success) return c.json({ error: "Give an amount." }, 400)
+
+		const session = c.get("session")!
+		const account = await findChainAccount(session.accountId, "stellar", env.network)
+		if (!account) return c.json({ error: "Your Rinde address is not set up yet." }, 409)
+
+		const venue = borrowable()
+		if (!venue) return c.json({ error: "There is nothing owed here." }, 409)
+
+		const amount = Number(body.data.amount).toFixed(7)
+		if (!(Number(amount) > 0)) return c.json({ error: "Enter an amount above zero." }, 400)
+
+		const spent = await consumeGrant(
+			body.data.grant,
+			session.accountId,
+			"fund.repay",
+			actionHash("fund.repay", { amount, asset: fund().asset }),
+		)
+		if (!spent.ok) return c.json({ error: GRANT_MESSAGE[spent.reason] }, 403)
+
+		try {
+			const hash = await venue.repay(account, amount, { action: "fund.repay", ...meta(c) })
+			return c.json({ amount, hash, loan: await venue.loan(account) })
 		} catch (error) {
 			const said = refusal(error)
 			if (said) return c.json(said, 400)

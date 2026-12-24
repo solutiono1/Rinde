@@ -1,6 +1,6 @@
 import type { ChainAccount } from "../chain-accounts.js"
 import { lookupAccount } from "../stellar.js"
-import { fund } from "./index.js"
+import { borrowable, fund } from "./index.js"
 import { FundUnavailable, type InvokeNote } from "./types.js"
 
 /**
@@ -93,7 +93,7 @@ export function spendableFrom(balances: { asset: string; amount: string }[], sub
 
 export type Cover =
 	| { ok: true; redeemed: string | null; hash: string | null }
-	| { ok: false; short: string; earning: string }
+	| { ok: false; short: string; earning: string; locked?: string }
 
 /**
  * Makes sure an amount is actually spendable, redeeming the gap if there is one.
@@ -140,8 +140,32 @@ export async function coverPayment(
 	   short by that fee. The headroom is redeemed alongside it: anything the
 	   fee does not take is swept back out next time. */
 	const needed = short + invokeHeadroom()
-	if (earning < needed) {
-		return { ok: false, short: needed.toFixed(7), earning: earning.toFixed(7) }
+
+	/* A loan is secured on the position, so not all of it is the person's to
+	   take back: redeeming the collateral out from under a loan is how an
+	   ordinary payment turns into a liquidation. What is free comes from the
+	   venue, which is the one that knows the prices it will be liquidated on. */
+	let free = earning
+	const lender = borrowable()
+	if (lender) {
+		try {
+			const state = await lender.loan(account)
+			if (Number(state.debt) > 0) free = Number(state.redeemable)
+		} catch (error) {
+			/* A venue that cannot price the loan right now is not a venue to
+			   redeem against on a guess. */
+			if (!(error instanceof FundUnavailable)) throw error
+			free = 0
+		}
+	}
+
+	if (free < needed) {
+		return {
+			ok: false,
+			short: needed.toFixed(7),
+			earning: earning.toFixed(7),
+			...(free < earning ? { locked: (earning - free).toFixed(7) } : {}),
+		}
 	}
 
 	/* Round the redemption up to the stroop so a rounding error cannot leave

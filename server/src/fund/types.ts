@@ -70,6 +70,12 @@ export type FundLoan = {
 	collateral: string
 	/** What could still be drawn right now, after Rinde's own cap. */
 	borrowable: string
+	/**
+	 * How much of the position can leave without breaching the cap, in the
+	 * position's own asset. A loan is secured on the collateral, so taking
+	 * the collateral out from under it is how a person gets liquidated.
+	 */
+	redeemable: string
 	/** Debt over collateral, as a fraction. Zero when nothing is owed. */
 	ltv: number
 	/** The fraction Rinde refuses above. */

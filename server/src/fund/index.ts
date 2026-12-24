@@ -3,7 +3,7 @@ import type { Network } from "../custody/types.js"
 import { BenjiFund } from "./benji.js"
 import { BlendFund } from "./blend.js"
 import { DemoFund } from "./demo.js"
-import type { Fund } from "./types.js"
+import type { Borrowable, Fund } from "./types.js"
 
 /**
  * Where an idle balance goes to work.
@@ -116,3 +116,18 @@ export * from "./types.js"
 export { BENJI_ISSUER, BENJI_CODE, BENJI_TODO } from "./benji.js"
 export { BLEND_POOL, BLEND_RESERVE, BLEND_TODO, BLEND_REFUSALS } from "./blend.js"
 export { FUND_REFUSALS, FUND_CONTRACT } from "./demo.js"
+
+/**
+ * The venue, if it can lend against a position rather than only sell it.
+ *
+ * Not every venue can. The testnet stand-in holds a balance and nothing more,
+ * and BENJI is a fund share with no lending market behind it. Callers get null
+ * and say so, rather than offering a loan that cannot be drawn.
+ */
+export function borrowable(): Borrowable | null {
+	const venue = fund() as Partial<Borrowable>
+	if (typeof venue.loan !== "function") return null
+	if (typeof venue.borrow !== "function") return null
+	if (typeof venue.repay !== "function") return null
+	return venue as Borrowable
+}

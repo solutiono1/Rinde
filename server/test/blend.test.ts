@@ -7,6 +7,7 @@ import {
 	BLEND_TODO,
 	BlendFund,
 	borrowRate,
+	freeCollateral,
 	maxLtv,
 	supplyRate,
 } from "../src/fund/blend.js"
@@ -241,5 +242,34 @@ describe("what a loan is drawn in", () => {
 
 	it("is not guessed on mainnet", () => {
 		expect(BLEND_BORROW.mainnet).toBeNull()
+	})
+})
+
+describe("what a loan locks up", () => {
+	it("leaves the whole position free when nothing is owed", () => {
+		expect(freeCollateral(100, 42, 0, 0.4)).toBe(100)
+	})
+
+	it("holds back what the debt needs, and no more", () => {
+		/* 100 XLM worth 42 USDC, 10 USDC owed, cap 40%. The debt needs 25
+		   USDC of collateral behind it, which is 59.52 of the 100. */
+		const free = freeCollateral(100, 42, 10, 0.4)
+		expect(free).toBeCloseTo(100 * (1 - 25 / 42), 6)
+		/* And what is left really is at the cap, not past it. */
+		const remaining = 100 - free
+		expect(10 / ((remaining / 100) * 42)).toBeCloseTo(0.4, 6)
+	})
+
+	it("frees nothing once the debt needs the lot", () => {
+		expect(freeCollateral(100, 42, 16.8, 0.4)).toBeCloseTo(0, 6)
+		/* Past the cap the answer is zero, never negative: a caller doing
+		   arithmetic on it would otherwise redeem a negative amount. */
+		expect(freeCollateral(100, 42, 40, 0.4)).toBe(0)
+	})
+
+	it("frees nothing when the position cannot be priced", () => {
+		/* No price is not the same as no debt, and guessing here is how a
+		   payment walks somebody into a liquidation. */
+		expect(freeCollateral(100, 0, 10, 0.4)).toBe(0)
 	})
 })

@@ -257,6 +257,27 @@ export function supplyRate(reserve: Reserve, pool: PoolConfig): bigint {
 	return (afterBackstop * util) / SCALAR_7
 }
 
+/**
+ * How much of a position can leave while the cap still holds.
+ *
+ * A loan is secured on the collateral, so the part of it the debt needs is not
+ * the person's to take back. Taking it anyway is how an ordinary payment turns
+ * into a liquidation, which is why this is arithmetic in one place rather than
+ * a check written out at each of the three callers that redeem.
+ *
+ * `shares` and the answer are in the position's own asset. `worth` and `debt`
+ * are both in the borrowed asset, because that is the only unit in which the
+ * two can honestly be compared.
+ */
+export function freeCollateral(shares: number, worth: number, debt: number, cap: number): number {
+	if (debt <= 0) return shares
+	if (worth <= 0 || cap <= 0) return 0
+	/* The debt needs debt/cap of collateral behind it. Whatever is left over
+	   is free, as a share of the position rather than as a price, so the
+	   answer comes back in the asset the caller is redeeming. */
+	return Math.max(0, shares * (1 - debt / (worth * cap)))
+}
+
 /** Seven decimals to basis points, which is how every rate is carried here. */
 function toBps(rate: bigint): number {
 	return Number((rate * 10_000n) / SCALAR_7)
@@ -401,6 +422,15 @@ export class BlendFund implements Fund, Borrowable {
 		if (Number(amount) > Number(held.shares)) {
 			throw new FundRefused("You do not have that much in the pool.")
 		}
+		/* Checked at the venue and not only at the caller, because every path
+		   that takes money out passes through here and a loan is secured on
+		   what is being taken. */
+		const state = await this.loan(account)
+		if (Number(state.debt) > 0 && Number(amount) > Number(state.redeemable)) {
+			throw new FundRefused(
+				`You owe ${state.debt} ${state.asset} against this, so ${state.redeemable} ${this.asset} of it can come out. Pay some back to free the rest.`,
+			)
+		}
 		const id = this.reserveId(account.network)
 		const positions = await read<Positions>(
 			account.network,
@@ -472,6 +502,11 @@ export class BlendFund implements Fund, Borrowable {
 		   the two can honestly be compared. */
 		const worth = (Number(held.shares) * backing) / borrowed
 		const room = worth * maxLtv() - owed
+		/* What can still be taken out. A loan is secured on this position, so
+		   redeeming freely would walk the person into a liquidation by way of
+		   an ordinary payment. Below the cap the whole position is free; above
+		   it, only the part the debt does not need. */
+		const free = freeCollateral(Number(held.shares), worth, owed, maxLtv())
 
 		const supplied = (debtReserve.data.b_supply * debtReserve.data.b_rate) / SCALAR_12
 		const out = (debtReserve.data.d_supply * debtReserve.data.d_rate) / SCALAR_12
@@ -481,6 +516,7 @@ export class BlendFund implements Fund, Borrowable {
 			debt: owed.toFixed(7),
 			collateral: worth.toFixed(7),
 			borrowable: Math.max(0, room).toFixed(7),
+			redeemable: free.toFixed(7),
 			ltv: worth > 0 ? owed / worth : 0,
 			maxLtv: maxLtv(),
 			rateBps: toBps(borrowRate(debtReserve.config, util, debtReserve.data.ir_mod)),
