@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest"
 import {
+	BLEND_BORROW,
 	BLEND_POOL,
 	BLEND_REFUSALS,
 	BLEND_RESERVE,
 	BLEND_TODO,
 	BlendFund,
 	borrowRate,
+	maxLtv,
 	supplyRate,
 } from "../src/fund/blend.js"
 import { venueKey, venues } from "../src/fund/index.js"
@@ -198,5 +200,46 @@ describe("the venues on offer", () => {
 		const benji = venues("testnet").find((v) => v.key === "benji")
 		expect(benji?.configured).toBe(false)
 		expect(benji?.active).toBe(false)
+	})
+})
+
+describe("the cap on a loan", () => {
+	it("refuses more than a conservative share of the position", () => {
+		/* Blend's own limit on this pool is near 85%: a 0.90 collateral
+		   factor on XLM against a 0.95 liability factor on USDC. Borrowing
+		   that much is liquidated by an ordinary day's move, so Rinde's cap
+		   has to sit well under it rather than at it. */
+		expect(maxLtv()).toBeLessThan(0.85 / 2)
+	})
+
+	it("reads the cap from the environment, within reason", () => {
+		const before = process.env.BLEND_MAX_LTV
+		process.env.BLEND_MAX_LTV = "0.25"
+		expect(maxLtv()).toBe(0.25)
+		/* Above the pool's own limit the number is not a policy, it is a
+		   typo, and the default is safer than honouring it. */
+		process.env.BLEND_MAX_LTV = "0.99"
+		expect(maxLtv()).toBe(0.4)
+		process.env.BLEND_MAX_LTV = "nonsense"
+		expect(maxLtv()).toBe(0.4)
+		if (before === undefined) delete process.env.BLEND_MAX_LTV
+		else process.env.BLEND_MAX_LTV = before
+	})
+})
+
+describe("what a loan is drawn in", () => {
+	it("is a stable asset, not the one backing it", () => {
+		/* A loan in the same volatile asset as the collateral moves with it
+		   and defeats the point of not selling. */
+		expect(BLEND_BORROW.testnet?.code).toBe("USDC")
+		expect(BLEND_BORROW.testnet?.id).not.toBe(BLEND_RESERVE.testnet?.id)
+	})
+
+	it("pins the issuer, because anybody can issue an asset called USDC", () => {
+		expect(BLEND_BORROW.testnet?.issuer).toMatch(/^G[A-Z2-7]{55}$/)
+	})
+
+	it("is not guessed on mainnet", () => {
+		expect(BLEND_BORROW.mainnet).toBeNull()
 	})
 })

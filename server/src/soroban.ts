@@ -78,6 +78,8 @@ export type Arg =
 	| { string: string }
 	/** A Soroban `Bytes`, of any length. A CCTP message is one of these. */
 	| { bytes: Uint8Array }
+	/** A `Symbol`. An enum variant's name goes in as one of these. */
+	| { symbol: string }
 	| { vec: Arg[] }
 	/** A contract struct. Soroban stores one as a map keyed by symbol. */
 	| { struct: Record<string, Arg> }
@@ -94,6 +96,7 @@ function toScVal(arg: Arg): xdr.ScVal {
 	/* A Soroban `String`, not a `Symbol`. The two are different types on the
 	   host and a contract that wants one will refuse the other. */
 	if ("string" in arg) return nativeToScVal(arg.string, { type: "string" })
+	if ("symbol" in arg) return xdr.ScVal.scvSymbol(arg.symbol)
 	if ("vec" in arg) return xdr.ScVal.scvVec(arg.vec.map(toScVal))
 	/* A struct's fields have to go in by sorted symbol, because that is the
 	   order the host expects and an unsorted map is not the same value. */

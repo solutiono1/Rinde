@@ -55,6 +55,38 @@ export interface Fund {
 	redeem(account: ChainAccount, amount: string, note: InvokeNote): Promise<string>
 }
 
+/**
+ * A loan drawn against the productive balance.
+ *
+ * The thesis this came from is that spending should not mean selling: the
+ * position stays, a stable asset is borrowed against it, and that is what
+ * leaves. Every number here is a decimal string in the asset it names, so
+ * nothing above has to know the venue's scaling.
+ */
+export type FundLoan = {
+	/** What is owed, in the borrowed asset, interest included. */
+	debt: string
+	/** What the position is worth, in the borrowed asset. */
+	collateral: string
+	/** What could still be drawn right now, after Rinde's own cap. */
+	borrowable: string
+	/** Debt over collateral, as a fraction. Zero when nothing is owed. */
+	ltv: number
+	/** The fraction Rinde refuses above. */
+	maxLtv: number
+	/** What the loan costs, in basis points a year. */
+	rateBps: number
+	/** What the loan is drawn in. */
+	asset: string
+}
+
+/** A fund that can lend against a position instead of selling it. */
+export interface Borrowable {
+	loan(account: ChainAccount): Promise<FundLoan>
+	borrow(account: ChainAccount, amount: string, note: InvokeNote): Promise<string>
+	repay(account: ChainAccount, amount: string, note: InvokeNote): Promise<string>
+}
+
 export class FundUnavailable extends Error {}
 
 /**

@@ -2,10 +2,13 @@ import type { ChainAccount } from "../chain-accounts.js"
 import type { Network } from "../custody/types.js"
 import { fromStroops, invoke, read, toStroops, type Arg } from "../soroban.js"
 import { setting } from "../lib/setting.js"
+import { openTrustline } from "../stellar.js"
 import {
 	FundRefused,
 	FundUnavailable,
+	type Borrowable,
 	type Fund,
+	type FundLoan,
 	type FundPosition,
 	type FundRates,
 	type InvokeNote,
@@ -68,17 +71,75 @@ export const BLEND_RESERVE: Record<Network, { id: string; code: string } | null>
 	mainnet: null,
 }
 
+/**
+ * Which reserve a loan is drawn in.
+ *
+ * USDC, because the point of borrowing is to spend without selling, and a loan
+ * denominated in the same volatile asset that backs it would move with the
+ * collateral and defeat that. Unset on mainnet for the same reason the supply
+ * reserve is: it has not been checked against a mainnet deployment.
+ */
+export const BLEND_BORROW: Record<
+	Network,
+	{ id: string; code: string; issuer: string } | null
+> = {
+	testnet: {
+		id:
+			setting("BLEND_BORROW_ID") ??
+			"CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU",
+		code: "USDC",
+		/* Read off the contract itself with `name`, not matched on the code:
+		   anybody can issue an asset called USDC. */
+		issuer:
+			setting("BLEND_BORROW_ISSUER") ??
+			"GATALTGTWIOT6BUDBCZM3Q4OQ4BO2COLOAZ7IYSKPLC2PMSOPPGF5V56",
+	},
+	mainnet: null,
+}
+
 /** What has to be true before Blend runs on mainnet. */
 export const BLEND_TODO = [
 	"A mainnet pool id, read from Blend's own mainnet manifest rather than carried over from testnet.",
 	"The mainnet USDC reserve id, checked against the Circle issuer and not matched on the asset code.",
 	"A rule for what Rinde does when a withdrawal is refused for utilization, because the pool is allowed to say no and the person has to be told something true.",
+	"The mainnet USDC reserve a loan would be drawn in, and its issuer read off the contract rather than matched on the asset code.",
+	"A measured mainnet figure for the loan cap. The 40% here is a judgement against testnet factors, not something observed through a real liquidation.",
 	"A decision on Rinde's spread. Blend pays into the holder's own position, so there is nothing to skim without a vault contract of ours in between.",
 ]
 
-/** Blend's request types. Supply and Withdraw only: Rinde never borrows. */
-const SUPPLY = 0
+/**
+ * Blend's request types, as its own integration docs number them.
+ *
+ * The balance goes in as collateral rather than as a plain supply, because a
+ * plain supply earns but cannot be borrowed against, and borrowing against it
+ * without selling it is the whole point. Both still earn the supply rate.
+ */
+const SUPPLY_COLLATERAL = 2
+const WITHDRAW_COLLATERAL = 3
+const BORROW = 4
+const REPAY = 5
+
+/* Kept because positions opened before the move to collateral are still sitting
+   under the plain supply key, and they have to stay readable and withdrawable.
+   Nothing goes in under it any more, so there is no SUPPLY here to match. */
 const WITHDRAW = 1
+
+/**
+ * The most of a position Rinde will lend against, as a fraction.
+ *
+ * Blend would allow far more: with a 0.90 collateral factor on XLM and a 0.95
+ * liability factor on USDC the pool itself only stops a loan near 85%, and a
+ * loan that size is liquidated by an ordinary day's move. This is the number
+ * Rinde refuses at, and it is deliberately well inside the pool's own limit so
+ * that a person spending from their balance is not one bad afternoon from
+ * losing it. BLEND_MAX_LTV overrides it for testing.
+ */
+const DEFAULT_MAX_LTV = 0.4
+
+export function maxLtv(): number {
+	const asked = Number(process.env.BLEND_MAX_LTV)
+	return Number.isFinite(asked) && asked > 0 && asked <= 0.85 ? asked : DEFAULT_MAX_LTV
+}
 
 const SCALAR_7 = 10_000_000n
 const SCALAR_12 = 1_000_000_000_000n
@@ -201,7 +262,7 @@ function toBps(rate: bigint): number {
 	return Number((rate * 10_000n) / SCALAR_7)
 }
 
-export class BlendFund implements Fund {
+export class BlendFund implements Fund, Borrowable {
 	readonly name: string
 	readonly asset: string
 	private readonly network: Network
@@ -263,7 +324,12 @@ export class BlendFund implements Fund {
 		const positions = await read<Positions>(account.network, pool, "get_positions", [
 			{ address: account.publicKey },
 		])
-		const bTokens = atIndex(positions.supply, reserve.config.index)
+		/* Collateral first, because that is where a deposit lands now, with
+		   the plain supply added so a position opened before that still reads
+		   as the person's money rather than vanishing from the screen. */
+		const bTokens =
+			atIndex(positions.collateral, reserve.config.index) +
+			atIndex(positions.supply, reserve.config.index)
 		const held = (bTokens * reserve.data.b_rate) / SCALAR_12
 		const gross = toBps(supplyRate(reserve, config))
 		return {
@@ -278,21 +344,29 @@ export class BlendFund implements Fund {
 		}
 	}
 
-	private request(type: number, amount: string): Arg {
+	private borrowId(network: Network): string {
+		const reserve = BLEND_BORROW[network]
+		if (!reserve) {
+			throw new FundUnavailable("Blend has no reserve to lend from on this network.")
+		}
+		return reserve.id
+	}
+
+	private one(type: number, amount: string, asset: string) {
 		return {
-			vec: [
-				{
-					struct: {
-						address: { address: this.reserveId(this.network) },
-						amount: { i128: toStroops(amount) },
-						request_type: { u32: type },
-					},
-				},
-			],
+			struct: {
+				address: { address: asset },
+				amount: { i128: toStroops(amount) },
+				request_type: { u32: type },
+			},
 		}
 	}
 
-	private submit(account: ChainAccount, type: number, amount: string, note: InvokeNote) {
+	private submit(
+		account: ChainAccount,
+		requests: ReturnType<BlendFund["one"]>[],
+		note: InvokeNote,
+	) {
 		const me = { address: account.publicKey } as const
 		return invoke(
 			account,
@@ -300,13 +374,17 @@ export class BlendFund implements Fund {
 			"submit",
 			/* from, spender and to are all the account itself: Rinde never
 			   holds the position and never routes the money anywhere else. */
-			[me, me, me, this.request(type, amount)],
+			[me, me, me, { vec: requests } as Arg],
 			note,
 		)
 	}
 
 	async deposit(account: ChainAccount, amount: string, note: InvokeNote) {
-		return this.submit(account, SUPPLY, amount, note)
+		return this.submit(
+			account,
+			[this.one(SUPPLY_COLLATERAL, amount, this.reserveId(account.network))],
+			note,
+		)
 	}
 
 	/**
@@ -323,15 +401,152 @@ export class BlendFund implements Fund {
 		if (Number(amount) > Number(held.shares)) {
 			throw new FundRefused("You do not have that much in the pool.")
 		}
-		return this.submit(account, WITHDRAW, amount, note)
+		const id = this.reserveId(account.network)
+		const positions = await read<Positions>(
+			account.network,
+			this.pool(account.network),
+			"get_positions",
+			[{ address: account.publicKey }],
+		)
+		const { reserve } = await this.load(account.network)
+		/* Whichever key the money went in under has to be the key it comes out
+		   under, or the pool refuses a withdrawal the person can see they are
+		   owed. Plain supply is drained first because it earns the same and
+		   backs nothing, so taking it leaves the loan the best collateral. */
+		const plain = (atIndex(positions.supply, reserve.config.index) * reserve.data.b_rate) / SCALAR_12
+		const fromPlain = Math.min(Number(amount), Number(fromStroops(plain)))
+		const requests = []
+		if (fromPlain > 0) requests.push(this.one(WITHDRAW, fromPlain.toFixed(7), id))
+		const rest = Number(amount) - fromPlain
+		if (rest > 0) requests.push(this.one(WITHDRAW_COLLATERAL, rest.toFixed(7), id))
+		return this.submit(account, requests, note)
+	}
+
+	/** The pool's own price for an asset, to seven decimals. */
+	private async price(network: Network, oracle: string, asset: string): Promise<number> {
+		const quoted = await read<{ price: bigint; timestamp: bigint } | null>(
+			network,
+			oracle,
+			"lastprice",
+			/* Blend's oracle takes SEP-40's Asset enum, and a variant goes in
+			   as a vec of its name and its payload. */
+			[{ vec: [{ symbol: "Stellar" }, { address: asset }] }],
+		)
+		if (!quoted) {
+			throw new FundUnavailable("The pool has no price for that right now, so nothing was borrowed.")
+		}
+		return Number(fromStroops(quoted.price))
+	}
+
+	/**
+	 * What is owed, what backs it, and what more could be drawn.
+	 *
+	 * Priced by the pool's own oracle and nothing else. The pool liquidates on
+	 * its number, so a second opinion on screen would only tell somebody they
+	 * were safe while the pool disagreed.
+	 */
+	async loan(account: ChainAccount): Promise<FundLoan> {
+		const network = account.network
+		const pool = this.pool(network)
+		const borrowId = this.borrowId(network)
+		const code = BLEND_BORROW[network]?.code ?? "USDC"
+
+		const [held, debtReserve, config, positions] = await Promise.all([
+			this.position(account),
+			read<Reserve>(network, pool, "get_reserve", [{ address: borrowId }]),
+			read<PoolConfig>(network, pool, "get_config"),
+			read<Positions>(network, pool, "get_positions", [{ address: account.publicKey }]),
+		])
+		const [backing, borrowed] = await Promise.all([
+			this.price(network, config.oracle, this.reserveId(network)),
+			this.price(network, config.oracle, borrowId),
+		])
+		if (borrowed <= 0) {
+			throw new FundUnavailable("The pool has no price for that right now, so nothing was borrowed.")
+		}
+
+		const dTokens = atIndex(positions.liabilities, debtReserve.config.index)
+		const owed = Number(fromStroops((dTokens * debtReserve.data.d_rate) / SCALAR_12))
+		/* The position is worth whatever it would buy of the borrowed asset,
+		   because that is the unit the debt is in and the only one in which
+		   the two can honestly be compared. */
+		const worth = (Number(held.shares) * backing) / borrowed
+		const room = worth * maxLtv() - owed
+
+		const supplied = (debtReserve.data.b_supply * debtReserve.data.b_rate) / SCALAR_12
+		const out = (debtReserve.data.d_supply * debtReserve.data.d_rate) / SCALAR_12
+		const util = supplied <= 0n ? 0n : out >= supplied ? SCALAR_7 : (out * SCALAR_7) / supplied
+
+		return {
+			debt: owed.toFixed(7),
+			collateral: worth.toFixed(7),
+			borrowable: Math.max(0, room).toFixed(7),
+			ltv: worth > 0 ? owed / worth : 0,
+			maxLtv: maxLtv(),
+			rateBps: toBps(borrowRate(debtReserve.config, util, debtReserve.data.ir_mod)),
+			asset: code,
+		}
+	}
+
+	/**
+	 * Draws a loan against the position instead of selling it.
+	 *
+	 * The refusals are Rinde's own and happen before the pool is asked, so a
+	 * person is told what they can borrow rather than reading a revert. The
+	 * pool would allow far more than this; see maxLtv for why it is not
+	 * offered.
+	 */
+	async borrow(account: ChainAccount, amount: string, note: InvokeNote) {
+		if (!(Number(amount) > 0)) throw new FundRefused("Enter an amount above zero.")
+		const { config } = await this.load(account.network)
+		/* Blend refuses a borrow on a pool that is frozen or on ice, and says
+		   so with a revert. Checked here so the reason is in words. */
+		if (config.status > 1) {
+			throw new FundRefused("The pool is not lending right now. What you have is still earning.")
+		}
+		const state = await this.loan(account)
+		if (Number(amount) > Number(state.borrowable)) {
+			throw new FundRefused(
+				`You can borrow up to ${state.borrowable} ${state.asset} against what you have earning.`,
+			)
+		}
+
+		/* The loan is paid out as a classic asset, and an account with no
+		   trustline to it cannot receive one: the pool fails with its token's
+		   error 13 and the person is told nothing useful. Opening it is
+		   idempotent and costs a reserve, so it happens here, once, at the
+		   point it is actually needed. */
+		const asset = BLEND_BORROW[account.network]
+		if (asset) {
+			await openTrustline({
+				publicKey: account.publicKey,
+				keyRef: account.keyRef,
+				code: asset.code,
+				issuer: asset.issuer,
+				network: account.network,
+			})
+		}
+		return this.submit(account, [this.one(BORROW, amount, this.borrowId(account.network))], note)
+	}
+
+	/** Pays a loan back. Refuses to overpay rather than letting the pool cap it. */
+	async repay(account: ChainAccount, amount: string, note: InvokeNote) {
+		if (!(Number(amount) > 0)) throw new FundRefused("Enter an amount above zero.")
+		const state = await this.loan(account)
+		if (Number(amount) > Number(state.debt)) {
+			throw new FundRefused(`You owe ${state.debt} ${state.asset}, which is less than that.`)
+		}
+		return this.submit(account, [this.one(REPAY, amount, this.borrowId(account.network))], note)
 	}
 }
 
 /**
  * Blend's own error numbers, in words a person can act on.
  *
- * Only the ones a Rinde supply or withdrawal can actually hit are here. The
- * liquidation and auction codes belong to borrowing, which Rinde does not do.
+ * Only the ones Rinde can actually hit are here. The auction and liquidation
+ * codes are not, because Rinde never bids in one: a loan it cannot keep inside
+ * its own cap is refused before the pool is asked. Anything unmapped reaches
+ * the person as the pool's own refusal rather than as a guess at its meaning.
  */
 export const BLEND_REFUSALS: Record<number, string> = {
 	8: "Enter an amount above zero.",
