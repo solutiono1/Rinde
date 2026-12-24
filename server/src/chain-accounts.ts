@@ -60,6 +60,25 @@ export async function findChainAccount(
 }
 
 /**
+ * Whose Rinde account an address belongs to, if it belongs to one at all.
+ *
+ * Needed because a payment in anything but the native asset only reaches an
+ * address that has opened a trustline to it, and Rinde holds the keys to its
+ * own accounts. For those it can open the trustline rather than refusing a
+ * payment between two of its own people. For any other address it cannot, and
+ * the refusal stands.
+ */
+export async function chainAccountAt(publicKey: string, network: Network) {
+	const row = await one<Row>(
+		`select account_id, chain, network, public_key, custodian, key_ref, funded_at
+		 from chain_accounts
+		 where public_key = $1 and network = $2`,
+		[publicKey, network],
+	)
+	return row ? toAccount(row) : null
+}
+
+/**
  * The address for this account, made once.
  *
  * Idempotent on purpose. Two tabs opening the dashboard at the same moment

@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { Link } from "react-router-dom"
 import { CheckCircle2 } from "lucide-react"
+import type { AssetCode } from "../lib/api"
 import { useAccount } from "../providers/AccountProvider"
 import PageHead from "../components/app/PageHead"
 import PinGate from "../components/app/PinGate"
@@ -19,10 +20,11 @@ function money(v: number) {
 }
 
 export default function Send() {
-	const { balance, sendMoney, online } = useAccount()
+	const { balance, sendMoney, online, loan } = useAccount()
 	const [stage, setStage] = useState<Stage>("compose")
 	const [to, setTo] = useState("")
 	const [amount, setAmount] = useState("")
+	const [asset, setAsset] = useState<AssetCode>("XLM")
 	const [note, setNote] = useState("")
 	const [error, setError] = useState<string | null>(null)
 	const [txRef, setTxRef] = useState("")
@@ -33,6 +35,10 @@ export default function Send() {
 	const [refusal, setRefusal] = useState<string | null>(null)
 
 	const value = Number(amount)
+	/* Only offered where there is actually something to borrow against. A
+	   choice that leads to a refusal is not a choice. */
+	const canBorrow = loan?.available ? loan : null
+	const headroom = canBorrow ? Number(canBorrow.borrowable) : 0
 
 	function review(e: React.FormEvent) {
 		e.preventDefault()
@@ -45,8 +51,12 @@ export default function Send() {
 			setError("Enter an amount above zero.")
 			return
 		}
-		if (value > balance) {
+		if (asset === "XLM" && value > balance) {
 			setError(`That is more than your balance of $${money(balance)}.`)
+			return
+		}
+		if (asset !== "XLM" && canBorrow && value > headroom) {
+			setError(`You can borrow up to $${money(headroom)} against what you hold.`)
 			return
 		}
 		setError(null)
@@ -57,7 +67,7 @@ export default function Send() {
 	async function confirm(pin: string) {
 		setBusy(true)
 		setRefusal(null)
-		const said = await sendMoney(to, value, note.trim(), pin)
+		const said = await sendMoney(to, value, note.trim(), pin, asset)
 		setBusy(false)
 		if (!said.ok) {
 			setRefusal(said.message)
@@ -109,7 +119,26 @@ export default function Send() {
 										setAmount(e.target.value.replace(/[^0-9.]/g, ""))
 									}
 								/>
-								<span className={s.hint}>${money(balance)} available</span>
+								<span className={s.hint}>
+									{asset === "XLM"
+										? `$${money(balance)} available`
+										: `$${money(headroom)} to borrow against your balance`}
+								</span>
+								{canBorrow ? (
+									<div className={s.assetPick} role="group" aria-label="What to send">
+										{(["XLM", "USDC"] as const).map((code) => (
+											<button
+												key={code}
+												type="button"
+												className={code === asset ? s.assetOn : s.assetOff}
+												aria-pressed={code === asset}
+												onClick={() => setAsset(code)}
+											>
+												{code}
+											</button>
+										))}
+									</div>
+								) : null}
 							</div>
 							<div className={s.field}>
 								<label className={s.label} htmlFor="send-note">

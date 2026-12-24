@@ -10,7 +10,7 @@ import {
 import type { ReactNode } from "react"
 import { claimHandleLocally } from "../lib/handle"
 import { ApiError, ApiUnreachable, api, serverIsUp } from "../lib/api"
-import type { FundFromServer, LoanFromServer } from "../lib/api"
+import type { AssetCode, FundFromServer, LoanFromServer } from "../lib/api"
 import {
 	clearSession,
 	findKnownAccount,
@@ -256,6 +256,7 @@ interface AccountState {
 		amount: number,
 		note: string,
 		pin?: string,
+		asset?: AssetCode,
 	) => Promise<SendResult>
 	createLeash: (input: Omit<Leash, "id" | "spent" | "revoked">) => void
 	revokeLeash: (id: string) => void
@@ -1200,7 +1201,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 			finishOnboarding: () => {
 				setStep("accountReady")
 			},
-			sendMoney: async (to, amount, note, pin) => {
+			sendMoney: async (to, amount, note, pin, asset = "XLM") => {
 				const label = note ? `Sent to ${to}, ${note}` : `Sent to ${to}`
 				if (!online) {
 					return {
@@ -1225,12 +1226,12 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 					const { grant } = await api.verifyPin(pin, "stellar.payment", {
 						destination,
 						amount: asked,
-						asset: "XLM",
+						asset,
 						/* The payment carries no memo, so the grant must not
 						   either, or the two hashes disagree. */
 						memo: "",
 					})
-					paid = await api.pay(grant, destination, asked)
+					paid = await api.pay(grant, destination, asked, asset)
 				} catch (error) {
 					return { ok: false, message: messageFor(error) }
 				}

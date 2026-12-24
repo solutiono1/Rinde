@@ -8,10 +8,10 @@ import {
 	StrKey,
 } from "@stellar/stellar-sdk"
 import { isAssetCode, STABLE, type AssetCode } from "./assets.js"
-import { logSigning, type ChainAccount } from "./chain-accounts.js"
+import { chainAccountAt, logSigning, type ChainAccount } from "./chain-accounts.js"
 import { custodian } from "./custody/index.js"
 import { NETWORK_PASSPHRASE } from "./custody/local.js"
-import { HORIZON, hasTrustline, lookupAccount } from "./stellar.js"
+import { HORIZON, hasTrustline, lookupAccount, openTrustline } from "./stellar.js"
 
 /**
  * Sending money on Stellar, with the server holding the pen.
@@ -166,8 +166,37 @@ export async function sendPayment(
 			return { ok: false, problem: "trustline", detail: PAYMENT_MESSAGE.trustline }
 		}
 		const stable = STABLE[account.network]!
-		if (!(await hasTrustline(details.destination, stable.code, stable.issuer, account.network))) {
-			return { ok: false, problem: "trustline", detail: PAYMENT_MESSAGE.trustline }
+		const ready = await hasTrustline(
+			details.destination,
+			stable.code,
+			stable.issuer,
+			account.network,
+		)
+		if (!ready) {
+			/* Rinde holds the keys to its own accounts, so between two of its
+			   own people there is nobody to ask: open the trustline for the
+			   person being paid rather than refuse a payment they would have
+			   accepted. It costs them a reserve, which is why it happens when
+			   money is actually arriving and not at signup. Anyone else's
+			   address is theirs to set up, and the refusal stands. */
+			const theirRinde = await chainAccountAt(details.destination, account.network)
+			if (!theirRinde) {
+				return { ok: false, problem: "trustline", detail: PAYMENT_MESSAGE.trustline }
+			}
+			try {
+				await openTrustline({
+					publicKey: theirRinde.publicKey,
+					keyRef: theirRinde.keyRef,
+					code: stable.code,
+					issuer: stable.issuer,
+					network: account.network,
+				})
+			} catch {
+				/* Most often their account is too new to carry another
+				   reserve. Not something the sender can fix, and not a
+				   failure to hide behind a generic submit error. */
+				return { ok: false, problem: "trustline", detail: PAYMENT_MESSAGE.trustline }
+			}
 		}
 	}
 

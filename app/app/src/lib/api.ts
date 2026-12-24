@@ -297,6 +297,8 @@ export type LoanFromServer =
 			asset: string
 	  }
 
+export type AssetCode = "XLM" | "USDC"
+
 export type SweepResult =
 	| { moved: false; why: string; idle: string }
 	| { moved: true; amount: string; hash: string }
@@ -489,15 +491,17 @@ export const api = {
 
 	stellarAccount: () => call<StellarAccountFromServer>("/v1/custody/account"),
 
-	pay: (grant: string, destination: string, amount: string) =>
+	pay: (grant: string, destination: string, amount: string, asset: AssetCode = "XLM") =>
 		call<{
 			hash: string
 			createdAccount: boolean
 			/** What the payment took out of the fund. Null when it took nothing. */
 			redeemed: string | null
+			/** What it borrowed instead, which is the point of borrowing. */
+			borrowed?: string | null
 			redeemHash: string | null
 		}>("/v1/custody/pay", {
-			body: { grant, destination, amount },
+			body: { grant, destination, amount, asset },
 		}),
 
 	fund: () => call<FundFromServer>("/v1/fund"),

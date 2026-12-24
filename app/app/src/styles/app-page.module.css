@@ -517,3 +517,53 @@
 		width: 110px;
 	}
 }
+
+/* Which asset a payment goes out in. Two states, said as words rather than
+   as a switch, because XLM and USDC are not on and off and a toggle would
+   imply one is the absence of the other. */
+.assetPick {
+	display: inline-flex;
+	/* Hugs its two words. The field around it is a stretching column, and
+	   left to it this control would run the width of the amount box and
+	   read as a second input rather than a choice. */
+	align-self: flex-start;
+	width: fit-content;
+	gap: 2px;
+	margin-top: var(--s-2);
+	padding: 2px;
+	border: 1px solid var(--hairline);
+	border-radius: var(--radius-chip);
+}
+
+.assetOn,
+.assetOff {
+	border: 0;
+	padding: var(--s-1) var(--s-3);
+	border-radius: var(--radius-chip);
+	font: var(--body-sm);
+	cursor: pointer;
+}
+
+.assetOn {
+	background: var(--accent);
+	color: #fff;
+}
+
+.assetOff {
+	background: transparent;
+	color: var(--ink-muted);
+}
+
+/* The scaffold ships button:hover:not(:disabled) { background: var(--color-border) }
+   at a higher specificity than a plain class, so the chosen asset turned grey
+   under the cursor and read as the one that was not chosen. Matched here, the
+   same way the auth and home pages already have to. */
+.assetOn:hover:not(:disabled) {
+	background: var(--accent-hover);
+	color: #fff;
+}
+
+.assetOff:hover:not(:disabled) {
+	background: var(--canvas-alt);
+	color: var(--ink);
+}
