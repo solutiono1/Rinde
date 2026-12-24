@@ -132,3 +132,41 @@
 	grid-template-columns: repeat(2, minmax(0, 1fr));
 	gap: var(--s-4);
 }
+
+.loanTop {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--s-4);
+	margin-top: var(--s-6);
+}
+
+.loanRight {
+	text-align: right;
+}
+
+/* How much of the limit is used. Flat, because a gauge that looks like a
+   dial invites reading a precision into it that a moving price does not
+   have. */
+.meter {
+	/* Set apart from the figures above it. Tucked up against them it reads
+	   as an underline of the number rather than a measure of its own. */
+	margin-top: var(--s-4);
+	height: 6px;
+	border-radius: 999px;
+	background: var(--hairline);
+	overflow: hidden;
+}
+
+.meterFill {
+	height: 100%;
+	border-radius: 999px;
+	background: var(--accent);
+	transition: width 240ms ease;
+}
+
+.meterNote {
+	margin: var(--s-2) 0 0;
+	font: var(--body-sm);
+	color: var(--ink-muted);
+}

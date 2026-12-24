@@ -272,6 +272,31 @@ export type FundFromServer = {
 	error?: string
 }
 
+/**
+ * A loan drawn against the position, as the server reports it.
+ *
+ * `available: false` is not an error. Most venues hold a balance and have no
+ * lending market behind them, and that is a fact about the venue rather than
+ * something the person did wrong.
+ */
+export type LoanFromServer =
+	| { available: false; why: string }
+	| {
+			available: true
+			/** What is owed, in the borrowed asset. */
+			debt: string
+			/** What the position is worth, in the borrowed asset. */
+			collateral: string
+			/** What could still be drawn, after Rinde's own cap. */
+			borrowable: string
+			/** How much of the position can leave without breaching the cap. */
+			redeemable: string
+			ltv: number
+			maxLtv: number
+			rateBps: number
+			asset: string
+	  }
+
 export type SweepResult =
 	| { moved: false; why: string; idle: string }
 	| { moved: true; amount: string; hash: string }
@@ -504,6 +529,18 @@ export const api = {
 
 	fundRedeem: (grant: string, amount: string) =>
 		call<{ amount: string; hash: string }>("/v1/fund/redeem", {
+			body: { grant, amount },
+		}),
+
+	loan: () => call<LoanFromServer>("/v1/fund/loan"),
+
+	fundBorrow: (grant: string, amount: string) =>
+		call<{ amount: string; hash: string }>("/v1/fund/borrow", {
+			body: { grant, amount },
+		}),
+
+	fundRepay: (grant: string, amount: string) =>
+		call<{ amount: string; hash: string }>("/v1/fund/repay", {
 			body: { grant, amount },
 		}),
 

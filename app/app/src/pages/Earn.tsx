@@ -1,5 +1,12 @@
 import { useState } from "react"
-import { ArrowDownToLine, ArrowUpToLine, Plus, Target } from "lucide-react"
+import {
+	ArrowDownToLine,
+	ArrowUpToLine,
+	HandCoins,
+	Plus,
+	Target,
+	Undo2,
+} from "lucide-react"
 import { useAccount } from "../providers/AccountProvider"
 import PageHead from "../components/app/PageHead"
 import Empty from "../components/app/Empty"
@@ -17,6 +24,9 @@ export default function Earn() {
 		balance,
 		benjiAmount,
 		fundInfo,
+		loan,
+		borrowAgainst,
+		repayLoan,
 		earnApy,
 		earnedToDate,
 		goals,
@@ -34,10 +44,37 @@ export default function Earn() {
 	const cash = Math.max(0, Math.round((balance - benjiAmount) * 100) / 100)
 	const [amount, setAmount] = useState("")
 	const [moveError, setMoveError] = useState("")
+	const [loanAmount, setLoanAmount] = useState("")
+	const [loanPin, setLoanPin] = useState("")
+	const [loanError, setLoanError] = useState("")
+	const [loanBusy, setLoanBusy] = useState(false)
 	/* Online, moving money by hand signs, so it needs the PIN. Offline there
 	   is nothing to sign and the field stays out of the way. */
 	const [pin, setPin] = useState("")
 	const [busy, setBusy] = useState(false)
+	const open = loan?.available ? loan : null
+
+	async function moveLoanBy(direction: "borrow" | "repay") {
+		const asked = Number(loanAmount)
+		if (!Number.isFinite(asked) || asked <= 0) {
+			setLoanError("Enter an amount above zero.")
+			return
+		}
+		setLoanBusy(true)
+		setLoanError("")
+		const said =
+			direction === "borrow"
+				? await borrowAgainst(asked, loanPin)
+				: await repayLoan(asked, loanPin)
+		setLoanBusy(false)
+		if (said) {
+			setLoanError(said)
+			return
+		}
+		setLoanAmount("")
+		setLoanPin("")
+	}
+
 	const position = fundInfo?.position ?? null
 	const needsPin = online && position !== null
 
@@ -301,6 +338,116 @@ export default function Earn() {
 					</ul>
 				</section>
 			</div>
+
+			{open ? (
+				<section className={s.card}>
+					<div className={s.cardHead}>
+						<h2 className={s.cardTitle}>Borrow against it</h2>
+						<span className={s.rowMeta}>
+							{(open.rateBps / 100).toFixed(2)}% a year
+						</span>
+					</div>
+
+					<div className={e.loanTop}>
+						<div>
+							<span className={s.label}>Owed</span>
+							<div className="numeric">
+								{hideAmounts ? MASK : usd(Number(open.debt))}
+							</div>
+						</div>
+						<div className={e.loanRight}>
+							<span className={s.label}>You can borrow</span>
+							<div className="numeric">
+								{hideAmounts ? MASK : usd(Number(open.borrowable))}
+							</div>
+						</div>
+					</div>
+
+					<div
+						className={e.meter}
+						role="img"
+						aria-label={`Using ${(open.ltv * 100).toFixed(1)} percent of a ${(
+							open.maxLtv * 100
+						).toFixed(0)} percent limit`}
+					>
+						<div
+							className={e.meterFill}
+							style={{
+								width: `${Math.min(100, (open.ltv / open.maxLtv) * 100).toFixed(1)}%`,
+							}}
+						/>
+					</div>
+					<p className={e.meterNote}>
+						{(open.ltv * 100).toFixed(1)}% of your {(open.maxLtv * 100).toFixed(0)}%
+						limit
+					</p>
+
+					<div className={e.moveBox}>
+						<label className={s.label} htmlFor="loan-amount">
+							Amount in {open.asset}
+						</label>
+						<div className={e.moveRow}>
+							<input
+								id="loan-amount"
+								className="rinde-input"
+								inputMode="decimal"
+								placeholder="0.00"
+								value={loanAmount}
+								onChange={(ev) => setLoanAmount(ev.target.value)}
+							/>
+							<button
+								type="button"
+								className="btn-primary"
+								onClick={() => moveLoanBy("borrow")}
+								disabled={loanBusy}
+							>
+								<HandCoins size={16} strokeWidth={2} aria-hidden="true" />
+								Borrow
+							</button>
+							<button
+								type="button"
+								className="btn-secondary"
+								onClick={() => moveLoanBy("repay")}
+								disabled={loanBusy || Number(open.debt) <= 0}
+							>
+								<Undo2 size={16} strokeWidth={2} aria-hidden="true" />
+								Pay back
+							</button>
+						</div>
+						<div className={e.pinRow}>
+							<label className={s.label} htmlFor="loan-pin">
+								PIN
+							</label>
+							<input
+								id="loan-pin"
+								className="rinde-input"
+								type="password"
+								inputMode="numeric"
+								autoComplete="off"
+								placeholder="••••"
+								value={loanPin}
+								onChange={(ev) => setLoanPin(ev.target.value)}
+							/>
+						</div>
+						{loanError ? <p className={s.error}>{loanError}</p> : null}
+					</div>
+
+					<p className={s.cardNote}>
+						Your balance stays where it is and keeps earning. Only the loan
+						leaves, so you are not selling anything to spend. Rinde stops at{" "}
+						{(open.maxLtv * 100).toFixed(0)}% of what you hold, well under the
+						pool's own limit, because a loan near that limit is one bad day from
+						being closed out.
+					</p>
+				</section>
+			) : loan && !loan.available ? (
+				<section className={s.card}>
+					<div className={s.cardHead}>
+						<h2 className={s.cardTitle}>Borrow against it</h2>
+					</div>
+					<p className={s.cardNote}>{loan.why}</p>
+				</section>
+			) : null}
 
 			<section className={s.card}>
 				<ProjectionChart

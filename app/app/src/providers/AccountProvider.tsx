@@ -10,7 +10,7 @@ import {
 import type { ReactNode } from "react"
 import { claimHandleLocally } from "../lib/handle"
 import { ApiError, ApiUnreachable, api, serverIsUp } from "../lib/api"
-import type { FundFromServer } from "../lib/api"
+import type { FundFromServer, LoanFromServer } from "../lib/api"
 import {
 	clearSession,
 	findKnownAccount,
@@ -212,6 +212,18 @@ interface AccountState {
 	 * than Franklin Templeton's fund.
 	 */
 	fundInfo: FundFromServer | null
+	/**
+	 * What is owed against the position, when the venue can lend at all.
+	 *
+	 * Null before the first read. `available: false` afterwards means the
+	 * venue holds a balance and has no lending market behind it, which is
+	 * most of them.
+	 */
+	loan: LoanFromServer | null
+	/** Draws against the position rather than selling it. */
+	borrowAgainst: (amount: number, pin?: string) => Promise<string | null>
+	/** Pays a loan back. */
+	repayLoan: (amount: number, pin?: string) => Promise<string | null>
 	/** Null on success, otherwise the sentence to show under the form. */
 	signUp: (
 		method: AuthMethod,
@@ -547,6 +559,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 	 * screen is already saying so.
 	 */
 	const [fundInfo, setFundInfo] = useState<FundFromServer | null>(null)
+	const [loan, setLoan] = useState<LoanFromServer | null>(null)
 	const [activity, setActivity] = useState<ActivityEvent[]>([])
 	const [leashes, setLeashes] = useState<Leash[]>([])
 	const [pledges, setPledges] = useState<PledgeRecord[]>([])
@@ -722,7 +735,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 		/* Both sides, after the sweep. The cash balance read before it is the
 		   balance of a moment that has passed, and showing it beside a position
 		   taken after it makes the two add up to more than the person has. */
-		const [info, account] = await Promise.all([
+		const [info, account, owed] = await Promise.all([
 			api.fund().catch((error) => {
 				if (!(error instanceof ApiError) || error.status !== 401) {
 					console.error("Could not read the productive balance", error)
@@ -730,7 +743,11 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 				return null
 			}),
 			api.stellarAccount().catch(() => null),
+			/* Quietly, because a venue that cannot lend is the normal case
+			   and not worth a line in the console every time. */
+			api.loan().catch(() => null),
 		])
+		setLoan(owed)
 		if (account?.chainReadable) {
 			const native = account.balances.find((entry) => entry.asset === "XLM")
 			setChainCash(native ? Number(native.amount) : 0)
@@ -762,6 +779,43 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 	 * number on screen should be the one on the ledger and not an optimistic
 	 * guess that a failed transaction would leave behind.
 	 */
+	/**
+	 * Borrowing against the position, or paying it back.
+	 *
+	 * The same shape as moveFund and for the same reason: it signs, so it
+	 * goes through the PIN, and both sides are read back afterwards because
+	 * a loan changes what is owed and what can still be taken out.
+	 */
+	const moveLoan = useCallback(
+		async (direction: "borrow" | "repay", amount: number, pin: string) => {
+			const asked = amount.toFixed(7)
+			const action = direction === "borrow" ? "fund.borrow" : "fund.repay"
+			try {
+				const { grant } = await api.verifyPin(pin, action, {
+					amount: asked,
+					asset: "XLM",
+				})
+				if (direction === "borrow") await api.fundBorrow(grant, asked)
+				else await api.fundRepay(grant, asked)
+			} catch (error) {
+				if (error instanceof ApiError) return error.message
+				if (error instanceof ApiUnreachable) return "Rinde cannot reach the server."
+				throw error
+			}
+			const [owed, account] = await Promise.all([
+				api.loan().catch(() => null),
+				api.stellarAccount().catch(() => null),
+			])
+			if (owed) setLoan(owed)
+			if (account?.chainReadable) {
+				const native = account.balances.find((entry) => entry.asset === "XLM")
+				if (native) setBalance(Number(native.amount))
+			}
+			return null
+		},
+		[],
+	)
+
 	const moveFund = useCallback(
 		async (direction: "deposit" | "redeem", amount: number, pin: string) => {
 			const asked = amount.toFixed(7)
@@ -809,6 +863,16 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 			.catch((error: unknown) => {
 				console.error("Could not read the productive balance", error)
 			})
+
+		/* Read alongside the position, not only after a sweep. Somebody who
+		   already has a loan open sees it the moment the page loads, which is
+		   the only time it matters to them. Quiet on failure, because a venue
+		   with no lending market behind it is the normal case. */
+		api.loan()
+			.then((owed) => {
+				if (!cancelled) setLoan(owed)
+			})
+			.catch(() => {})
 
 		return () => {
 			cancelled = true
@@ -952,6 +1016,17 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 					? EARNED_TO_DATE
 					: 0,
 			fundInfo,
+			loan,
+			borrowAgainst: async (amount: number, pin?: string) => {
+				if (!online) return "There is no server here to borrow from."
+				if (!pin) return "Confirm with your PIN."
+				return moveLoan("borrow", amount, pin)
+			},
+			repayLoan: async (amount: number, pin?: string) => {
+				if (!online) return "There is no server here to pay back to."
+				if (!pin) return "Confirm with your PIN."
+				return moveLoan("repay", amount, pin)
+			},
 			/**
 			 * Opens the account.
 			 *
@@ -1370,6 +1445,8 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 			balance,
 			benjiAmount,
 			fundInfo,
+			loan,
+			moveLoan,
 			live,
 			earning,
 			total,
