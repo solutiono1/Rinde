@@ -7,10 +7,11 @@ import {
 	TransactionBuilder,
 	StrKey,
 } from "@stellar/stellar-sdk"
+import { isAssetCode, STABLE, type AssetCode } from "./assets.js"
 import { logSigning, type ChainAccount } from "./chain-accounts.js"
 import { custodian } from "./custody/index.js"
 import { NETWORK_PASSPHRASE } from "./custody/local.js"
-import { HORIZON, lookupAccount } from "./stellar.js"
+import { HORIZON, hasTrustline, lookupAccount } from "./stellar.js"
 
 /**
  * Sending money on Stellar, with the server holding the pen.
@@ -31,7 +32,16 @@ import { HORIZON, lookupAccount } from "./stellar.js"
 export type PaymentIntent = {
 	destination: string
 	amount: string
-	asset: "XLM"
+	/**
+	 * What is being sent.
+	 *
+	 * XLM is the native asset and goes anywhere. USDC is the asset a loan
+	 * against the balance is paid out in, which is the point of it: a person
+	 * borrows against what they hold and sends the loan, instead of selling
+	 * what they hold. It only reaches an address that has opened a trustline
+	 * to it, which is Stellar's rule and not Rinde's.
+	 */
+	asset: AssetCode
 	/**
 	 * A text memo, when the destination needs one to know who paid.
 	 *
@@ -50,6 +60,8 @@ export type PaymentProblem =
 	| "memo"
 	| "unfunded"
 	| "submit"
+	| "unsupported"
+	| "trustline"
 
 export const PAYMENT_MESSAGE: Record<PaymentProblem, string> = {
 	destination: "That is not a Stellar address.",
@@ -58,6 +70,9 @@ export const PAYMENT_MESSAGE: Record<PaymentProblem, string> = {
 	memo: "That memo will not fit in a Stellar transaction.",
 	unfunded: "Your Rinde address has no balance yet.",
 	submit: "Stellar would not accept that payment.",
+	unsupported: "That asset is not set up on this network yet.",
+	trustline:
+		"That address cannot accept this asset yet. It has to open a trustline to it first, or you can send XLM instead.",
 }
 
 /**
@@ -89,6 +104,7 @@ export function checkPayment(intent: PaymentIntent, from: string): PaymentProble
 	const amount = Number(details.amount)
 	if (!Number.isFinite(amount) || amount <= 0) return "amount"
 	if (Buffer.byteLength(details.memo, "utf8") > MEMO_MAX_BYTES) return "memo"
+	if (!isAssetCode(details.asset)) return "unsupported"
 	return null
 }
 
@@ -128,8 +144,32 @@ export async function sendPayment(
 		return { ok: false, problem: "unfunded", detail: PAYMENT_MESSAGE.unfunded }
 	}
 
+	/* Resolved before anything is built, because a payment in an asset this
+	   network has no issuer for is not a payment that can be fixed later. */
+	let sending = Asset.native()
+	if (details.asset !== "XLM") {
+		const stable = STABLE[account.network]
+		if (!stable || stable.code !== details.asset) {
+			return { ok: false, problem: "unsupported", detail: PAYMENT_MESSAGE.unsupported }
+		}
+		sending = new Asset(stable.code, stable.issuer)
+	}
+
 	const theirs = await lookupAccount(details.destination, account.network)
 	const createdAccount = !theirs.exists
+
+	/* Only the native asset can open an account, and only an account that has
+	   opened a trustline can hold anything else. Both are Stellar's rules, and
+	   both are better said here than read out of a Horizon result code. */
+	if (details.asset !== "XLM") {
+		if (createdAccount) {
+			return { ok: false, problem: "trustline", detail: PAYMENT_MESSAGE.trustline }
+		}
+		const stable = STABLE[account.network]!
+		if (!(await hasTrustline(details.destination, stable.code, stable.issuer, account.network))) {
+			return { ok: false, problem: "trustline", detail: PAYMENT_MESSAGE.trustline }
+		}
+	}
 
 	const server = new Horizon.Server(HORIZON[account.network])
 	const source = await server.loadAccount(account.publicKey)
@@ -146,7 +186,7 @@ export async function sendPayment(
 				})
 			: Operation.payment({
 					destination: details.destination,
-					asset: Asset.native(),
+					asset: sending,
 					amount: details.amount,
 				}),
 	)

@@ -1,3 +1,4 @@
+import type { AssetCode } from "../assets.js"
 import type { ChainAccount } from "../chain-accounts.js"
 import { lookupAccount } from "../stellar.js"
 import { borrowable, fund } from "./index.js"
@@ -92,7 +93,13 @@ export function spendableFrom(balances: { asset: string; amount: string }[], sub
 }
 
 export type Cover =
-	| { ok: true; redeemed: string | null; hash: string | null }
+	| {
+			ok: true
+			redeemed: string | null
+			/** Drawn as a loan instead of sold, when the asset allows it. */
+			borrowed?: string | null
+			hash: string | null
+	  }
 	| { ok: false; short: string; earning: string; locked?: string }
 
 /**
@@ -106,9 +113,19 @@ export async function coverPayment(
 	account: ChainAccount,
 	amount: string,
 	note: Omit<InvokeNote, "action">,
+	asset: AssetCode = "XLM",
 ): Promise<Cover> {
 	const wanted = Number(amount)
 	const onChain = await lookupAccount(account.publicKey, account.network)
+
+	/* The whole argument for this product is that spending should not mean
+	   selling. For the asset a loan is drawn in, it does not have to: the
+	   position stays where it is, earning, and the loan is what leaves. The
+	   native asset has no such route, because the position is denominated in
+	   it and borrowing it against itself realises nothing and saves nothing. */
+	if (asset !== "XLM") {
+		return await coverByBorrowing(account, asset, wanted, onChain.balances, note)
+	}
 	const gross = spendableFrom(onChain.balances)
 
 	/* Clears without reading the position when the cash covers the payment
@@ -176,4 +193,51 @@ export async function coverPayment(
 		action: "fund.redeem",
 	})
 	return { ok: true, redeemed, hash }
+}
+
+/**
+ * Covering a payment with a loan rather than a sale.
+ *
+ * Selling an appreciated position to pay for something is a disposal, and in
+ * most places a disposal is taxed. Borrowing against it is not. That is the
+ * difference the product exists for, so where the asset being sent is the one
+ * the lending market pays out in, the shortfall is borrowed.
+ *
+ * It refuses rather than part-funding. A payment that goes out half borrowed
+ * and half short is a payment that fails at Horizon with the loan already
+ * drawn, and the person is left owing money for something that never arrived.
+ */
+async function coverByBorrowing(
+	account: ChainAccount,
+	asset: AssetCode,
+	wanted: number,
+	balances: { asset: string; amount: string }[],
+	note: Omit<InvokeNote, "action">,
+): Promise<Cover> {
+	const have = Number(balances.find((entry) => entry.asset === asset)?.amount ?? 0)
+	if (have >= wanted) return { ok: true, redeemed: null, borrowed: null, hash: null }
+
+	const short = wanted - have
+	const lender = borrowable()
+	if (!lender) return { ok: false, short: short.toFixed(7), earning: "0" }
+
+	let state
+	try {
+		state = await lender.loan(account)
+	} catch (error) {
+		if (error instanceof FundUnavailable) {
+			return { ok: false, short: short.toFixed(7), earning: "0" }
+		}
+		throw error
+	}
+	if (state.asset !== asset) return { ok: false, short: short.toFixed(7), earning: "0" }
+	if (Number(state.borrowable) < short) {
+		return { ok: false, short: short.toFixed(7), earning: state.borrowable }
+	}
+
+	/* Rounded up to the stroop so a rounding error cannot leave the payment a
+	   unit short with the loan already drawn. */
+	const borrowed = (Math.ceil(short * 1e7) / 1e7).toFixed(7)
+	const hash = await lender.borrow(account, borrowed, { ...note, action: "fund.borrow" })
+	return { ok: true, redeemed: null, borrowed, hash }
 }

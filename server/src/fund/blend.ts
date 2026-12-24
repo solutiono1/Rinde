@@ -2,6 +2,7 @@ import type { ChainAccount } from "../chain-accounts.js"
 import type { Network } from "../custody/types.js"
 import { fromStroops, invoke, read, toStroops, type Arg } from "../soroban.js"
 import { setting } from "../lib/setting.js"
+import { STABLE } from "../assets.js"
 import { openTrustline } from "../stellar.js"
 import {
 	FundRefused,
@@ -83,18 +84,14 @@ export const BLEND_BORROW: Record<
 	Network,
 	{ id: string; code: string; issuer: string } | null
 > = {
-	testnet: {
-		id:
-			setting("BLEND_BORROW_ID") ??
-			"CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU",
-		code: "USDC",
-		/* Read off the contract itself with `name`, not matched on the code:
-		   anybody can issue an asset called USDC. */
-		issuer:
-			setting("BLEND_BORROW_ISSUER") ??
-			"GATALTGTWIOT6BUDBCZM3Q4OQ4BO2COLOAZ7IYSKPLC2PMSOPPGF5V56",
-	},
-	mainnet: null,
+	testnet: borrowFrom("testnet"),
+	mainnet: borrowFrom("mainnet"),
+}
+
+function borrowFrom(network: Network) {
+	const stable = STABLE[network]
+	if (!stable) return null
+	return { id: stable.contract, code: stable.code, issuer: stable.issuer }
 }
 
 /** What has to be true before Blend runs on mainnet. */

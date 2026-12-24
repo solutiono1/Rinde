@@ -9,6 +9,7 @@ import {
 } from "../chain-accounts.js"
 import { custodian } from "../custody/index.js"
 import { env } from "../env.js"
+import { ASSET_CODES } from "../assets.js"
 import { coverPayment } from "../fund/spend.js"
 import {
 	actionHash,
@@ -233,6 +234,9 @@ export function custodyRoutes() {
 				grant: z.string().min(1).max(200),
 				destination: z.string().min(1).max(120),
 				amount: z.string().min(1).max(30),
+				/* Defaults to the native asset, so every caller written before
+				   loans existed keeps sending exactly what it sent before. */
+				asset: z.enum(ASSET_CODES).default("XLM"),
 			})
 			.safeParse(await c.req.json().catch(() => null))
 		if (!body.success) return c.json({ error: "Give an address and an amount." }, 400)
@@ -244,7 +248,7 @@ export function custodyRoutes() {
 		const intent = {
 			destination: body.data.destination,
 			amount: body.data.amount,
-			asset: "XLM" as const,
+			asset: body.data.asset,
 		}
 		const problem = checkPayment(intent, account.publicKey)
 		if (problem) return c.json({ error: PAYMENT_MESSAGE[problem] }, 400)
@@ -276,7 +280,12 @@ export function custodyRoutes() {
 		   payment's own grant, and leave the rest earning. Nobody is asked to
 		   move money out of the fund first; that would be the invest button
 		   backwards. */
-		const covered = await coverPayment(account, paymentDetails(intent).amount, meta(c))
+		const covered = await coverPayment(
+			account,
+			paymentDetails(intent).amount,
+			meta(c),
+			paymentDetails(intent).asset,
+		)
 		if (!covered.ok) {
 			await logSigning({
 				accountId: session.accountId,
@@ -304,7 +313,13 @@ export function custodyRoutes() {
 			/* Said out loud, because the person should know their earning
 			   balance went down by exactly this and not by more. */
 			redeemed: covered.redeemed,
-			redeemHash: covered.hash,
+			/* And when it did not go down at all, that is the more important
+			   thing to say: the position is still there and this was a loan
+			   against it, not a sale of it. Reporting a borrow as a
+			   redemption would be the one lie the product cannot tell. */
+			borrowed: covered.borrowed ?? null,
+			fundHash: covered.hash,
+			redeemHash: covered.redeemed ? covered.hash : null,
 		})
 	})
 
