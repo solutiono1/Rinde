@@ -1,10 +1,10 @@
+import { lazy, Suspense } from "react"
 import { Route, Routes } from "react-router-dom"
 import AppShell from "./components/layout/AppShell"
 import CookieNotice from "./components/ui/CookieNotice"
 import MarketingLayout from "./components/layout/MarketingLayout"
 import OnboardingLayout from "./components/layout/OnboardingLayout"
 import Arrive from "./pages/Arrive"
-import Debug from "./pages/Debug"
 import Developers from "./pages/Developers"
 import Home from "./pages/Home"
 import Landing from "./pages/Landing"
@@ -24,6 +24,12 @@ import FundAccount from "./pages/onboarding/FundAccount"
 import SetupPin from "./pages/onboarding/SetupPin"
 import LogIn from "./pages/onboarding/LogIn"
 import SignUp from "./pages/onboarding/SignUp"
+
+/* The one page that talks to Stellar from the browser, and the only reason
+   the SDK was in the bundle everybody downloads. It is a developer page: a
+   person signing up in Lagos on a phone was paying for it on every visit.
+   Split out, it is fetched by the handful of people who open /debug. */
+const Debug = lazy(() => import("./pages/Debug"))
 
 function App() {
 	return (
@@ -58,8 +64,15 @@ function App() {
 				<Route path="/pledge" element={<Pledge />} />
 				<Route path="/arrive" element={<Arrive />} />
 				<Route path="/settings" element={<Settings />} />
-				<Route path="/debug" element={<Debug />} />
-				<Route path="/debug/:contractName" element={<Debug />} />
+				<Route path="/debug" element={<Suspense fallback={null}><Debug /></Suspense>} />
+				<Route
+					path="/debug/:contractName"
+					element={
+						<Suspense fallback={null}>
+							<Debug />
+						</Suspense>
+					}
+				/>
 			</Route>
 		</Routes>
 		<CookieNotice />

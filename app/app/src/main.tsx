@@ -7,7 +7,6 @@ import "./styles/theme.css"
 import App from "./App.tsx"
 import { AccountProvider } from "./providers/AccountProvider.tsx"
 import { NotificationProvider } from "./providers/NotificationProvider.tsx"
-import { WalletProvider } from "./providers/WalletProvider.tsx"
 
 const queryClient = new QueryClient({
 	defaultOptions: {
@@ -22,13 +21,11 @@ createRoot(document.getElementById("root") as HTMLElement).render(
 	<StrictMode>
 		<NotificationProvider>
 			<QueryClientProvider client={queryClient}>
-				<WalletProvider>
 					<AccountProvider>
 						<BrowserRouter>
 							<App />
 						</BrowserRouter>
 					</AccountProvider>
-				</WalletProvider>
 			</QueryClientProvider>
 		</NotificationProvider>
 	</StrictMode>,
