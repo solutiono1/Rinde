@@ -132,7 +132,9 @@ export default function MarketingLayout() {
 						</a>
 						<button
 							type="button"
-							className={`${styles.barLink} ${open ? styles.barTriggerOpen : ""}`}
+							className={`${styles.barLink} ${styles.barTrigger} ${
+								open ? styles.barTriggerOpen : ""
+							}`}
 							aria-expanded={open}
 							aria-haspopup="true"
 							onMouseEnter={show}

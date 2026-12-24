@@ -316,6 +316,19 @@
 	}
 }
 
+/* A phone cannot hold the bar as the tablet rule leaves it. Measured at 390:
+   the wordmark takes 96 and the bar wants 333, so the page was 39 over and
+   the browser shrank the whole landing page to 91% to fit it. The hover
+   dropdown is the piece to drop: it is the worst of the three on a touch
+   screen, and every link inside it is also in the footer. What is left,
+   Log in and Get started, comes to 204 and fits with room. */
+@media (max-width: 560px) {
+	.bar .barTrigger,
+	.bar .barTriggerOpen {
+		display: none;
+	}
+}
+
 @media (max-width: 767px) {
 	.footer {
 		padding-top: var(--s-16);
