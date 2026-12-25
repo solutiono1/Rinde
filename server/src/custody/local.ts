@@ -30,7 +30,7 @@ import {
  * This is that fallback with the master key on the same box, which is weaker
  * still. It exists so the testnet build has real Stellar addresses and real
  * signatures today, and for no other reason. It refuses to start when
- * NODE_ENV is production, and that refusal is not configurable.
+ * the network is mainnet, and that refusal is not configurable.
  *
  * The keys are real ed25519 Stellar keys and the signatures are real. What is
  * not real is the custody.
@@ -84,9 +84,9 @@ export class LocalCustodian implements Custodian {
 	readonly name = "local-dev"
 
 	constructor() {
-		if (env.production) {
+		if (env.network === "mainnet") {
 			throw new Error(
-				"The local custodian will not run in production. Configure Turnkey.",
+				"The local custodian will not run on mainnet. Configure Turnkey.",
 			)
 		}
 	}

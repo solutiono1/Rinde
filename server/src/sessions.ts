@@ -150,10 +150,14 @@ export function sessionCookie(token: string, expiresAt: Date) {
 		`${COOKIE_NAME}=${token}`,
 		"Path=/",
 		"HttpOnly",
-		"SameSite=Lax",
+		/* None is what lets a front end on its own domain keep a session at
+		   all. It is only safe next to the origin check in middleware.ts,
+		   which refuses a state-changing request from anywhere else, and the
+		   browser itself refuses None without Secure. */
+		env.crossSite ? "SameSite=None" : "SameSite=Lax",
 		`Expires=${expiresAt.toUTCString()}`,
 	]
-	if (env.production) parts.push("Secure")
+	if (env.secureCookie || env.production) parts.push("Secure")
 	return parts.join("; ")
 }
 
@@ -162,9 +166,9 @@ export function clearedCookie() {
 		`${COOKIE_NAME}=`,
 		"Path=/",
 		"HttpOnly",
-		"SameSite=Lax",
+		env.crossSite ? "SameSite=None" : "SameSite=Lax",
 		"Max-Age=0",
 	]
-	if (env.production) parts.push("Secure")
+	if (env.secureCookie || env.production) parts.push("Secure")
 	return parts.join("; ")
 }

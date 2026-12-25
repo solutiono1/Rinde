@@ -8,8 +8,12 @@ import type { Custodian } from "./types.js"
  *
  * One decision, made once at boot, printed in the log so nobody has to guess
  * what is behind a signature. Turnkey when it exists and is configured, the
- * local development custodian otherwise, and nothing at all in production
- * until Turnkey is real.
+ * local development custodian otherwise, and nothing at all on mainnet until
+ * Turnkey is real.
+ *
+ * The line is the network, not NODE_ENV. A deployed testnet build is still
+ * test money and the local custodian is honest about what it is; real money
+ * is what it must never touch, deployed or not.
  */
 
 let chosen: Custodian | null = null
@@ -22,9 +26,9 @@ export function custodian(): Custodian {
 		return chosen
 	}
 
-	if (env.production) {
+	if (env.network === "mainnet") {
 		throw new Error(
-			"No custodian in production. Turnkey is not configured and the local custodian will not run here.",
+			"No custodian on mainnet. Turnkey is not configured and the local custodian will not run there.",
 		)
 	}
 

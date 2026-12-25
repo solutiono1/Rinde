@@ -11,6 +11,16 @@ import { setting } from "./lib/setting.js"
  * without them is to say so at the endpoint rather than pretend.
  */
 
+/** The host part of an origin, or null when there is not one. */
+function hostOf(origin: string | undefined): string | null {
+	if (!origin) return null
+	try {
+		return new URL(origin).hostname
+	} catch {
+		return null
+	}
+}
+
 function required(name: string): string {
 	const value = process.env[name]
 	if (!value) {
@@ -39,6 +49,15 @@ export const env = {
 	/* Secure cookies need HTTPS. Development runs on http://localhost, so the
 	   flag comes off there and nowhere else. */
 	production: process.env.NODE_ENV === "production",
+	/* Whether the browser will treat the app and the API as one site. Two
+	   hosts, as a Vercel front end and a Render API are, means the session
+	   cookie has to say SameSite=None or it is never sent at all. Ports do
+	   not count: a site is the host, so localhost:5173 and localhost:8787
+	   are the same site. */
+	crossSite: hostOf(setting("APP_ORIGIN")) !== hostOf(setting("API_ORIGIN")),
+	/* Over https the cookie is Secure, whatever NODE_ENV says. A deployment
+	   is https whether or not anybody remembered to set that. */
+	secureCookie: (setting("API_ORIGIN") ?? "").startsWith("https://"),
 	google,
 	/**
 	 * Which Stellar network everything signs against.

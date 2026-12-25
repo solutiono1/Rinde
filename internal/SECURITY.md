@@ -103,7 +103,8 @@ Migration `003_custody.sql` and `server/src/{pins,grants,payments,chain-accounts
 
 What is **not** done: the custodian is `local-dev`, which generates the key on
 this server and wraps it under `CUSTODY_MASTER_KEY`. Real keys, real
-signatures, not real custody. It refuses to run when `NODE_ENV` is production.
+signatures, not real custody. It refuses to run on mainnet, whatever else is
+set, so real money can never be behind it.
 Turnkey (2.1) is still the ship-blocking item for mainnet.
 
 ### 2.4 Post-quantum signatures (ML-DSA, Protocol 30) — locked decision
