@@ -1,7 +1,7 @@
 import type { ChainAccount } from "../chain-accounts.js"
 import type { Network } from "../custody/types.js"
 import { fromStroops, invoke, read, toStroops, type Arg } from "../soroban.js"
-import { contractId, tokenId } from "./ids.js"
+import { contractId, requireKnownToken, tokenId } from "./ids.js"
 
 /**
  * A pledge: money locked against a promise, with somebody else holding the
@@ -164,6 +164,7 @@ export async function resolvePledge(
 	kept: boolean,
 	note: { ip?: string | null; userAgent?: string | null },
 ): Promise<string> {
+	requireKnownToken((await getPledge(witness.network, id)).token, witness.network)
 	return invoke(
 		witness,
 		contractId("pledge", witness.network),

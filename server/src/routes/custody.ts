@@ -10,7 +10,7 @@ import {
 import { custodian } from "../custody/index.js"
 import { env } from "../env.js"
 import { ASSET_CODES } from "../assets.js"
-import { coverPayment } from "../fund/spend.js"
+import { coverPayment, unwindBorrow, type Cover } from "../fund/spend.js"
 import {
 	actionHash,
 	consumeGrant,
@@ -38,9 +38,12 @@ import {
 	PAYMENT_MESSAGE,
 	checkPayment,
 	paymentDetails,
+	readyPayment,
 	sendPayment,
 } from "../payments.js"
+import { recentPayments } from "../activity.js"
 import { lookupAccount } from "../stellar.js"
+import { refusal as fundRefusal } from "./fund.js"
 
 /**
  * Custody: the address, the PIN, and the grant that stands between them.
@@ -275,17 +278,30 @@ export function custodyRoutes() {
 			return c.json({ error: GRANT_MESSAGE[spent.reason] }, 403)
 		}
 
+		/* Can it arrive at all? Asked before a penny is redeemed or borrowed,
+		   because the other order leaves a loan behind for a payment the other
+		   side was never able to receive. */
+		const ready = await readyPayment(account, intent)
+		if (!ready.ok) return c.json({ error: ready.detail }, 400)
+
 		/* Most of the balance is earning, so the cash on hand is usually less
 		   than the balance on screen. Redeem exactly the shortfall, under this
 		   payment's own grant, and leave the rest earning. Nobody is asked to
 		   move money out of the fund first; that would be the invest button
 		   backwards. */
-		const covered = await coverPayment(
-			account,
-			paymentDetails(intent).amount,
-			meta(c),
-			paymentDetails(intent).asset,
-		)
+		let covered: Cover
+		try {
+			covered = await coverPayment(
+				account,
+				paymentDetails(intent).amount,
+				meta(c),
+				paymentDetails(intent).asset,
+			)
+		} catch (error) {
+			const said = fundRefusal(error)
+			if (said) return c.json(said, 400)
+			throw error
+		}
 		if (!covered.ok) {
 			await logSigning({
 				accountId: session.accountId,
@@ -300,12 +316,36 @@ export function custodyRoutes() {
 			return c.json({ error: "That is more than you have.", short: covered.short }, 400)
 		}
 
-		const result = await sendPayment(account, intent, {
-			action: "stellar.payment",
-			...meta(c),
-		})
+		let result: Awaited<ReturnType<typeof sendPayment>>
+		try {
+			result = await sendPayment(account, intent, {
+				action: "stellar.payment",
+				...meta(c),
+			})
+		} catch (error) {
+			/* Thrown before anything was submitted: the submit itself never
+			   throws out of there. So nothing went, and a loan drawn for it
+			   goes back. */
+			console.error("A payment could not be built or signed", error)
+			result = { ok: false, problem: "submit", detail: String(error) }
+		}
+		if (!result.ok && result.problem === "unconfirmed") {
+			return c.json(
+				{ error: PAYMENT_MESSAGE.unconfirmed, hash: result.hash, borrowed: covered.borrowed ?? null },
+				504,
+			)
+		}
 		if (!result.ok) {
-			return c.json({ error: PAYMENT_MESSAGE[result.problem], detail: result.detail }, 400)
+			const owed = await unwindBorrow(account, covered, meta(c))
+			const where = owed
+				? ` You still owe the ${owed} USDC borrowed for it. It is in your balance, and you can pay it back on Earn.`
+				: covered.borrowed
+					? " The loan drawn for it has been paid back."
+					: ""
+			return c.json(
+				{ error: `${PAYMENT_MESSAGE[result.problem]}${where}`, detail: result.detail, owed },
+				400,
+			)
 		}
 		return c.json({
 			hash: result.hash,
@@ -321,6 +361,24 @@ export function custodyRoutes() {
 			fundHash: covered.hash,
 			redeemHash: covered.redeemed ? covered.hash : null,
 		})
+	})
+
+	/**
+	 * What has come in and gone out, read off the ledger.
+	 *
+	 * Not a list the browser keeps. It survives a reload, it includes money
+	 * other people sent, and every row carries a transaction anybody can check.
+	 */
+	app.get("/activity", async (c) => {
+		const session = c.get("session")!
+		const account = await findChainAccount(session.accountId, "stellar", env.network)
+		if (!account) return c.json({ ready: false, entries: [] })
+		try {
+			return c.json({ ready: true, entries: await recentPayments(account) })
+		} catch (error) {
+			console.error("Could not read the activity", error)
+			return c.json({ ready: false, entries: [], error: "Stellar is not answering just now." })
+		}
 	})
 
 	/** What has signed, or tried to. Settings shows this. */

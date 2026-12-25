@@ -1,6 +1,6 @@
-import { ContractNotHere } from "./ids.js"
+import { ContractNotHere, StrangeToken } from "./ids.js"
 import { NoSuchPerson } from "./people.js"
-import { ContractRefused, SorobanUnreachable } from "../soroban.js"
+import { ContractRefused, SorobanUnconfirmed, SorobanUnreachable } from "../soroban.js"
 
 /**
  * A contract's error number, in words.
@@ -17,6 +17,8 @@ export function refusalFrom(
 	if (error instanceof ContractRefused && error.code !== null) {
 		return { error: table[error.code] ?? "That did not go through. Nothing moved." }
 	}
+	if (error instanceof StrangeToken) return { error: error.message }
+	if (error instanceof SorobanUnconfirmed) return { error: error.message }
 	if (error instanceof ContractNotHere) return { error: error.message }
 	if (error instanceof NoSuchPerson) return { error: error.message }
 	if (error instanceof SorobanUnreachable) {

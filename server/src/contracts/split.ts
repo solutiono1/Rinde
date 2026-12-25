@@ -1,7 +1,7 @@
 import type { ChainAccount } from "../chain-accounts.js"
 import type { Network } from "../custody/types.js"
 import { fromStroops, invoke, read, toStroops, type Arg } from "../soroban.js"
-import { contractId, tokenId } from "./ids.js"
+import { contractId, isKnownToken, requireKnownToken, tokenId } from "./ids.js"
 
 /**
  * A split: a tab written down, settled one person at a time.
@@ -85,7 +85,11 @@ async function splitsFrom(network: Network, method: string, who: string): Promis
 		{ address: who },
 	])
 	const splits = await Promise.all(ids.map((id) => getSplit(network, Number(id))))
-	return splits.sort((a, b) => b.id - a.id)
+	/* Anybody can put anybody on a tab, in any token. One Rinde would refuse
+	   to pay is not shown as a debt. */
+	return splits
+		.filter((split) => isKnownToken(split.token, network))
+		.sort((a, b) => b.id - a.id)
 }
 
 /** Tabs this address wrote down and is owed on. */
@@ -134,6 +138,7 @@ export async function settleSplit(
 	id: number,
 	note: { ip?: string | null; userAgent?: string | null },
 ): Promise<string> {
+	requireKnownToken((await getSplit(member.network, id)).token, member.network)
 	return invoke(
 		member,
 		contractId("split", member.network),

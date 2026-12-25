@@ -1,4 +1,5 @@
 import { Hono } from "hono"
+import { bodyLimit } from "hono/body-limit"
 import { cors } from "hono/cors"
 import { custodian } from "./custody/index.js"
 import { fund } from "./fund/index.js"
@@ -27,8 +28,21 @@ import { peopleRoutes } from "./routes/people.js"
  * shape it is talking to.
  */
 
+export const MAX_BODY_BYTES = 64 * 1024
+
 export function createApp() {
 	const app = new Hono<AppEnv>()
+
+	/* Nothing Rinde is sent comes near this. Without it, one request carrying
+	   megabytes of text is parsed on the only thread there is, and everybody
+	   else waits for it to finish. */
+	app.use(
+		"*",
+		bodyLimit({
+			maxSize: MAX_BODY_BYTES,
+			onError: (c) => c.json({ error: "That is too much to send at once." }, 413),
+		}),
+	)
 
 	/* The browser sends the session cookie, so the origin has to be named
 	   exactly and credentials allowed. A wildcard would not carry it. */

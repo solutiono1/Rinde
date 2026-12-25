@@ -11,7 +11,7 @@ import { isAssetCode, STABLE, type AssetCode } from "./assets.js"
 import { chainAccountAt, logSigning, type ChainAccount } from "./chain-accounts.js"
 import { custodian } from "./custody/index.js"
 import { NETWORK_PASSPHRASE } from "./custody/local.js"
-import { HORIZON, hasTrustline, lookupAccount, openTrustline } from "./stellar.js"
+import { HORIZON, fateOf, hasTrustline, lookupAccount, openTrustline } from "./stellar.js"
 
 /**
  * Sending money on Stellar, with the server holding the pen.
@@ -62,6 +62,7 @@ export type PaymentProblem =
 	| "submit"
 	| "unsupported"
 	| "trustline"
+	| "unconfirmed"
 
 export const PAYMENT_MESSAGE: Record<PaymentProblem, string> = {
 	destination: "That is not a Stellar address.",
@@ -73,6 +74,8 @@ export const PAYMENT_MESSAGE: Record<PaymentProblem, string> = {
 	unsupported: "That asset is not set up on this network yet.",
 	trustline:
 		"That address cannot accept this asset yet. It has to open a trustline to it first, or you can send XLM instead.",
+	unconfirmed:
+		"Stellar has not confirmed that payment yet. Check your activity before sending it again.",
 }
 
 /**
@@ -110,7 +113,79 @@ export function checkPayment(intent: PaymentIntent, from: string): PaymentProble
 
 export type PaymentResult =
 	| { ok: true; hash: string; createdAccount: boolean }
+	| { ok: false; problem: PaymentProblem; detail: string; hash?: string }
+
+type Ready =
+	| { ok: true; sending: Asset; createdAccount: boolean }
 	| { ok: false; problem: PaymentProblem; detail: string }
+
+/**
+ * Whether this payment can arrive, settled before any money is moved for it.
+ *
+ * Separate from sending because the money for a payment may have to be
+ * borrowed first. Finding out afterwards that the other side cannot hold it
+ * leaves the person owing for something that never went, so whoever is about
+ * to redeem or borrow asks this first.
+ */
+export async function readyPayment(
+	account: ChainAccount,
+	intent: PaymentIntent,
+): Promise<Ready> {
+	const details = paymentDetails(intent)
+	const no = (problem: PaymentProblem): Ready => ({
+		ok: false,
+		problem,
+		detail: PAYMENT_MESSAGE[problem],
+	})
+
+	const mine = await lookupAccount(account.publicKey, account.network)
+	if (!mine.exists) return no("unfunded")
+
+	const theirs = await lookupAccount(details.destination, account.network)
+	const createdAccount = !theirs.exists
+	if (details.asset === "XLM") return { ok: true, sending: Asset.native(), createdAccount }
+
+	/* A payment in an asset this network has no issuer for is not a payment
+	   that can be fixed later. */
+	const stable = STABLE[account.network]
+	if (!stable || stable.code !== details.asset) return no("unsupported")
+
+	/* Only the native asset can open an account, and only an account that has
+	   opened a trustline can hold anything else. Both are Stellar's rules, and
+	   both are better said here than read out of a Horizon result code. */
+	if (createdAccount) return no("trustline")
+	const holds = await hasTrustline(
+		details.destination,
+		stable.code,
+		stable.issuer,
+		account.network,
+	)
+	if (!holds) {
+		/* Rinde holds the keys to its own accounts, so between two of its own
+		   people there is nobody to ask: open the trustline for the person
+		   being paid rather than refuse a payment they would have accepted. It
+		   costs them a reserve, which is why it happens when money is actually
+		   arriving and not at signup. Anyone else's address is theirs to set
+		   up, and the refusal stands. */
+		const theirRinde = await chainAccountAt(details.destination, account.network)
+		if (!theirRinde) return no("trustline")
+		try {
+			await openTrustline({
+				publicKey: theirRinde.publicKey,
+				keyRef: theirRinde.keyRef,
+				code: stable.code,
+				issuer: stable.issuer,
+				network: account.network,
+			})
+		} catch {
+			/* Most often their account is too new to carry another reserve. Not
+			   something the sender can fix, and not a failure to hide behind a
+			   generic submit error. */
+			return no("trustline")
+		}
+	}
+	return { ok: true, sending: new Asset(stable.code, stable.issuer), createdAccount }
+}
 
 /**
  * Builds, signs and submits one payment.
@@ -128,77 +203,25 @@ export async function sendPayment(
 	const details = paymentDetails(intent)
 	const keeper = custodian()
 
-	const mine = await lookupAccount(account.publicKey, account.network)
-	if (!mine.exists) {
-		await logSigning({
+	const log = (outcome: "signed" | "refused" | "failed", detail: string) =>
+		logSigning({
 			accountId: account.accountId,
 			chain: account.chain,
 			network: account.network,
 			action: note.action,
 			custodian: keeper.name,
-			outcome: "refused",
-			detail: "source account not funded",
+			outcome,
+			detail: detail.slice(0, 500),
 			ip: note.ip,
 			userAgent: note.userAgent,
 		})
-		return { ok: false, problem: "unfunded", detail: PAYMENT_MESSAGE.unfunded }
-	}
 
-	/* Resolved before anything is built, because a payment in an asset this
-	   network has no issuer for is not a payment that can be fixed later. */
-	let sending = Asset.native()
-	if (details.asset !== "XLM") {
-		const stable = STABLE[account.network]
-		if (!stable || stable.code !== details.asset) {
-			return { ok: false, problem: "unsupported", detail: PAYMENT_MESSAGE.unsupported }
-		}
-		sending = new Asset(stable.code, stable.issuer)
+	const ready = await readyPayment(account, intent)
+	if (!ready.ok) {
+		await log("refused", ready.detail)
+		return ready
 	}
-
-	const theirs = await lookupAccount(details.destination, account.network)
-	const createdAccount = !theirs.exists
-
-	/* Only the native asset can open an account, and only an account that has
-	   opened a trustline can hold anything else. Both are Stellar's rules, and
-	   both are better said here than read out of a Horizon result code. */
-	if (details.asset !== "XLM") {
-		if (createdAccount) {
-			return { ok: false, problem: "trustline", detail: PAYMENT_MESSAGE.trustline }
-		}
-		const stable = STABLE[account.network]!
-		const ready = await hasTrustline(
-			details.destination,
-			stable.code,
-			stable.issuer,
-			account.network,
-		)
-		if (!ready) {
-			/* Rinde holds the keys to its own accounts, so between two of its
-			   own people there is nobody to ask: open the trustline for the
-			   person being paid rather than refuse a payment they would have
-			   accepted. It costs them a reserve, which is why it happens when
-			   money is actually arriving and not at signup. Anyone else's
-			   address is theirs to set up, and the refusal stands. */
-			const theirRinde = await chainAccountAt(details.destination, account.network)
-			if (!theirRinde) {
-				return { ok: false, problem: "trustline", detail: PAYMENT_MESSAGE.trustline }
-			}
-			try {
-				await openTrustline({
-					publicKey: theirRinde.publicKey,
-					keyRef: theirRinde.keyRef,
-					code: stable.code,
-					issuer: stable.issuer,
-					network: account.network,
-				})
-			} catch {
-				/* Most often their account is too new to carry another
-				   reserve. Not something the sender can fix, and not a
-				   failure to hide behind a generic submit error. */
-				return { ok: false, problem: "trustline", detail: PAYMENT_MESSAGE.trustline }
-			}
-		}
-	}
+	const { sending, createdAccount } = ready
 
 	const server = new Horizon.Server(HORIZON[account.network])
 	const source = await server.loadAccount(account.publicKey)
@@ -224,49 +247,54 @@ export async function sendPayment(
 	   once here whatever the operation above turned out to be. */
 	if (details.memo) builder.addMemo(Memo.text(details.memo))
 
-	const unsigned = builder.setTimeout(60).build().toXDR()
+	const built = builder.setTimeout(60).build()
+	const maxTime = Number(built.timeBounds?.maxTime ?? 0)
 
-	const signed = await keeper.sign({
-		keyRef: account.keyRef,
-		publicKey: account.publicKey,
-		xdr: unsigned,
-		network: account.network,
-	})
+	const signed = TransactionBuilder.fromXDR(
+		await keeper.sign({
+			keyRef: account.keyRef,
+			publicKey: account.publicKey,
+			xdr: built.toXDR(),
+			network: account.network,
+		}),
+		NETWORK_PASSPHRASE[account.network],
+	)
+	const hash = Buffer.from(signed.hash()).toString("hex")
 
 	try {
-		const response = await server.submitTransaction(
-			TransactionBuilder.fromXDR(signed, NETWORK_PASSPHRASE[account.network]),
-		)
-		await logSigning({
-			accountId: account.accountId,
-			chain: account.chain,
-			network: account.network,
-			action: note.action,
-			custodian: keeper.name,
-			outcome: "signed",
-			detail: response.hash,
-			ip: note.ip,
-			userAgent: note.userAgent,
-		})
-		return { ok: true, hash: response.hash, createdAccount }
+		await server.submitTransaction(signed)
 	} catch (error) {
 		/* Horizon says no in a structured way. The code is worth keeping in the
 		   log, because "tx_insufficient_balance" and "op_no_destination" are
 		   different problems and get different answers on screen. */
 		const codes = (error as { response?: { data?: { extras?: { result_codes?: unknown } } } })
 			.response?.data?.extras?.result_codes
-		const detail = codes ? JSON.stringify(codes) : String(error)
-		await logSigning({
-			accountId: account.accountId,
-			chain: account.chain,
-			network: account.network,
-			action: note.action,
-			custodian: keeper.name,
-			outcome: "failed",
-			detail: detail.slice(0, 500),
-			ip: note.ip,
-			userAgent: note.userAgent,
-		})
-		return { ok: false, problem: "submit", detail }
+		if (codes) {
+			const detail = JSON.stringify(codes)
+			await log("failed", detail)
+			return { ok: false, problem: "submit", detail }
+		}
+
+		/* Anything else is silence, not a refusal: a timeout, a 504, a dropped
+		   connection. The payment may well have gone, so ask about it by hash
+		   before saying anything about it. */
+		const fate = await fateOf(hash, maxTime, account.network)
+		if (fate === "unknown") {
+			await log("failed", `unconfirmed ${hash}`)
+			return {
+				ok: false,
+				problem: "unconfirmed",
+				detail: PAYMENT_MESSAGE.unconfirmed,
+				hash,
+			}
+		}
+		if (fate !== "landed") {
+			const detail = `${fate} ${hash}: ${String(error)}`
+			await log("failed", detail)
+			return { ok: false, problem: "submit", detail }
+		}
 	}
+
+	await log("signed", hash)
+	return { ok: true, hash, createdAccount }
 }

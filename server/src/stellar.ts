@@ -182,3 +182,61 @@ export async function openTrustline(input: {
 	}
 	return true
 }
+
+/* ------------------------------------------------------- what became of it */
+
+export type Fate = "landed" | "refused" | "expired" | "unknown"
+
+const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
+
+/**
+ * What happened to a transaction nobody answered for.
+ *
+ * A submission that times out has not failed. The network may have taken it
+ * and the reply may be the only thing that got lost, and calling that a
+ * failure is how somebody pays twice.
+ *
+ * The hash is known before anything is sent, so it can be asked about by name.
+ * And every transaction Rinde builds carries a time limit, so once a ledger
+ * has closed past that limit without it, it can never land. That is the only
+ * point at which "it did not happen" is a fact and not a guess.
+ */
+export async function fateOf(
+	hash: string,
+	/** The transaction's own time limit, as a unix second. */
+	maxTime: number,
+	network: Network,
+	{ everyMs = 3_000, giveUpAfterMs = 90_000 } = {},
+): Promise<Fate> {
+	const until = Date.now() + giveUpAfterMs
+
+	const look = async (): Promise<Fate | null> => {
+		const response = await get(`${HORIZON[network]}/transactions/${hash}`)
+		if (response.status === 404) return null
+		if (!response.ok) throw new Error(`Horizon answered ${response.status}.`)
+		const body = (await response.json()) as { successful: boolean }
+		return body.successful ? "landed" : "refused"
+	}
+
+	do {
+		try {
+			/* The ledger clock is read first and the hash second. The other way
+			   round, it could land between the two and be called expired. */
+			const latest = await get(`${HORIZON[network]}/ledgers?order=desc&limit=1`)
+			const closed = latest.ok
+				? Date.parse(
+						((await latest.json()) as { _embedded: { records: { closed_at: string }[] } })
+							._embedded.records[0]?.closed_at ?? "",
+					) / 1000
+				: Number.NaN
+			const found = await look()
+			if (found) return found
+			if (closed > maxTime) return "expired"
+		} catch {
+			/* Horizon is not answering. That is not an answer about the money. */
+		}
+		await wait(everyMs)
+	} while (Date.now() < until)
+
+	return "unknown"
+}

@@ -14,6 +14,13 @@ export const pool = new pg.Pool({
 	idleTimeoutMillis: 30_000,
 })
 
+/* An idle connection that drops, which every hosted Postgres does sooner or
+   later, is emitted here. With nobody listening Node treats it as fatal and
+   takes the whole API down. The pool has already thrown the connection away. */
+pool.on("error", (error) => {
+	console.error("An idle database connection dropped", error.message)
+})
+
 export async function sql<T extends object = Record<string, unknown>>(
 	text: string,
 	params: unknown[] = [],

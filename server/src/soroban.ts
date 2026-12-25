@@ -16,6 +16,7 @@ import { logSigning } from "./chain-accounts.js"
 import { custodian } from "./custody/index.js"
 import { NETWORK_PASSPHRASE } from "./custody/local.js"
 import type { Network } from "./custody/types.js"
+import { fateOf } from "./stellar.js"
 
 /**
  * Calling a Soroban contract from the server.
@@ -39,6 +40,17 @@ export const RPC_URL: Record<Network, string> = {
 }
 
 export class SorobanUnreachable extends Error {}
+/**
+ * Sent, and nobody can say yet whether it landed.
+ *
+ * Kept apart from unreachable, because every caller that catches that one
+ * tells the person nothing moved, and here that would be a guess.
+ */
+export class SorobanUnconfirmed extends Error {
+	constructor(readonly hash: string) {
+		super("Stellar has not confirmed that yet. Check your balance before trying again.")
+	}
+}
 export class ContractRefused extends Error {
 	constructor(
 		message: string,
@@ -356,17 +368,36 @@ export async function invoke(
 		network: account.network,
 	})
 
-	const sent = await server.sendTransaction(
-		TransactionBuilder.fromXDR(signed, NETWORK_PASSPHRASE[account.network]),
-	)
-	if (sent.status === "ERROR") {
-		const text = JSON.stringify(sent.errorResult ?? sent.status)
-		await fail("failed", text)
-		throw new SorobanUnreachable(text)
+	const tx = TransactionBuilder.fromXDR(signed, NETWORK_PASSPHRASE[account.network])
+	const hash = Buffer.from(tx.hash()).toString("hex")
+	const maxTime = Number(("timeBounds" in tx ? tx.timeBounds?.maxTime : undefined) ?? 0)
+
+	let settled: Api.GetTransactionResponse | null = null
+	try {
+		const sent = await server.sendTransaction(tx)
+		if (sent.status === "ERROR" || sent.status === "TRY_AGAIN_LATER") {
+			/* Refused at the door, so it was never in the queue. */
+			const text = JSON.stringify(sent.errorResult ?? sent.status)
+			await fail("failed", text)
+			throw new SorobanUnreachable(text)
+		}
+		settled = await server.pollTransaction(hash, { attempts: 20 })
+	} catch (error) {
+		if (error instanceof SorobanUnreachable) throw error
+		/* A lost reply. Settled below, by hash. */
 	}
 
-	const settled = await server.pollTransaction(sent.hash, { attempts: 20 })
-	if (settled.status !== Api.GetTransactionStatus.SUCCESS) {
+	if (!settled || settled.status === Api.GetTransactionStatus.NOT_FOUND) {
+		const fate = await fateOf(hash, maxTime, account.network)
+		if (fate === "unknown") {
+			await fail("failed", `unconfirmed ${hash}`)
+			throw new SorobanUnconfirmed(hash)
+		}
+		if (fate !== "landed") {
+			await fail("failed", `${fate} ${hash}`)
+			throw new SorobanUnreachable(`${fate} ${hash}`)
+		}
+	} else if (settled.status !== Api.GetTransactionStatus.SUCCESS) {
 		/* A transaction that simulated clean can still fail on the ledger,
 		   because the ledger moved underneath it. The contract's own reason is
 		   in the diagnostic events, so it is dug out rather than thrown away:
@@ -386,9 +417,9 @@ export async function invoke(
 		action: note.action,
 		custodian: keeper.name,
 		outcome: "signed",
-		detail: sent.hash,
+		detail: hash,
 		ip: note.ip,
 		userAgent: note.userAgent,
 	})
-	return sent.hash
+	return hash
 }

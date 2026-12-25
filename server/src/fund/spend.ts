@@ -241,3 +241,35 @@ async function coverByBorrowing(
 	const hash = await lender.borrow(account, borrowed, { ...note, action: "fund.borrow" })
 	return { ok: true, redeemed: null, borrowed, hash }
 }
+
+/**
+ * Puts a loan back when the payment it was drawn for did not go.
+ *
+ * Only for a payment that is known not to have happened. One that is merely
+ * unconfirmed keeps its loan, because the money may already be gone.
+ *
+ * Returns what is still owed because of it: null when the loan was cleared,
+ * the amount when it could not be. The caller has to say so either way.
+ */
+export async function unwindBorrow(
+	account: ChainAccount,
+	covered: Cover,
+	note: Omit<InvokeNote, "action">,
+): Promise<string | null> {
+	if (!covered.ok || !covered.borrowed) return null
+	const lender = borrowable()
+	if (!lender) return covered.borrowed
+	try {
+		/* The pool rounds a debt down to its own units, so what is owed can
+		   read a stroop under what was drawn, and asking to pay more than is
+		   owed is refused. */
+		const { debt } = await lender.loan(account)
+		const back = Math.min(Number(covered.borrowed), Number(debt))
+		if (back <= 0) return null
+		await lender.repay(account, back.toFixed(7), { ...note, action: "fund.repay" })
+		return null
+	} catch (error) {
+		console.error("Could not pay back a loan for a payment that did not go", error)
+		return covered.borrowed
+	}
+}

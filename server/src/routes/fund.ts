@@ -17,7 +17,7 @@ import { sweepIdle } from "../fund/sweep.js"
 import { FundRefused, FundUnavailable } from "../fund/types.js"
 import { actionHash, consumeGrant, GRANT_MESSAGE } from "../grants.js"
 import { meta, requireSession, type AppEnv } from "../middleware.js"
-import { ContractRefused, SorobanUnreachable } from "../soroban.js"
+import { ContractRefused, SorobanUnconfirmed, SorobanUnreachable } from "../soroban.js"
 
 /**
  * The productive balance.
@@ -46,7 +46,7 @@ function refusalsFor(): Record<number, string> {
 	return venueKey() === "blend" ? BLEND_REFUSALS : FUND_REFUSALS
 }
 
-function refusal(error: unknown) {
+export function refusal(error: unknown) {
 	if (error instanceof ContractRefused && error.code !== null) {
 		return {
 			error: refusalsFor()[error.code] ?? "That did not go through. Nothing moved.",
@@ -54,6 +54,7 @@ function refusal(error: unknown) {
 	}
 	if (error instanceof FundRefused) return { error: error.message }
 	if (error instanceof FundUnavailable) return { error: error.message }
+	if (error instanceof SorobanUnconfirmed) return { error: error.message }
 	if (error instanceof SorobanUnreachable) {
 		return { error: "Could not reach Stellar just now. Nothing moved." }
 	}

@@ -64,6 +64,28 @@ export function contractId(name: ContractName, network: Network): string {
 	return id
 }
 
+/**
+ * A leash, pledge or split written against somebody else's token.
+ *
+ * All three contracts take the token as an argument, and calling a token is
+ * running its code. A hostile one can move the caller's real balance under the
+ * very signature that was meant to settle a dinner bill. So Rinde signs only
+ * for the token it knows, whoever wrote the entry.
+ */
+export class StrangeToken extends Error {
+	constructor() {
+		super("That uses a token Rinde does not know, so it will not sign it.")
+	}
+}
+
+export function isKnownToken(token: string, network: Network): boolean {
+	return token === TOKEN[network]
+}
+
+export function requireKnownToken(token: string, network: Network) {
+	if (!isKnownToken(token, network)) throw new StrangeToken()
+}
+
 export function tokenId(network: Network): string {
 	const id = TOKEN[network]
 	if (!id) throw new ContractNotHere(`No token is configured on ${network}.`)

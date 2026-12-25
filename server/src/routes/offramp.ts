@@ -400,6 +400,15 @@ export function offrampRoutes() {
 			action: "moonpay.deposit",
 			...meta(c),
 		})
+		if (!result.ok && result.problem === "unconfirmed") {
+			/* It may have gone. The row stays `sent`, which nothing retries. */
+			await moveCashOut(claimed.id, "sent", {
+				to: "sent",
+				detail: "Sent, but Stellar has not confirmed it yet.",
+				depositHash: result.hash,
+			})
+			return c.json({ error: PAYMENT_MESSAGE.unconfirmed, hash: result.hash }, 504)
+		}
 		if (!result.ok) {
 			/* Say where the money is. A redemption may already have run to
 			   cover this, so the balance moved even though the sale did not,

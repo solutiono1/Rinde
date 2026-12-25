@@ -1,7 +1,7 @@
 import type { ChainAccount } from "../chain-accounts.js"
 import type { Network } from "../custody/types.js"
 import { fromStroops, invoke, read, toStroops, type Arg } from "../soroban.js"
-import { contractId, tokenId } from "./ids.js"
+import { contractId, requireKnownToken, tokenId } from "./ids.js"
 
 /**
  * A leash: somebody else may spend up to a cap, until a date, and you can
@@ -143,6 +143,7 @@ export async function spendLeash(
 	input: { id: number; to: string; amount: string },
 	note: { ip?: string | null; userAgent?: string | null },
 ): Promise<string> {
+	requireKnownToken((await getLeash(spender.network, input.id)).token, spender.network)
 	return invoke(
 		spender,
 		contractId("leash", spender.network),
