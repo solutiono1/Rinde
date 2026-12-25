@@ -137,6 +137,10 @@ jobs:
             http://localhost:8000/rpc | jq -e '.result.protocolVersion == 29'
       - name: Add master account as default identity
         run: |
+          # The Stellar Quickstart local network's root account, whose key is
+          # published in stellar/quickstart and derived from that network's
+          # passphrase. It is not a secret of ours and it holds nothing real:
+          # it signs against the container started above and nowhere else.
           mkdir -p .config/stellar/identity
           echo 'secret_key = "SC5O7VZUXDJ6JBDSZ74DSERXL7W3Y5LTOAMRF7RQRL3TAGAPS7LUVG3L"' > .config/stellar/identity/me.toml
       - name: Build with Scaffold and build client packages
