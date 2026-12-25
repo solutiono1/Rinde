@@ -1,9 +1,9 @@
 import { useState } from "react"
-import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom"
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom"
 import OnboardingCard from "../../components/onboarding/OnboardingCard"
 import GoogleMark from "../../components/ui/GoogleMark"
 import { useAccount } from "../../providers/AccountProvider"
-import { listKnownAccounts } from "../../lib/session"
+import { api } from "../../lib/api"
 import s from "./auth.module.css"
 
 /* The returning half of the door. Sign up creates an account; this one finds
@@ -11,11 +11,7 @@ import s from "./auth.module.css"
 
    The server checks the password and sets the cookie. A wrong password and an
    address nobody has used give the same answer, on purpose, so this page never
-   tells anyone whether an address is real.
-
-   With no server running, it falls back to the accounts this browser opened
-   itself, and the demo badge on the page says that is what you are looking
-   at. */
+   tells anyone whether an address is real. */
 
 /** What came back on the redirect when Google did not finish. */
 const GOOGLE_PROBLEMS: Record<string, string> = {
@@ -28,50 +24,33 @@ const GOOGLE_PROBLEMS: Record<string, string> = {
 
 export default function LogIn() {
 	const navigate = useNavigate()
-	const { logIn, step, hydrated, online, googleSignInUrl } = useAccount()
+	/* Back to the page they were sent here from, a payment link most of all. */
+	const from = (useLocation().state as { from?: string } | null)?.from ?? "/home"
+	const { logIn, step, hydrated, googleReady } = useAccount()
 	const [email, setEmail] = useState("")
 	const [password, setPassword] = useState("")
 	const [error, setError] = useState<string | null>(null)
 	const [busy, setBusy] = useState(false)
-	const [known] = useState(() => listKnownAccounts())
-	const lastGoogle = known.find((a) => a.method === "google") ?? known[0] ?? null
 	const [params] = useSearchParams()
 
 	if (hydrated && step === "accountReady") {
-		return <Navigate to="/home" replace />
+		return <Navigate to={from} replace />
 	}
 
 	/* Google sends people back here with a reason when it did not work out. */
 	const fromGoogle = GOOGLE_PROBLEMS[params.get("error") ?? ""] ?? null
 
-	async function signIn(address: string, secret?: string) {
-		setBusy(true)
-		const problem = await logIn(address, secret)
-		setBusy(false)
-		if (problem) {
-			setError(problem)
-			return false
-		}
-		navigate("/home")
-		return true
-	}
-
 	async function withEmail(e: React.FormEvent) {
 		e.preventDefault()
 		setError(null)
-		await signIn(email.trim().toLowerCase(), password)
-	}
-
-	function withGoogle() {
-		if (googleSignInUrl) {
-			window.location.href = googleSignInUrl
+		setBusy(true)
+		const problem = await logIn(email.trim().toLowerCase(), password)
+		setBusy(false)
+		if (problem) {
+			setError(problem)
 			return
 		}
-		if (lastGoogle) {
-			void signIn(lastGoogle.email)
-			return
-		}
-		navigate("/signup")
+		void navigate(from, { replace: true })
 	}
 
 	return (
@@ -120,31 +99,22 @@ export default function LogIn() {
 				</button>
 			</form>
 
-			<p className={s.divider}>or continue with Google</p>
-
-			<div className={s.googleWrap}>
-				<button
-					type="button"
-					className={s.google}
-					onClick={withGoogle}
-					disabled={busy}
-				>
-					<span className={s.googleText}>
-						<span className={s.googleName}>
-							{!online && lastGoogle
-								? `Continue as ${lastGoogle.name || `@${lastGoogle.handle}`}`
-								: "Continue with Google"}
-						</span>
-						{!online && lastGoogle ? (
-							<span className={s.googleEmail}>{lastGoogle.email}</span>
-						) : null}
-					</span>
-					<span className={s.googleMark}>
-						<GoogleMark size={20} />
-					</span>
-				</button>
-			</div>
-
+			{/* Only where the server can actually finish it. */}
+			{googleReady ? (
+				<>
+					<p className={s.divider}>or continue with Google</p>
+					<div className={s.googleWrap}>
+						<a className={s.google} href={api.googleUrl(from)}>
+							<span className={s.googleText}>
+								<span className={s.googleName}>Continue with Google</span>
+							</span>
+							<span className={s.googleMark}>
+								<GoogleMark size={20} />
+							</span>
+						</a>
+					</div>
+				</>
+			) : null}
 		</OnboardingCard>
 	)
 }

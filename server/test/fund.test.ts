@@ -89,7 +89,7 @@ describe("the testnet stand-in", () => {
 })
 
 describe("which fund is behind a balance", () => {
-	it("is decided once and is the stand-in on testnet", () => {
+	it("is decided once, and is the one asked for", () => {
 		resetFund()
 		expect(fund().name).toBe("rinde-fund-testnet")
 		expect(fund()).toBe(fund())

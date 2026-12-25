@@ -97,41 +97,16 @@ composed on a photographic backdrop.
 
 | File | Tab | Screen shown | Resolution |
 | --- | --- | --- | --- |
-| `app/app/public/img/shot/shot-signup.webp` | Sign up | Home, new account, balance at zero | 1520 x 1080 |
-| `app/app/public/img/shot/shot-arrive.webp` | Money arrives | Wallet, money arriving from four chains | 1520 x 1080 |
-| `app/app/public/img/shot/shot-earn.webp` | It earns | Earn, what the balance has earned | 1520 x 1080 |
-| `app/app/public/img/shot/shot-spend.webp` | Spend it | Send, what a payment costs | 1520 x 1080 |
+| `app/app/public/img/shot/shot-signup.webp` | Sign up | Choosing a handle | 1520 x 1080 |
+| `app/app/public/img/shot/shot-arrive.webp` | Money arrives | Add money, one address per chain | 1520 x 1080 |
+| `app/app/public/img/shot/shot-earn.webp` | It earns | Earn, what is earning and the live rate | 1520 x 1080 |
+| `app/app/public/img/shot/shot-spend.webp` | Spend it | Send, the loan before the PIN | 1520 x 1080 |
 
-Two layers, and they are not the same kind of thing.
+**The product.** Screenshots of the running app on Stellar testnet, taken
+2026-12-25 at 1100 x 726 and twice device scale. Our own work.
 
-**The product.** Rinde's own interface, rendered from `ProductShot` at its
-authored 880 x 580 with the fit scale pinned to 1, captured at three times
-device scale. Our own work, no licence question.
-
-**The backdrop.** A blue sky over a meadow with a footpath, one of the built in
-backgrounds in PostSpark, https://postspark.app, a screenshot composer. Not
-`hero-sky.webp`, which is a different photograph and recoloured green.
-
-Licence, read at the source on 2026-12-22. PostSpark's support page answers
-"Can I use PostSpark for commercial projects?" with: "You can use PostSpark
-for any purpose, including commercial projects. No restrictions - even on the
-free plan." The answers sit in collapsed panels, so they have to be opened in
-a browser; a plain fetch of the page returns the questions alone. Their terms
-of service, effective 2025-07-30, carry no clause about exports either way:
-section 2a reserves PostSpark's own intellectual property and section 2b is a
-licence from the user to them, not the other way round. The support answer is
-the grant we are relying on.
-
-One thing the site does not say, recorded so nobody assumes it was checked:
-where the backgrounds come from. No page names a stock provider, a licence for
-them, or whether any are generated. The one built in background filename
-visible on their homepage is `BUILT_IN__26-tahoe-light-6k`, and Tahoe is the
-name of macOS 26, which suggests the built in set can include operating system
-wallpapers. PostSpark can grant what it owns or licenses and no more, so if
-this particular backdrop is a third party's, their answer does not reach it.
-Low risk for a testnet build, worth closing before anything ships for real:
-either ask them which photograph it is, or recompose on a backdrop whose
-licence we already hold, the way `hero-sky.webp` was built.
+**The backdrop.** `hero-sky.webp`, listed above with its licence. It replaced a
+PostSpark background whose origin could not be established.
 
 ### Retired
 

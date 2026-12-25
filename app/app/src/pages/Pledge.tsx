@@ -1,25 +1,20 @@
 import { useCallback, useEffect, useState } from "react"
 import { Lock } from "lucide-react"
-import { useAccount } from "../providers/AccountProvider"
+import { messageFor } from "../providers/AccountProvider"
 import PageHead from "../components/app/PageHead"
 import PinGate from "../components/app/PinGate"
 import Empty from "../components/app/Empty"
-import { api, ApiError, ApiUnreachable, type PledgeRow } from "../lib/api"
-import { money, units } from "../lib/money"
+import Unreachable from "../components/app/Unreachable"
+import { api, type PledgeRow } from "../lib/api"
+import { short, units } from "../lib/money"
 import s from "../styles/app-page.module.css"
 
 /* UX.md §7. Lock money against a goal, name a witness, set a deadline.
  *
- * Online this is the deployed rinde-pledge contract, which really does hold
+ * This is the deployed rinde-pledge contract, which really does hold
  * the money: creating one redeems from the fund if it has to, and only the
  * witness can say whether it was kept, and only after the deadline. The
  * slash behaviour is spelled out before the money moves, not after. */
-
-const DEMO_STATUS: Record<string, string> = {
-	awaiting: "Awaiting witness",
-	kept: "Kept",
-	expired: "Expired",
-}
 
 type Row = {
 	key: string
@@ -37,9 +32,6 @@ function day(unix: number) {
 }
 
 export default function Pledge() {
-	const mock = useAccount()
-	const { online, balance } = mock
-
 	const [rows, setRows] = useState<PledgeRow[]>([])
 	const [witnessing, setWitnessing] = useState<PledgeRow[]>([])
 	const [ready, setReady] = useState(false)
@@ -67,38 +59,24 @@ export default function Pledge() {
 			setNote(said.error ?? null)
 		} catch (problem) {
 			setReady(false)
-			if (problem instanceof ApiError) setNote(problem.message)
-			else if (problem instanceof ApiUnreachable) setNote("Rinde cannot reach the server.")
-			else throw problem
+			setNote(messageFor(problem))
 		}
 	}, [])
 
 	useEffect(() => {
-		if (online) void read()
-	}, [online, read])
+		void read()
+	}, [read])
 
-	const list: Row[] = online
-		? rows.map((row) => ({
-				key: String(row.id),
-				goal: row.goal,
-				witness: row.witnessName ? `@${row.witnessName}` : short(row.witness),
-				deadline: day(row.deadline),
-				amount: Number(row.amount),
-				stage: row.stage,
-				tone:
-					row.status === "kept" ? "live" : row.status === "pending" ? "plain" : "warn",
-				call: row.yoursToCall ? row : null,
-			}))
-		: mock.pledges.map((p) => ({
-				key: p.id,
-				goal: p.goal,
-				witness: p.witness,
-				deadline: p.deadline,
-				amount: p.amount,
-				stage: DEMO_STATUS[p.status] ?? p.status,
-				tone: p.status === "kept" ? "live" : p.status === "expired" ? "warn" : "plain",
-				call: null,
-			}))
+	const list: Row[] = rows.map((row) => ({
+		key: String(row.id),
+		goal: row.goal,
+		witness: row.witnessName ? `@${row.witnessName}` : short(row.witness),
+		deadline: day(row.deadline),
+		amount: Number(row.amount),
+		stage: row.stage,
+		tone: row.status === "kept" ? "live" : row.status === "pending" ? "plain" : "warn",
+		call: row.yoursToCall ? row : null,
+	}))
 
 	function review(e: React.FormEvent) {
 		e.preventDefault()
@@ -109,10 +87,6 @@ export default function Pledge() {
 		}
 		if (!Number.isFinite(value) || value <= 0) {
 			setError("Enter an amount above zero.")
-			return
-		}
-		if (!online && value > balance) {
-			setError(`That is more than your balance of $${money(balance)}.`)
 			return
 		}
 		if (!who) {
@@ -139,12 +113,6 @@ export default function Pledge() {
 	}
 
 	async function confirm(pin: string) {
-		if (!online) {
-			mock.createPledge({ amount: value, goal: goal.trim(), witness, deadline })
-			clear()
-			return
-		}
-
 		const at = Math.floor(new Date(`${deadline}T12:00:00Z`).getTime() / 1000)
 		setBusy(true)
 		setRefusal(null)
@@ -170,9 +138,7 @@ export default function Pledge() {
 			setReady(true)
 			clear()
 		} catch (problem) {
-			if (problem instanceof ApiError) setRefusal(problem.message)
-			else if (problem instanceof ApiUnreachable) setRefusal("Rinde cannot reach the server.")
-			else throw problem
+			setRefusal(messageFor(problem))
 		} finally {
 			setBusy(false)
 		}
@@ -202,7 +168,7 @@ export default function Pledge() {
 								<li className={s.listRow}>
 									<span className={s.rowLabel}>Locked</span>
 									<span className={`numeric ${s.amount}`}>
-										{online ? `${units(value)} XLM` : `$${money(value)}`}
+										{units(value)} XLM
 									</span>
 								</li>
 								<li className={s.listRow}>
@@ -219,7 +185,7 @@ export default function Pledge() {
 								</li>
 							</ul>
 							<p className={s.cardNote}>
-								{online ? `${units(value)} XLM` : `$${money(value)}`} moves into the
+								{units(value)} XLM moves into the
 								pledge contract and leaves your spendable balance. If {witness}{" "}
 								confirms after {deadline} it comes back to you. If they say you broke
 								it, or nobody calls it for three days after the deadline, it goes to{" "}
@@ -228,7 +194,6 @@ export default function Pledge() {
 							<div style={{ marginTop: "var(--s-6)" }}>
 								<PinGate
 									action="Locking money asks for your PIN."
-									real={online}
 									busy={busy}
 									problem={refusal}
 									onConfirm={confirm}
@@ -265,9 +230,7 @@ export default function Pledge() {
 											setAmount(e.target.value.replace(/[^0-9.]/g, ""))
 										}
 									/>
-									<span className={s.hint}>
-										{online ? "In XLM" : `$${money(balance)} available`}
-									</span>
+									<span className={s.hint}>In XLM</span>
 								</div>
 								<div className={s.field}>
 									<label className={s.label} htmlFor="pledge-deadline">
@@ -324,8 +287,13 @@ export default function Pledge() {
 					<div className={s.cardHead}>
 						<h2 className={s.cardTitle}>Your pledges</h2>
 					</div>
-					{online && note && !ready ? <p className={s.cardNote}>{note}</p> : null}
-					{list.length === 0 ? (
+					{!ready ? (
+						note ? (
+							<Unreachable line={note} onRetry={() => void read()} />
+						) : (
+							<p className={s.rowMeta}>Reading the contract.</p>
+						)
+					) : list.length === 0 ? (
 						<Empty icon={Lock} line="Nothing locked right now." />
 					) : (
 						<ul className={s.list}>
@@ -342,9 +310,7 @@ export default function Pledge() {
 									</div>
 									<div className={s.rowRight}>
 										<span className={`numeric ${s.amount}`}>
-											{online
-												? `${units(row.amount)} XLM`
-												: `$${money(row.amount)}`}
+											{units(row.amount)} XLM
 										</span>
 										<span
 											className={`${s.pill} ${
@@ -395,10 +361,6 @@ export default function Pledge() {
 	)
 }
 
-function short(address: string) {
-	return `${address.slice(0, 4)}…${address.slice(-4)}`
-}
-
 /**
  * The witness speaking.
  *
@@ -432,7 +394,6 @@ function Call({ pledge, onDone }: { pledge: PledgeRow; onDone: () => Promise<voi
 						? "Confirming it was kept asks for your PIN."
 						: "Calling it broken asks for your PIN."
 				}
-				real
 				busy={busy}
 				problem={refusal}
 				onCancel={() => setKept(null)}
@@ -448,10 +409,7 @@ function Call({ pledge, onDone }: { pledge: PledgeRow; onDone: () => Promise<voi
 						await onDone()
 						setKept(null)
 					} catch (problem) {
-						if (problem instanceof ApiError) setRefusal(problem.message)
-						else if (problem instanceof ApiUnreachable)
-							setRefusal("Rinde cannot reach the server.")
-						else throw problem
+						setRefusal(messageFor(problem))
 					} finally {
 						setBusy(false)
 					}

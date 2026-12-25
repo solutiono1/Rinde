@@ -12,3 +12,8 @@ process.env.NODE_ENV ??= "test"
    is reproducible, and it guards nothing real: the keys it wraps are testnet
    keys generated inside the test run. */
 process.env.CUSTODY_MASTER_KEY ??= "test-only-custody-master-key"
+
+/* The stand-in fund, asked for by name. The default is Blend, a live pool on
+   testnet, and these tests must not depend on what that pool is doing today.
+   Blend has its own file, which picks it explicitly. */
+process.env.FUND_VENUE ??= "rinde-fund"

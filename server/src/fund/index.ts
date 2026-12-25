@@ -17,12 +17,12 @@ import type { Borrowable, Fund } from "./types.js"
  * has no testnet at all. The stand-in is a contract of ours that behaves like
  * a fund so the fund-shaped path has something to run against.
  *
- * The default is the stand-in on testnet and Blend on mainnet, and both of
- * those are deliberate. Testnet Blend is a toy: its XLM reserve runs above 97%
- * utilization with the rate modifier pinned at its ceiling, so it quotes
- * hundreds of percent a year and can refuse a withdrawal for utilization.
- * Mainnet has no stand-in and never will, so Blend carries it until Franklin
- * Templeton says yes.
+ * The default is Blend everywhere, because borrowing against a balance to spend
+ * it needs a pool that lends, and the stand-in cannot. Testnet Blend has rough
+ * edges: its XLM reserve runs nearly fully lent, so it quotes hundreds of
+ * percent a year and can refuse a withdrawal until somebody repays. The screen
+ * shows the pool's own rate and says it is testnet. The stand-in is still there
+ * for working on the fund-shaped path, and only when it is asked for by name.
  *
  * One decision, made once, printed at boot, so nobody reading a balance has to
  * guess which it was.
@@ -31,7 +31,7 @@ import type { Borrowable, Fund } from "./types.js"
 export type VenueKey = "blend" | "benji" | "rinde-fund"
 
 const DEFAULT: Record<Network, VenueKey> = {
-	testnet: "rinde-fund",
+	testnet: "blend",
 	mainnet: "blend",
 }
 

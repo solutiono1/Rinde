@@ -7,8 +7,8 @@ they ever conflict.
 ## Quick identity
 
 - **Project:** Rinde — a multichain money app, Stellar-first, where balances
-  are never idle (held productively via BENJI until the instant they're
-  spent). Built as the MVP for Stellar Hacks: Full Orbit, then continued as a
+  are never idle (supplied to Blend, and borrowed against at the instant
+  they're spent). Built as the MVP for Stellar Hacks: Full Orbit, then continued as a
   real company.
 - **Repo:** `solutiono1/rinde`, fully separate from any `iamsolution` repo.
 

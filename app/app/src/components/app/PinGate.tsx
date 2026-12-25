@@ -6,23 +6,19 @@ import s from "../../styles/app-page.module.css"
    This is the lock on the money, not the lock on the app.
 
    The PIN is handed to the caller rather than checked here, because nothing
-   in the browser is allowed to decide that. Online it goes to the server,
-   which returns a grant tied to this one action and these exact numbers.
-   Offline there is no server to ask, and the hint says so. */
+   in the browser is allowed to decide that. It goes to the server, which
+   returns a grant tied to this one action and these exact numbers. */
 
 export default function PinGate({
 	action,
 	onConfirm,
 	onCancel,
-	real = false,
 	busy = false,
 	problem = null,
 }: {
 	action: string
 	onConfirm: (pin: string) => void | Promise<void>
 	onCancel: () => void
-	/** True when a server is actually checking it. */
-	real?: boolean
 	busy?: boolean
 	/** What the server said no to, shown in place of the local message. */
 	problem?: string | null
@@ -65,11 +61,7 @@ export default function PinGate({
 					value={pin}
 					onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 10))}
 				/>
-				<span className={s.hint}>
-					{real
-						? "Checked on the server. The pass it returns covers this one action only."
-						: "This build does not check the PIN. The real one gates every signing call."}
-				</span>
+				<span className={s.hint}>It covers this one action and nothing else.</span>
 			</div>
 			{problem ?? error ? <p className={s.error}>{problem ?? error}</p> : null}
 			<div className={s.actions}>

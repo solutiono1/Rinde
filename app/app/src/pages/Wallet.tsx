@@ -1,17 +1,18 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
-import { ArrowDownLeft, ArrowUpRight, Banknote, Check, Clock, Coins, Copy, ExternalLink, Eye, EyeOff, Plus, Split as SplitIcon, type LucideIcon } from "lucide-react"
+import { ArrowUpRight, Banknote, Check, Coins, Copy, ExternalLink, Eye, EyeOff, Plus, Split as SplitIcon, type LucideIcon } from "lucide-react"
 import { useAccount } from "../providers/AccountProvider"
-import { MASK, money, units, usd } from "../lib/money"
+import { api, type DoorFromServer } from "../lib/api"
+import { ACCOUNT, MASK, amount } from "../lib/money"
 import s from "../styles/app-page.module.css"
 import w from "./Wallet.module.css"
+import ActivityList from "../components/app/ActivityList"
 import Empty from "../components/app/Empty"
+import Unreachable from "../components/app/Unreachable"
 
 /* UX.md §9, laid out the way OKX lays out an asset page: one total at the
    top, the four things you can do with it, then the assets themselves.
    Custodial by design, so this is not a manage your own keys screen. */
-
-const EXPLORER = "https://stellar.expert/explorer/testnet/account"
 
 const ACTIONS: { to: string; label: string; icon: LucideIcon }[] = [
 	{ to: "/arrive", label: "Add money", icon: Plus },
@@ -19,15 +20,6 @@ const ACTIONS: { to: string; label: string; icon: LucideIcon }[] = [
 	{ to: "/arrive#cash-out", label: "Cash out", icon: Banknote },
 	{ to: "/split", label: "Split", icon: SplitIcon },
 ]
-
-const KIND_LABEL: Record<string, string> = {
-	arrive: "Arrived",
-	send: "Sent",
-	receive: "Received",
-	split: "Split",
-	leash: "Leash",
-	pledge: "Pledge",
-}
 
 type Tab = "assets" | "chains" | "activity"
 
@@ -39,37 +31,57 @@ const TABS: [Tab, string][] = [
 
 export default function Wallet() {
 	const {
+		money,
 		balance,
-		assets,
-		chains,
-		activity,
+		earning,
+		cash,
+		usdc,
+		loan,
+		fundInfo,
+		address,
+		refresh,
 		hideAmounts,
 		toggleHideAmounts,
-		earnedToDate,
 	} = useAccount()
 	const [tab, setTab] = useState<Tab>("assets")
 	const [copied, setCopied] = useState<string | null>(null)
-	const stellar = chains.find((c) => c.name === "Stellar")
+	/* One address per chain, made and held by the server. */
+	const [doors, setDoors] = useState<DoorFromServer[] | null>(null)
+	const [doorsFailed, setDoorsFailed] = useState(false)
 
-	function copy(address: string) {
-		navigator.clipboard?.writeText(address).then(
+	useEffect(() => {
+		if (tab !== "chains" || doors || doorsFailed) return
+		api.doors().then(
+			(said) => setDoors(said.doors),
+			() => setDoorsFailed(true),
+		)
+	}, [tab, doors, doorsFailed])
+
+	function copy(text: string) {
+		navigator.clipboard?.writeText(text).then(
 			() => {
-				setCopied(address)
+				setCopied(text)
 				window.setTimeout(() => setCopied(null), 1600)
 			},
 			() => setCopied(null),
 		)
 	}
 
-	const held = assets.filter((a) => a.units > 0)
-	const pct = balance > 0 ? (earnedToDate / balance) * 100 : 0
+	const owed = loan?.available ? Number(loan.debt) : 0
+	const venue = fundInfo?.venues.find((entry) => entry.active)?.label ?? "Earning"
+	const held = [
+		{ key: "earning", logo: "xlm", symbol: "XLM", name: `Earning in ${venue}`, value: amount(earning, "XLM"), on: earning > 0 },
+		{ key: "cash", logo: "xlm", symbol: "XLM", name: "Cash, for fees and small payments", value: amount(cash, "XLM"), on: cash > 0 },
+		{ key: "usdc", logo: "usdc", symbol: "USDC", name: "Test dollars", value: amount(usdc, "USDC"), on: usdc > 0 },
+		{ key: "owed", logo: "usdc", symbol: "USDC", name: "You owe", value: `-${amount(owed, "USDC")}`, on: owed > 0 },
+	].filter((entry) => entry.on)
 
 	return (
 		<div className={s.page}>
 			{/* ------------------------------------------------------- total */}
 			<section className={w.total}>
 				<div className={w.totalTop}>
-					<span className={w.totalLabel}>Total value</span>
+					<span className={w.totalLabel}>Total balance</span>
 					<button
 						type="button"
 						className={w.eye}
@@ -86,20 +98,13 @@ export default function Wallet() {
 				</div>
 
 				<div className={`numeric ${w.totalAmount} ${hideAmounts ? w.masked : ""}`}>
-					{hideAmounts ? MASK : usd(balance)}
+					{money === "ready" ? (hideAmounts ? MASK : amount(balance, "XLM")) : "Reading"}
 				</div>
 
 				<p className={w.totalMeta}>
-					{earnedToDate > 0 ? (
-						<>
-							<span className={w.up}>
-								+{hideAmounts ? MASK : usd(earnedToDate)} ({pct.toFixed(2)}%)
-							</span>{" "}
-							earned since you funded
-						</>
-					) : (
-						"Nothing earning yet."
-					)}
+					{money === "ready" && usdc > 0 && !hideAmounts
+						? `and ${amount(usdc, "USDC")}. Testnet money.`
+						: "Testnet money."}
 				</p>
 
 				<div className={w.actions}>
@@ -130,21 +135,24 @@ export default function Wallet() {
 				))}
 			</div>
 
+			{money === "unreadable" ? (
+				<Unreachable
+					line="Your balance could not be read just now. Your money has not moved."
+					onRetry={() => void refresh()}
+				/>
+			) : null}
+
 			{/* ------------------------------------------------------ assets */}
-			{tab === "assets" ? (
+			{tab === "assets" && money === "ready" ? (
 				<section className={s.card}>
 					{held.length === 0 ? (
 						<Empty icon={Coins} line="No assets yet." />
 					) : (
 						<ul className={w.assetList}>
 							{held.map((a) => (
-								<li key={a.symbol} className={w.assetRow}>
+								<li key={a.key} className={w.assetRow}>
 									<span className={w.coin}>
-										{a.logo ? (
-											<img src={`/img/coin/${a.logo}.svg`} alt="" width={32} height={32} />
-										) : (
-											<span className={w.coinText}>{a.symbol.slice(0, 1)}</span>
-										)}
+										<img src={`/img/coin/${a.logo}.svg`} alt="" width={32} height={32} />
 									</span>
 									<span className={w.assetText}>
 										<span className={w.assetSymbol}>{a.symbol}</span>
@@ -152,10 +160,7 @@ export default function Wallet() {
 									</span>
 									<span className={w.assetRight}>
 										<span className={`numeric ${w.assetUnits}`}>
-											{hideAmounts ? MASK : units(a.units)}
-										</span>
-										<span className={`numeric ${w.assetValue}`}>
-											{hideAmounts ? MASK : usd(a.units * a.price)}
+											{hideAmounts ? MASK : a.value}
 										</span>
 									</span>
 								</li>
@@ -168,29 +173,32 @@ export default function Wallet() {
 			{/* ------------------------------------------------------ chains */}
 			{tab === "chains" ? (
 				<section className={s.card}>
-					<ul className={s.list}>
-						{chains.map((chain) => (
-							<li key={chain.name} className={s.listRow}>
-								<div>
-									<div className={s.rowLabel}>{chain.name}</div>
-									<div className={s.rowMeta}>{chain.note}</div>
-									{chain.address ? (
-										<div className={s.mono}>{chain.address}</div>
-									) : null}
-								</div>
-								<div className={s.rowRight}>
-									<span
-										className={`${s.pill} ${chain.status === "live" ? s.pillLive : ""}`}
-									>
-										{chain.status === "live" ? "Live" : "Not yet"}
-									</span>
-									{chain.address ? (
+					{doorsFailed ? (
+						<Unreachable onRetry={() => setDoorsFailed(false)} />
+					) : !doors ? (
+						<p className={s.rowMeta}>Reading your addresses.</p>
+					) : (
+						<ul className={s.list}>
+							{doors.map((door) => (
+								<li key={door.chain} className={s.listRow}>
+									<div>
+										<div className={s.rowLabel}>{door.label}</div>
+										<div className={s.rowMeta}>
+											{door.chain === "stellar"
+												? "Home chain. Your balance settles here."
+												: door.crosses
+													? `${door.asset} only. It crosses to Stellar.`
+													: "Watched, but money cannot be moved off it yet."}
+										</div>
+										<div className={s.mono}>{door.address}</div>
+									</div>
+									<div className={s.rowRight}>
 										<button
 											type="button"
 											className="btn-link"
-											onClick={() => copy(chain.address as string)}
+											onClick={() => copy(door.address)}
 										>
-											{copied === chain.address ? (
+											{copied === door.address ? (
 												<>
 													<Check size={14} strokeWidth={2} aria-hidden="true" /> Copied
 												</>
@@ -200,15 +208,13 @@ export default function Wallet() {
 												</>
 											)}
 										</button>
-									) : null}
-								</div>
-							</li>
-						))}
-					</ul>
+									</div>
+								</li>
+							))}
+						</ul>
+					)}
 					<p className={s.cardNote}>
-						Rinde holds the keys for these addresses. That is what custodial
-						means, and the custody page says how the keys are split. Balances
-						here are testnet funds.
+						Rinde holds the keys to these. That is what custodial means.
 					</p>
 				</section>
 			) : null}
@@ -218,10 +224,10 @@ export default function Wallet() {
 				<section className={s.card}>
 					<div className={s.cardHead}>
 						<h2 className={s.cardTitle}>Activity</h2>
-						{stellar?.address ? (
+						{address ? (
 							<a
 								className="btn-link"
-								href={`${EXPLORER}/${stellar.address}`}
+								href={`${ACCOUNT}/${address}`}
 								target="_blank"
 								rel="noreferrer noopener"
 							>
@@ -231,40 +237,7 @@ export default function Wallet() {
 						) : null}
 					</div>
 
-					{activity.length === 0 ? (
-						<Empty icon={Clock} line="Nothing yet." />
-					) : (
-						<ul className={s.list}>
-							{activity.map((e) => {
-								const incoming = e.amount >= 0
-								return (
-									<li key={e.id} className={w.eventRow}>
-										<span
-											className={`${w.eventIcon} ${incoming ? w.in : w.out}`}
-										>
-											{incoming ? (
-												<ArrowDownLeft size={16} strokeWidth={2} aria-hidden="true" />
-											) : (
-												<ArrowUpRight size={16} strokeWidth={2} aria-hidden="true" />
-											)}
-										</span>
-										<div className={w.eventText}>
-											<div className={s.rowLabel}>{e.label}</div>
-											<div className={s.rowMeta}>
-												{KIND_LABEL[e.kind] ?? e.kind} · {e.date}
-											</div>
-											<div className={s.mono}>{e.txRef}</div>
-										</div>
-										<span className={`numeric ${s.amount}`}>
-											{hideAmounts
-												? MASK
-												: `${incoming ? "+" : "-"}$${money(Math.abs(e.amount))}`}
-										</span>
-									</li>
-								)
-							})}
-						</ul>
-					)}
+					<ActivityList />
 				</section>
 			) : null}
 		</div>

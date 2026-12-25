@@ -7,6 +7,7 @@ import {
 } from "@stellar/stellar-sdk"
 import { custodian } from "./custody/index.js"
 import { NETWORK_PASSPHRASE } from "./custody/local.js"
+import { STABLE } from "./assets.js"
 import type { Network } from "./custody/types.js"
 
 /**
@@ -59,13 +60,26 @@ export async function lookupAccount(
 	if (!response.ok) throw new Error(`Horizon answered ${response.status}.`)
 
 	const body = (await response.json()) as {
-		balances?: { balance: string; asset_type: string; asset_code?: string }[]
+		balances?: {
+			balance: string
+			asset_type: string
+			asset_code?: string
+			asset_issuer?: string
+		}[]
 	}
 	return {
 		publicKey,
 		exists: true,
 		balances: (body.balances ?? []).map((entry) => ({
-			asset: entry.asset_type === "native" ? "XLM" : (entry.asset_code ?? "?"),
+			asset:
+				entry.asset_type === "native"
+					? "XLM"
+					: /* The code alone proves nothing: anybody can issue a USDC. Only
+					     the pinned issuer's is called by its name, so a stranger's is
+					     never counted as money to pay with. */
+						entry.asset_issuer === STABLE[network]?.issuer
+						? (entry.asset_code ?? "?")
+						: `${entry.asset_code ?? "?"}:${entry.asset_issuer ?? "?"}`,
 			amount: entry.balance,
 		})),
 	}

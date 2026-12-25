@@ -31,7 +31,7 @@ export default function Debug() {
 		setState(Object.fromEntries(CONTRACTS.map((c) => [c.key, "reading"])))
 
 		for (const contract of CONTRACTS) {
-			readLiveness(contract.id).then((answer) => {
+			void readLiveness(contract.id).then((answer) => {
 				if (!cancelled) {
 					setState((old) => ({ ...old, [contract.key]: answer }))
 				}

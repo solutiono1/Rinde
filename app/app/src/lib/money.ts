@@ -1,17 +1,16 @@
 /** One place for how money is written, so no two screens disagree. */
 
-export function money(value: number) {
-	return value.toLocaleString("en-US", {
-		minimumFractionDigits: 2,
-		maximumFractionDigits: 2,
-	})
+/**
+ * An amount in the asset it is held in.
+ *
+ * There is no dollar sign anywhere in Rinde. Nothing here knows a price, and
+ * an XLM balance with a dollar sign in front of it is a different amount.
+ */
+export function amount(value: number, asset: "XLM" | "USDC") {
+	return `${units(value)} ${asset}`
 }
 
-export function usd(value: number) {
-	return `$${money(value)}`
-}
-
-/** Units of a token, which need more places than dollars do. */
+/** The number on its own. More places than cash needs, because tokens do. */
 export function units(value: number) {
 	return value.toLocaleString("en-US", {
 		minimumFractionDigits: 2,
@@ -21,7 +20,21 @@ export function units(value: number) {
 
 export const MASK = "••••••"
 
-/** `hide` comes from the account, so one toggle covers every screen. */
-export function show(value: string, hide: boolean) {
-	return hide ? MASK : value
+export const TX = "https://stellar.expert/explorer/testnet/tx"
+export const ACCOUNT = "https://stellar.expert/explorer/testnet/account"
+
+/** An address short enough to sit in a sentence. */
+export function short(address: string) {
+	return `${address.slice(0, 4)}…${address.slice(-4)}`
+}
+
+/**
+ * Two places, for a headline figure only. Always down, so the big number never
+ * says somebody has more than they do.
+ */
+export function round(value: number) {
+	return (Math.floor(value * 100) / 100).toLocaleString("en-US", {
+		minimumFractionDigits: 2,
+		maximumFractionDigits: 2,
+	})
 }

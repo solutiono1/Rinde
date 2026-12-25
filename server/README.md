@@ -224,10 +224,10 @@ nothing behind it, which says so on screen. It exists because every tokenized
 fund on Stellar is either gated or missing from testnet, checked issuer by
 issuer, so without it the fund-shaped path has nothing to run against.
 
-The default is the stand-in on testnet and Blend on mainnet. Testnet Blend runs
-above 97% utilization with its rate modifier pinned at the ceiling, so it
-quotes hundreds of percent a year, and it can make a withdrawal wait. Mainnet
-has no stand-in and never will. `FUND_VENUE` overrides both.
+The default is Blend, because paying in USDC borrows against the balance and
+only a real pool can lend. Testnet Blend runs nearly fully lent, so it quotes
+hundreds of percent a year and can make a withdrawal wait. Mainnet has no
+stand-in and never will. `FUND_VENUE` overrides the default.
 
 How much cash stays out of the fund is the account holder's, not this file's.
 `src/fund/settings.ts` holds the float and the smallest amount worth moving,

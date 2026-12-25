@@ -18,6 +18,7 @@ import { FundRefused, FundUnavailable } from "../fund/types.js"
 import { actionHash, consumeGrant, GRANT_MESSAGE } from "../grants.js"
 import { meta, requireSession, type AppEnv } from "../middleware.js"
 import { ContractRefused, SorobanUnconfirmed, SorobanUnreachable } from "../soroban.js"
+import { lookupAccount } from "../stellar.js"
 
 /**
  * The productive balance.
@@ -295,6 +296,18 @@ export function fundRoutes() {
 
 		const amount = Number(body.data.amount).toFixed(7)
 		if (!(Number(amount) > 0)) return c.json({ error: "Enter an amount above zero." }, 400)
+
+		/* Said here, before the PIN is spent. Left to the pool it comes back as a
+		   token error that reads like it is about what the person has lent. A
+		   read that fails is not a reason to refuse, so the pool decides then. */
+		const holds = await lookupAccount(account.publicKey, account.network).catch(() => null)
+		const usdc = Number(holds?.balances.find((b) => b.asset === "USDC")?.amount ?? 0)
+		if (holds && usdc < Number(amount)) {
+			return c.json(
+				{ error: `You hold ${usdc.toFixed(2)} USDC. A loan is paid back in USDC.` },
+				409,
+			)
+		}
 
 		const spent = await consumeGrant(
 			body.data.grant,

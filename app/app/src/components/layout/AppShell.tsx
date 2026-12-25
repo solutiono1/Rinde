@@ -13,6 +13,7 @@ import {
 	type LucideIcon,
 } from "lucide-react"
 import TopBar from "../app/TopBar"
+import Unreachable from "../app/Unreachable"
 import {
 	useAccount,
 	type OnboardingStep,
@@ -73,15 +74,24 @@ const ONBOARDING_STEP: Record<
 }
 
 export default function AppShell() {
-	const { step, hydrated } = useAccount()
-	const { pathname } = useLocation()
+	const { step, hydrated, unreachable, retry } = useAccount()
+	const { pathname, search } = useLocation()
 
 	/* The signed in half of the app is behind the session. Wait until we know
 	   who you are before deciding, or a reload would bounce a signed in person
 	   out to the door they already came through. */
-	if (!hydrated) return null
+	if (!hydrated) {
+		return unreachable ? (
+			<main className={styles.main}>
+				<Unreachable
+					line="Rinde cannot be reached right now. Your money has not moved."
+					onRetry={retry}
+				/>
+			</main>
+		) : null
+	}
 	if (step === "anonymous") {
-		return <Navigate to="/login" replace state={{ from: pathname }} />
+		return <Navigate to="/login" replace state={{ from: `${pathname}${search}` }} />
 	}
 	/* Signed in, but the account is not finished. Coming back from Google
 	   lands here with a session and no handle, and the right answer is the

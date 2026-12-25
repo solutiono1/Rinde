@@ -11,7 +11,7 @@ import s from "./auth.module.css"
 
 export default function SignUp() {
 	const navigate = useNavigate()
-	const { signUp, step, hydrated, googleSignInUrl } = useAccount()
+	const { signUp, step, hydrated, googleReady } = useAccount()
 	const [email, setEmail] = useState("")
 	const [password, setPassword] = useState("")
 	const [error, setError] = useState<string | null>(null)
@@ -25,19 +25,14 @@ export default function SignUp() {
 
 	/* A full navigation, not a fetch: Google has to see the browser, and the
 	   session cookie comes back on the redirect to us. */
-	async function withGoogle() {
+	function withGoogle() {
 		if (!agreed) {
 			setError("Tick the box to agree before you continue.")
 			return
 		}
-		if (googleSignInUrl) {
-			/* The tick rides along to the server, because the account does
-			   not exist yet and it will not be made without it. */
-			window.location.href = api.googleUrl("/home", true)
-			return
-		}
-		await signUp("google")
-		navigate("/signup/handle")
+		/* The tick rides along to the server, because the account does not
+		   exist yet and it will not be made without it. */
+		window.location.href = api.googleUrl("/home", true)
 	}
 
 	async function withEmail(e: React.FormEvent) {
@@ -52,13 +47,13 @@ export default function SignUp() {
 		}
 		setError(null)
 		setBusy(true)
-		const problem = await signUp("email", email.trim().toLowerCase(), password)
+		const problem = await signUp(email.trim().toLowerCase(), password)
 		setBusy(false)
 		if (problem) {
 			setError(problem)
 			return
 		}
-		navigate("/signup/handle")
+		void navigate("/signup/handle")
 	}
 
 	return (
@@ -114,8 +109,9 @@ export default function SignUp() {
 				</button>
 			</form>
 
+			{googleReady ? (
+				<>
 			<p className={s.divider}>or continue with Google</p>
-
 			<button
 				type="button"
 				className={s.google}
@@ -129,7 +125,8 @@ export default function SignUp() {
 					<GoogleMark size={20} />
 				</span>
 			</button>
-
+				</>
+			) : null}
 		</OnboardingCard>
 	)
 }

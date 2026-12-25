@@ -18,6 +18,8 @@ import {
 	Wallet,
 	type LucideIcon,
 } from "lucide-react"
+import { describe, when } from "../../lib/activity"
+import { amount, short } from "../../lib/money"
 import { useAccount } from "../../providers/AccountProvider"
 import s from "./CommandPalette.module.css"
 
@@ -42,8 +44,7 @@ export default function CommandPalette({
 	onClose: () => void
 }) {
 	const navigate = useNavigate()
-	const { activity, chains, hideAmounts, toggleHideAmounts, markAllRead, unread } =
-		useAccount()
+	const { activity, address, hideAmounts, toggleHideAmounts } = useAccount()
 	const [query, setQuery] = useState("")
 	const [cursor, setCursor] = useState(0)
 	const [flash, setFlash] = useState("")
@@ -53,18 +54,18 @@ export default function CommandPalette({
 	const entries = useMemo<Entry[]>(() => {
 		const go = (to: string) => () => {
 			onClose()
-			navigate(to)
+			void navigate(to)
 		}
 
 		const pages: Entry[] = [
 			["/home", "Home", "Balance and activity", "dashboard start", House],
 			["/wallet", "Wallet", "Assets, chains, addresses", "assets tokens balance", Wallet],
-			["/earn", "Earn", "Where your money earns", "yield benji apy interest", PiggyBank],
+			["/earn", "Earn", "Where your money earns", "yield apy interest borrow loan", PiggyBank],
 			["/send", "Send", "Pay a handle", "pay transfer money out", ArrowUpRight],
 			["/split", "Split", "Share a bill", "bill friends share", Split],
 			["/leash", "Leash", "Spend caps for other people", "allowance cap limit", Link2],
 			["/pledge", "Pledge", "Lock money behind a goal", "commit goal stake", PieChart],
-			["/arrive", "Add money", "Cash, crypto or a card", "deposit fund top up cash out", Plus],
+			["/arrive", "Add money", "From another chain", "deposit fund top up cash out", Plus],
 			["/send-out", "Send out", "To an address on a chain", "withdraw out address chain stellar", Plus],
 			["/settings", "Settings", "Account and security", "profile account pin", Settings],
 			["/debug", "Contracts", "What Rinde runs on Stellar", "developer soroban contract", LifeBuoy],
@@ -77,8 +78,6 @@ export default function CommandPalette({
 			group: "Pages" as const,
 			run: go(to as string),
 		}))
-
-		const stellar = chains.find((c) => c.name === "Stellar")
 
 		const actions: Entry[] = [
 			{
@@ -93,41 +92,31 @@ export default function CommandPalette({
 					onClose()
 				},
 			},
-			{
-				id: "act:read",
-				label: "Mark notifications read",
-				hint: unread > 0 ? `${unread} unread` : "Nothing unread",
-				keywords: "bell alerts clear",
-				icon: Check,
-				group: "Actions",
-				run: () => {
-					markAllRead()
-					onClose()
-				},
-			},
 		]
 
-		if (stellar?.address) {
+		if (address) {
 			actions.push({
 				id: "act:copy",
 				label: "Copy my Stellar address",
-				hint: `${stellar.address.slice(0, 6)}…${stellar.address.slice(-4)}`,
+				hint: short(address),
 				keywords: "address receive deposit public key",
 				icon: Check,
 				group: "Actions",
 				run: () => {
-					navigator.clipboard?.writeText(stellar.address as string)
+					void navigator.clipboard?.writeText(address)
 					setFlash("Address copied")
 					window.setTimeout(() => setFlash(""), 1400)
 				},
 			})
 		}
 
-		const events: Entry[] = activity.slice(0, 8).map((e) => ({
-			id: `ev:${e.id}`,
-			label: e.label,
-			hint: `${e.date} · ${e.amount >= 0 ? "+" : "-"}$${Math.abs(e.amount).toFixed(2)}`,
-			keywords: `${e.kind} ${e.txRef} payment`,
+		const events: Entry[] = (activity ?? []).slice(0, 8).map((row) => ({
+			id: `ev:${row.id}`,
+			label: describe(row),
+			hint: hideAmounts
+				? when(row.at)
+				: `${when(row.at)} · ${row.direction === "in" ? "+" : "-"}${amount(Number(row.amount), row.asset)}`,
+			keywords: `${row.kind} ${row.hash} payment`,
 			icon: ArrowUpRight,
 			group: "Activity",
 			run: go("/wallet"),
@@ -136,13 +125,11 @@ export default function CommandPalette({
 		return [...pages, ...actions, ...events]
 	}, [
 		activity,
-		chains,
+		address,
 		hideAmounts,
-		markAllRead,
 		navigate,
 		onClose,
 		toggleHideAmounts,
-		unread,
 	])
 
 	const shown = useMemo(() => {

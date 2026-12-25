@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import {
 	BLEND_BORROW,
 	BLEND_POOL,
@@ -179,11 +179,15 @@ describe("the Blend venue", () => {
 })
 
 describe("the venues on offer", () => {
-	it("is the stand-in on testnet, because testnet Blend quotes a farm rate", () => {
-		expect(venueKey("testnet")).toBe("rinde-fund")
+	afterEach(() => vi.unstubAllEnvs())
+
+	it("is Blend on testnet, because a stand-in cannot lend and spending borrows", () => {
+		vi.stubEnv("FUND_VENUE", "")
+		expect(venueKey("testnet")).toBe("blend")
 	})
 
 	it("is Blend on mainnet, because there is no stand-in there and never will be", () => {
+		vi.stubEnv("FUND_VENUE", "")
 		expect(venueKey("mainnet")).toBe("blend")
 	})
 

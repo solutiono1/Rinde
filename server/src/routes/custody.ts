@@ -240,6 +240,9 @@ export function custodyRoutes() {
 				/* Defaults to the native asset, so every caller written before
 				   loans existed keeps sending exactly what it sent before. */
 				asset: z.enum(ASSET_CODES).default("XLM"),
+				/* What an exchange needs to know whose deposit it is. Hashed
+				   into the grant with the rest. */
+				memo: z.string().max(28).optional(),
 			})
 			.safeParse(await c.req.json().catch(() => null))
 		if (!body.success) return c.json({ error: "Give an address and an amount." }, 400)
@@ -252,6 +255,7 @@ export function custodyRoutes() {
 			destination: body.data.destination,
 			amount: body.data.amount,
 			asset: body.data.asset,
+			memo: body.data.memo,
 		}
 		const problem = checkPayment(intent, account.publicKey)
 		if (problem) return c.json({ error: PAYMENT_MESSAGE[problem] }, 400)

@@ -3,28 +3,25 @@ import { Link } from "react-router-dom"
 import { QRCodeSVG } from "qrcode.react"
 import {
 	Banknote,
-	Building2,
 	Check,
 	Copy,
 	Inbox,
-	Link2,
 	QrCode,
 	RefreshCw,
 	Wallet,
 } from "lucide-react"
-import { useAccount } from "../providers/AccountProvider"
+import { messageFor, useAccount } from "../providers/AccountProvider"
 import PageHead from "../components/app/PageHead"
 import Empty from "../components/app/Empty"
+import Unreachable from "../components/app/Unreachable"
 import {
 	api,
-	ApiError,
-	ApiUnreachable,
 	type ArrivalRow,
 	type CashOutRow,
 	type DoorsFromServer,
 	type OfframpFromServer,
 } from "../lib/api"
-import { units, usd } from "../lib/money"
+import { ACCOUNT, TX, amount as written, units } from "../lib/money"
 import s from "../styles/app-page.module.css"
 import a from "./Arrive.module.css"
 
@@ -45,8 +42,7 @@ function when(iso: string) {
 }
 
 export default function Arrive() {
-	const { online, chains, balance, cashOut } = useAccount()
-	const live = chains.filter((c) => c.status === "live")
+	const { balance, address: mine, refresh } = useAccount()
 
 	const [side, setSide] = useState<Side>(() =>
 		window.location.hash === "#cash-out" ? "out" : "in",
@@ -54,11 +50,10 @@ export default function Arrive() {
 	const [copied, setCopied] = useState(false)
 	const [showQr, setShowQr] = useState(false)
 
-	/* Doors and arrivals come off the server. Offline the page falls back to
-	   the Stellar address the provider holds, and says there is nothing
-	   behind it, rather than running a timer that pretends. */
+	/* Doors and arrivals come off the server. */
 	const [doors, setDoors] = useState<DoorsFromServer | null>(null)
-	const [picked, setPicked] = useState<string>(live[0]?.name ?? "Stellar")
+	const [picked, setPicked] = useState("Stellar")
+	const [doorsFailed, setDoorsFailed] = useState(false)
 	const [arrivals, setArrivals] = useState<ArrivalRow[] | null>(null)
 	const [checking, setChecking] = useState(false)
 	const [checkNote, setCheckNote] = useState("")
@@ -79,15 +74,13 @@ export default function Arrive() {
 	const returned = useRef(false)
 
 	const door = doors?.doors.find((d) => d.label === picked) ?? null
-	const fallback = chains.find((c) => c.name === picked)
-	const address = door?.address ?? fallback?.address ?? ""
-	const chainName = door?.label ?? fallback?.name ?? "Stellar"
+	const address = door?.address ?? mine ?? ""
+	const chainName = door?.label ?? "Stellar"
 
 	/* Asking the chains is a read, so the screen can do it on open. That is
 	   the whole difference from the old tracker: the rows come from what the
 	   watchers found, not from a clock. */
 	const check = useCallback(async () => {
-		if (!online) return
 		setChecking(true)
 		try {
 			const said = await api.checkArrivals()
@@ -95,18 +88,18 @@ export default function Arrive() {
 			const trouble = said.checked.filter((report) => !report.ok)
 			setCheckNote(
 				trouble.length
-					? `${trouble.map((report) => report.chain).join(", ")} could not be read.`
+					? `Could not read ${trouble.map((report) => report.chain[0]!.toUpperCase() + report.chain.slice(1)).join(", ")} just now.`
 					: "",
 			)
 		} catch {
-			setCheckNote("Could not reach the server.")
+			setCheckNote("Rinde cannot be reached right now.")
 		} finally {
 			setChecking(false)
 		}
-	}, [online])
+	}, [])
 
 	useEffect(() => {
-		if (!online || loaded.current) return
+		if (loaded.current) return
 		loaded.current = true
 		void (async () => {
 			try {
@@ -118,12 +111,12 @@ export default function Arrive() {
 				setArrivals(theirArrivals.arrivals)
 				setPicked(theirDoors.doors[0]?.label ?? "Stellar")
 			} catch {
-				/* Leave the fallback in place and say nothing. The address card
-				   still works off the provider. */
+				setDoorsFailed(true)
+				return
 			}
 			void check()
 		})()
-	}, [online, check])
+	}, [check, doorsFailed])
 
 	function copy() {
 		if (!address) return
@@ -151,10 +144,10 @@ export default function Arrive() {
 	}, [])
 
 	useEffect(() => {
-		if (!online || side !== "out" || offrampLoaded.current) return
+		if (side !== "out" || offrampLoaded.current) return
 		offrampLoaded.current = true
 		void readOfframp()
-	}, [online, side, readOfframp])
+	}, [side, readOfframp])
 
 	/**
 	 * Coming back from MoonPay.
@@ -164,7 +157,7 @@ export default function Arrive() {
 	 * server once, then let the URL go back to being clean.
 	 */
 	useEffect(() => {
-		if (!online || returned.current) return
+		if (returned.current) return
 		const params = new URLSearchParams(window.location.search)
 		const id = params.get("cashOut")
 		if (!id) return
@@ -190,31 +183,18 @@ export default function Arrive() {
 					setPending(said.cashOut.state === "awaiting_deposit" ? said.cashOut : null)
 				}
 			} catch (error) {
-				setOutError(error instanceof ApiError ? error.message : "Could not read that sale.")
+				setOutError(messageFor(error))
 			}
 			await readOfframp()
 			window.history.replaceState({}, "", window.location.pathname)
 		})()
-	}, [online, readOfframp])
+	}, [readOfframp])
 
 	async function submitCashOut(ev: React.FormEvent) {
 		ev.preventDefault()
 		const value = Number(outAmount)
 		if (!Number.isFinite(value) || value <= 0) {
 			setOutError("Enter an amount above zero.")
-			return
-		}
-
-		/* Offline there is no MoonPay and no money, so the demo path stands
-		   in and says so on the row it writes. */
-		if (!online) {
-			if (value > balance) {
-				setOutError(`You have ${usd(balance)}.`)
-				return
-			}
-			setOutError("")
-			setOutRef(cashOut(value, "MoonPay"))
-			setOutAmount("")
 			return
 		}
 
@@ -227,9 +207,7 @@ export default function Arrive() {
 			window.location.assign(said.url)
 		} catch (error) {
 			setOutBusy(false)
-			if (error instanceof ApiError) setOutError(error.message)
-			else if (error instanceof ApiUnreachable) setOutError("Rinde cannot reach the server.")
-			else throw error
+			setOutError(messageFor(error))
 		}
 	}
 
@@ -245,13 +223,15 @@ export default function Arrive() {
 			})
 			const said = await api.cashOutDeposit(pending.id, grant)
 			setOutRef(said.hash)
+			void refresh()
 			setPending(null)
 			setOutPin("")
 			await readOfframp()
 		} catch (error) {
-			if (error instanceof ApiError) setOutError(error.message)
-			else if (error instanceof ApiUnreachable) setOutError("Rinde cannot reach the server.")
-			else throw error
+			setOutError(messageFor(error))
+			/* The server knows whether it went. Read it back rather than leave
+			   the button up for a second try. */
+			await readOfframp()
 		} finally {
 			setOutBusy(false)
 		}
@@ -289,51 +269,16 @@ export default function Arrive() {
 			{side === "in" ? (
 				<>
 					{/* ------------------------------------------------- doors */}
-					<section className={s.card}>
-						<div className={s.cardHead}>
-							<h2 className={s.cardTitle}>How it arrives</h2>
-						</div>
-						<ul className={s.list}>
-							<li className={a.doorRow}>
-								<span className={`${s.chip} ${s.chipAccent}`}>
-									<Wallet size={18} strokeWidth={1.75} aria-hidden="true" />
-								</span>
-								<div>
-									<div className={s.rowLabel}>From another chain</div>
-									<div className={s.rowMeta}>
-										Send to the address below.
-									</div>
-								</div>
-								<span className={`${s.pill} ${s.pillLive}`}>Live</span>
-							</li>
-							<li className={a.doorRow}>
-								<span className={s.chip}>
-									<Building2 size={18} strokeWidth={1.75} aria-hidden="true" />
-								</span>
-								<div>
-									<div className={s.rowLabel}>Bank transfer or card</div>
-									<div className={s.rowMeta}>
-										Through MoonPay. Sandbox only.
-									</div>
-								</div>
-								<span className={`${s.pill} ${s.pillWarn}`}>Sandbox</span>
-							</li>
-							<li className={a.doorRow}>
-								<span className={s.chip}>
-									<Link2 size={18} strokeWidth={1.75} aria-hidden="true" />
-								</span>
-								<div>
-									<div className={s.rowLabel}>Connect a wallet</div>
-									<div className={s.rowMeta}>
-										Straight from a wallet you hold.
-									</div>
-								</div>
-								<span className={s.pill}>Not yet</span>
-							</li>
-						</ul>
-					</section>
-
 					{/* ----------------------------------------------- address */}
+					{doorsFailed ? (
+						<Unreachable
+							line="Your addresses could not be read just now."
+							onRetry={() => {
+								loaded.current = false
+								setDoorsFailed(false)
+							}}
+						/>
+					) : null}
 					{address ? (
 						<section className={`${s.card} ${s.cardTint}`}>
 							<div className={s.cardHead}>
@@ -410,24 +355,31 @@ export default function Arrive() {
 										: `Rinde cannot move money off ${chainName} yet. Use another chain for now.`
 									: `Supported ${chainName} assets only. Anything else is lost.`}
 							</p>
-							{online ? (
-								<div className={s.actions}>
-									<button
-										type="button"
-										className="btn-secondary"
-										onClick={() => void check()}
-										disabled={checking}
+							<div className={s.actions}>
+								<button
+									type="button"
+									className="btn-secondary"
+									onClick={() => void check()}
+									disabled={checking}
+								>
+									<RefreshCw size={14} strokeWidth={2} aria-hidden="true" />
+									{checking ? "Looking" : "Check now"}
+								</button>
+								{door?.chain === "stellar" ? (
+									<a
+										className="btn-link"
+										href={`${ACCOUNT}/${address}`}
+										target="_blank"
+										rel="noreferrer noopener"
 									>
-										<RefreshCw size={14} strokeWidth={2} aria-hidden="true" />
-										{checking ? "Looking" : "Check now"}
-									</button>
-								</div>
-							) : null}
+										See it on Stellar
+									</a>
+								) : null}
+							</div>
 						</section>
 					) : null}
 
 					{/* ----------------------------------------------- tracker */}
-					{online ? (
 						<section className={s.card}>
 							<div className={s.cardHead}>
 								<h2 className={s.cardTitle}>Arrivals</h2>
@@ -479,7 +431,6 @@ export default function Arrive() {
 
 							{checkNote ? <p className={s.cardNote}>{checkNote}</p> : null}
 						</section>
-					) : null}
 				</>
 			) : (
 				<>
@@ -487,14 +438,12 @@ export default function Arrive() {
 					<section className={s.card} id="cash-out">
 						<div className={s.cardHead}>
 							<h2 className={s.cardTitle}>Cash out</h2>
-							{/* In XLM when there is a server, because the field below is
-							    in XLM and two units in one card is a trap. */}
 							<span className="numeric">
-								{online ? `${units(balance)} XLM` : usd(balance)} available
+								{written(balance, "XLM")} in your balance
 							</span>
 						</div>
 
-						{online && offramp && !offramp.configured ? (
+						{offramp && !offramp.configured ? (
 							<p className={s.rowMeta}>
 								Cashing out is not switched on here. It needs MoonPay sandbox
 								keys.
@@ -533,7 +482,7 @@ export default function Arrive() {
 							<form className={s.form} onSubmit={submitCashOut}>
 								<div className={s.field}>
 									<label className={s.label} htmlFor="out-amount">
-										Amount{online && offramp ? ` in ${offramp.asset}` : ""}
+										Amount{offramp ? ` in ${offramp.asset}` : ""}
 									</label>
 									<input
 										id="out-amount"
@@ -543,7 +492,7 @@ export default function Arrive() {
 										onChange={(ev) => setOutAmount(ev.target.value)}
 										placeholder="0.00"
 									/>
-									{online && offramp ? (
+									{offramp ? (
 										<span className={s.hint}>
 											{/* Rounded up, so the number shown is always one
 											    MoonPay will accept. */}
@@ -557,11 +506,7 @@ export default function Arrive() {
 								{outError ? <p className={s.error}>{outError}</p> : null}
 								<div className={s.actions}>
 									<button type="submit" className="btn-primary" disabled={outBusy}>
-										{outBusy
-											? "Opening MoonPay"
-											: online
-												? "Continue on MoonPay"
-												: "Cash out"}
+										{outBusy ? "Opening MoonPay" : "Continue on MoonPay"}
 									</button>
 								</div>
 							</form>
@@ -569,13 +514,21 @@ export default function Arrive() {
 
 						{outRef ? (
 							<p className={s.cardNote}>
-								Sent. Reference <span className={s.mono}>{outRef}</span>
+								Sent to MoonPay.{" "}
+								<a
+									className={s.mono}
+									href={`${TX}/${outRef}`}
+									target="_blank"
+									rel="noreferrer noopener"
+								>
+									{outRef}
+								</a>
 							</p>
 						) : null}
 					</section>
 
 					{/* ------------------------------------------- past sales */}
-					{online && offramp?.configured ? (
+					{offramp?.configured ? (
 						<section className={s.card}>
 							<div className={s.cardHead}>
 								<h2 className={s.cardTitle}>Cash outs</h2>
@@ -658,8 +611,8 @@ export default function Arrive() {
 							</li>
 						</ul>
 						<p className={s.cardNote}>
-							Cashing out redeems from the fund first, so the money stops
-							earning only when it actually leaves.
+							Cashing out takes money out of what is earning, and only when it
+							actually leaves.
 						</p>
 					</section>
 				</>

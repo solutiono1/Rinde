@@ -12,11 +12,14 @@ import {
 	Rocket,
 	Split,
 	type LucideIcon,
+	HandCoins,
+	Coins,
 } from "lucide-react"
 import { useAccount } from "../providers/AccountProvider"
-import Empty from "../components/app/Empty"
+import ActivityList from "../components/app/ActivityList"
+import Unreachable from "../components/app/Unreachable"
 import Icon3D from "../components/ui/Icon3D"
-import { MASK, money, usd } from "../lib/money"
+import { MASK, amount, round } from "../lib/money"
 import s from "../styles/app-page.module.css"
 import styles from "./Home.module.css"
 
@@ -38,15 +41,6 @@ const ACTIONS: { to: string; label: string; icon: LucideIcon }[] = [
 	{ to: "/leash", label: "Leash", icon: Link2 },
 	{ to: "/pledge", label: "Pledge", icon: PieChart },
 ]
-
-const ACTIVITY_LABELS: Record<string, string> = {
-	arrive: "Arrived",
-	send: "Sent",
-	receive: "Received",
-	split: "Split",
-	leash: "Leash",
-	pledge: "Pledge",
-}
 
 /** One proportion, one ring. The number inside is the whole message. */
 function Ring({ pct }: { pct: number }) {
@@ -81,19 +75,38 @@ function Ring({ pct }: { pct: number }) {
 export default function Home() {
 	const {
 		handle,
+		money,
 		balance,
-		benjiAmount,
-		activity,
+		earning,
+		cash,
+		usdc,
+		loan,
+		refresh,
 		hideAmounts,
 		toggleHideAmounts,
-		earnApy,
-		earnedToDate,
+		rate,
 	} = useAccount()
 	const show = !hideAmounts
-	const cash = Math.max(0, Math.round((balance - benjiAmount) * 100) / 100)
-	const working = balance > 0 ? (benjiAmount / balance) * 100 : 0
+	const working = balance > 0 ? (earning / balance) * 100 : 0
+	const owed = loan?.available ? Number(loan.debt) : 0
+	const room = loan?.available ? Number(loan.borrowable) : 0
 
-	if (balance === 0) {
+	if (money === "loading") {
+		return (
+			<div className={styles.empty} role="status">
+				<p className={styles.emptySubtitle}>Reading your balance off Stellar.</p>
+			</div>
+		)
+	}
+	if (money === "unreadable") {
+		return (
+			<Unreachable
+				line="Your balance could not be read just now. Your money has not moved."
+				onRetry={() => void refresh()}
+			/>
+		)
+	}
+	if (balance === 0 && usdc === 0) {
 		return (
 			<div className={styles.empty}>
 				<span className={styles.emptyArt}>
@@ -140,24 +153,48 @@ export default function Home() {
 					</div>
 
 					<p className={`numeric ${styles.bandAmount} ${show ? "" : styles.masked}`}>
-						{show ? usd(balance) : MASK}
+						{show ? (
+							<>
+								{round(balance)} <span className={styles.bandUnit}>XLM</span>
+							</>
+						) : (
+							MASK
+						)}
 					</p>
 
 					<div className={styles.bandSplit}>
 						<span className={styles.bandFigure}>
 							<PiggyBank size={15} strokeWidth={1.75} aria-hidden="true" />
 							<span className={show ? "numeric" : styles.masked}>
-								{show ? usd(benjiAmount) : MASK}
+								{show ? amount(earning, "XLM") : MASK}
 							</span>
 							earning
 						</span>
 						<span className={styles.bandFigure}>
 							<Receipt size={15} strokeWidth={1.75} aria-hidden="true" />
 							<span className={show ? "numeric" : styles.masked}>
-								{show ? usd(cash) : MASK}
+								{show ? amount(cash, "XLM") : MASK}
 							</span>
-							ready to spend
+							in cash
 						</span>
+						{usdc > 0 ? (
+							<span className={styles.bandFigure}>
+								<Coins size={15} strokeWidth={1.75} aria-hidden="true" />
+								<span className={show ? "numeric" : styles.masked}>
+									{show ? amount(usdc, "USDC") : MASK}
+								</span>
+								in dollars
+							</span>
+						) : null}
+						{owed > 0 ? (
+							<span className={styles.bandFigure}>
+								<HandCoins size={15} strokeWidth={1.75} aria-hidden="true" />
+								<span className={show ? "numeric" : styles.masked}>
+									{show ? amount(owed, "USDC") : MASK}
+								</span>
+								owed
+							</span>
+						) : null}
 					</div>
 				</div>
 
@@ -170,14 +207,18 @@ export default function Home() {
 					<dl className={styles.panelStats}>
 						<div>
 							<dt>Rate</dt>
-							<dd className="numeric">{(earnApy * 100).toFixed(1)}%</dd>
-						</div>
-						<div>
-							<dt>Earned</dt>
-							<dd className={show ? "numeric" : styles.masked}>
-								{show ? usd(earnedToDate) : MASK}
+							<dd className="numeric">
+								{rate === null ? "Unknown" : `${(rate * 100).toFixed(1)}%`}
 							</dd>
 						</div>
+						{loan?.available ? (
+							<div>
+								<dt>Can borrow</dt>
+								<dd className={show ? "numeric" : styles.masked}>
+									{show ? `${round(room)} USDC` : MASK}
+								</dd>
+							</div>
+						) : null}
 					</dl>
 				</div>
 			</section>
@@ -202,45 +243,7 @@ export default function Home() {
 						</Link>
 					</div>
 
-					{activity.length === 0 ? (
-						<Empty icon={Receipt} line="Nothing yet." />
-					) : (
-						<ul className={styles.rows}>
-							{activity.map((event) => {
-								const incoming = event.amount >= 0
-								return (
-									<li key={event.id} className={styles.row}>
-										<span
-											className={`${styles.rowIcon} ${
-												incoming ? styles.rowIn : styles.rowOut
-											}`}
-										>
-											{incoming ? (
-												<ArrowDownLeft size={16} strokeWidth={2} aria-hidden="true" />
-											) : (
-												<ArrowUpRight size={16} strokeWidth={2} aria-hidden="true" />
-											)}
-										</span>
-										<div className={styles.rowText}>
-											<div className={styles.rowLabel}>{event.label}</div>
-											<div className={styles.rowMeta}>
-												{ACTIVITY_LABELS[event.kind] ?? event.kind} · {event.date}
-											</div>
-										</div>
-										<span
-											className={`numeric ${
-												incoming ? styles.up : styles.down
-											} ${show ? "" : styles.masked}`}
-										>
-											{show
-												? `${incoming ? "+" : "-"}$${money(Math.abs(event.amount))}`
-												: MASK}
-										</span>
-									</li>
-								)
-							})}
-						</ul>
-					)}
+					<ActivityList limit={6} />
 				</section>
 
 				<section className={`${styles.card} ${styles.earn}`}>
@@ -251,25 +254,20 @@ export default function Home() {
 						</span>
 					</div>
 					<p className={styles.earnBody}>
-						Your balance earns while it waits. Spending redeems only what that
-						payment needs.
+						{loan?.available
+							? "Your balance earns while it waits. Pay in USDC and Rinde borrows against it, so nothing is sold."
+							: "Your balance earns while it waits. Spending takes out what the payment and its fees need."}
 					</p>
 					<dl className={styles.earnStats}>
 						<div>
 							<dt>Earning</dt>
 							<dd className={show ? "numeric" : styles.masked}>
-								{show ? usd(benjiAmount) : MASK}
-							</dd>
-						</div>
-						<div>
-							<dt>Earned so far</dt>
-							<dd className={show ? "numeric" : styles.masked}>
-								{show ? usd(earnedToDate) : MASK}
+								{show ? amount(earning, "XLM") : MASK}
 							</dd>
 						</div>
 					</dl>
 					<p className={styles.earnNote}>
-						The rate is the fund's, not ours.
+						Testnet money. The rate is the venue's, not ours.
 					</p>
 					<Link to="/earn" className="btn-secondary">
 						Open Earn

@@ -53,7 +53,7 @@ comes once this flow map is approved.
 5. **Fund your account** (first action, not a forced step) — three visible
    options:
    - "Receive from a friend" → `/receive`: the handle, a QR of
-     `rinde.app/@handle`, copy and share. Built 2026-12-15.
+     `/send?to=handle`, copy and share. Built 2026-12-15.
    - "Add money" → `/arrive`, the deposit addresses; clearly marked while
      still testnet-only.
    - "Skip for now" → a text link, not a third option with equal weight,

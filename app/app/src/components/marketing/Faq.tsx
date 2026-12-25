@@ -81,7 +81,7 @@ function step(i: number, total: number) {
 const ITEMS = [
 	{
 		q: "What is Rinde?",
-		a: "One account that takes value in from several chains and holds it as a single balance you can spend.",
+		a: "A money app where your balance keeps earning until the second you spend it.",
 	},
 	{
 		q: "Do I need a seed phrase?",
@@ -93,23 +93,23 @@ const ITEMS = [
 	},
 	{
 		q: "Which chains can I bring money from?",
-		a: "Stellar is the home chain. Solana, Ethereum, Base and Polygon are doors in today. More are planned, and the Arrive screen lists exactly what works now.",
+		a: "Stellar is home. Rinde also gives you a USDC address on Base, Ethereum, Polygon, Arbitrum and Avalanche testnets. Solana can be watched but not moved yet. The Add money screen says what each one does.",
 	},
 	{
 		q: "Where does my balance actually sit?",
-		a: "On Stellar, as a single spendable balance. Arrivals from other chains are converted on the way in.",
+		a: "On Stellar. Part of it is cash and the rest is supplied to Blend, a lending pool on Stellar.",
 	},
 	{
 		q: "What is BENJI?",
-		a: "A tokenized money market fund run by Franklin Templeton, issued on Stellar. Its issuer has to authorize every holder, so it is not switched on yet. Today balances go to Blend, a lending pool, and testnet runs on a stand-in contract.",
+		a: "A tokenized money market fund run by Franklin Templeton, issued on Stellar. Its issuer has to authorize every holder, so it is not switched on yet. Today balances go to Blend, a lending pool.",
 	},
 	{
 		q: "How much does it earn?",
-		a: "Whatever the venue is paying at the time. The rate comes from the venue, it moves, and we show it live rather than promise a number. On testnet it comes from a stand-in, so it is not a real rate.",
+		a: "Whatever the venue is paying at the time. The rate comes from the venue, it moves, and we show it live rather than promise a number. Testnet rates can be far higher than anything real, because the money is not.",
 	},
 	{
 		q: "Do I have to cash out before I spend?",
-		a: "No. A payment redeems exactly what it needs at that moment and the rest keeps working.",
+		a: "No. Pay in USDC and Rinde borrows it against your balance, which stays put and keeps earning. You see the loan before you confirm. Pay in XLM and Rinde takes out what the payment and its fees need.",
 	},
 	{
 		q: "Who holds my keys?",
@@ -129,7 +129,7 @@ const ITEMS = [
 	},
 	{
 		q: "What are Leash and Pledge?",
-		a: "Leash caps what an app or a person can pull from you. Pledge sets money aside for a goal while it keeps earning.",
+		a: "Leash caps what an app or a person can pull from you. Pledge locks money against a goal until a witness says it was met or the deadline passes.",
 	},
 	{
 		q: "Can I split a payment with friends?",
@@ -137,7 +137,7 @@ const ITEMS = [
 	},
 	{
 		q: "What is Rinde working on next?",
-		a: "Card spending, more inbound chains, and moving off testnet once custody has been reviewed.",
+		a: "Tokenized stocks as the balance you borrow against, card spending, and moving off testnet once custody has been reviewed.",
 	},
 ]
 

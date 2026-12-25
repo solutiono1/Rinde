@@ -5,12 +5,14 @@
  * cannot read: it is HttpOnly, which is the point. Nothing here decides who
  * you are. It asks the server and reports the answer.
  *
- * The base URL is VITE_API_URL when set, and localhost otherwise, so a build
- * pointed at a deployed API needs one environment variable and no code change.
+ * The base URL is PUBLIC_API_URL. Only `npm run dev` may leave it out: a build
+ * that shipped without one would quietly look for the API on the visitor's own
+ * machine, so vite.config.ts refuses to make it.
  */
 
 const BASE =
-	(import.meta.env.VITE_API_URL as string | undefined) ?? "http://localhost:8787"
+	(import.meta.env.PUBLIC_API_URL as string | undefined)?.replace(/\/+$/, "") ||
+	"http://localhost:8787"
 
 export class ApiError extends Error {
 	constructor(
@@ -53,8 +55,15 @@ export async function call<T>(path: string, options: Options = {}): Promise<T> {
 		throw new ApiUnreachable()
 	}
 
-	const text = await res.text()
-	const body = text ? (JSON.parse(text) as unknown) : null
+	let body: unknown = null
+	try {
+		const text = await res.text()
+		body = text ? (JSON.parse(text) as unknown) : null
+	} catch {
+		/* A host's own error page, or a reply cut off half way. Either way it
+		   was not Rinde answering. */
+		if (res.ok) throw new ApiUnreachable()
+	}
 
 	if (!res.ok) {
 		const message =
@@ -311,6 +320,19 @@ export type HandleVerdictFromServer =
 
 /* ----------------------------------------------------------------- calls */
 
+/** One movement of money, as the ledger recorded it. */
+export type ActivityRow = {
+	id: string
+	direction: "in" | "out"
+	kind: "payment" | "fund" | "loan" | "leash" | "pledge" | "split" | "contract"
+	asset: AssetCode
+	amount: string
+	party: string | null
+	partyName: string | null
+	hash: string
+	at: string
+}
+
 export type ArrivalRow = {
 	id: string
 	chain: string
@@ -491,18 +513,28 @@ export const api = {
 
 	stellarAccount: () => call<StellarAccountFromServer>("/v1/custody/account"),
 
-	pay: (grant: string, destination: string, amount: string, asset: AssetCode = "XLM") =>
+	pay: (
+		grant: string,
+		destination: string,
+		amount: string,
+		asset: AssetCode,
+		memo: string,
+	) =>
 		call<{
 			hash: string
 			createdAccount: boolean
 			/** What the payment took out of the fund. Null when it took nothing. */
 			redeemed: string | null
 			/** What it borrowed instead, which is the point of borrowing. */
-			borrowed?: string | null
+			borrowed: string | null
 			redeemHash: string | null
 		}>("/v1/custody/pay", {
-			body: { grant, destination, amount, asset },
+			body: { grant, destination, amount, asset, ...(memo ? { memo } : {}) },
 		}),
+
+	/** What the ledger says came in and went out. */
+	activity: () =>
+		call<{ ready: boolean; entries: ActivityRow[]; error?: string }>("/v1/custody/activity"),
 
 	fund: () => call<FundFromServer>("/v1/fund"),
 
@@ -683,20 +715,4 @@ export const api = {
 	googleUrl: (redirect = "/home", consented = false) =>
 		`${BASE}/v1/auth/google?redirect=${encodeURIComponent(redirect)}` +
 		(consented ? "&consent=1" : ""),
-}
-
-/**
- * Is there a server at all?
- *
- * Asked once at boot. The answer decides whether the app runs against the API
- * or against its own demo data, and the app says which out loud rather than
- * quietly pretending either way.
- */
-export async function serverIsUp() {
-	try {
-		const health = await api.health()
-		return health.ok === true
-	} catch {
-		return false
-	}
 }

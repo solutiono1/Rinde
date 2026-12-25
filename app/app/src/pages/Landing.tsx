@@ -2,13 +2,15 @@ import { useRef, useState } from "react"
 import { Link } from "react-router-dom"
 import { motion, useScroll, useTransform } from "motion/react"
 import RevealWords, { settleTime } from "../components/motion/RevealWords"
-import ProductShot, { type View } from "../components/marketing/ProductShot"
+import ProductShot from "../components/marketing/ProductShot"
 import Faq from "../components/marketing/Faq"
 import PhotoRail from "../components/marketing/PhotoRail"
 import Icon3D, { type Icon3DName } from "../components/ui/Icon3D"
 import styles from "./Landing.module.css"
 
-const HEADLINE = ["One balance,", "four chains"]
+const HEADLINE = ["It earns until", "you spend it"]
+
+type View = "signup" | "arrive" | "earn" | "spend"
 
 /** One tab of the how it works band. */
 type Step = {
@@ -44,20 +46,20 @@ const STEPS: [Step, ...Step[]] = [
 		link: "Create your account",
 		to: "/signup",
 		shot: "/img/shot/shot-signup.webp",
-		alt: "The Rinde home screen on a new account, balance at zero.",
+		alt: "Choosing a handle while signing up to Rinde.",
 	},
 	{
 		id: "arrive",
 		icon: "wallet",
 		tab: "Money arrives",
 		tint: styles.tintGreen,
-		title: "Bring value from four chains",
-		body: "Stablecoins from Solana, Ethereum, Base and Polygon, and XLM on Stellar, into one account.",
+		title: "Money comes to one place",
+		body: "Your own address on Stellar, and USDC addresses on other testnets, all feeding one account.",
 		link: "Create your account",
 		to: "/signup",
 		low: true,
 		shot: "/img/shot/shot-arrive.webp",
-		alt: "The Rinde wallet screen, money arriving from Base, Solana, Ethereum and Polygon.",
+		alt: "The Rinde add money screen, with an address for each chain.",
 	},
 	{
 		id: "earn",
@@ -65,24 +67,24 @@ const STEPS: [Step, ...Step[]] = [
 		tab: "It earns",
 		tint: styles.tintCream,
 		title: "It works while it sits",
-		body: "Your balance goes to work in a lending pool or a money market fund. The rate comes from the venue and is shown live, never promised.",
+		body: "Your balance goes to work in a lending pool. The rate is the pool's own, shown live and never promised.",
 		link: "How custody works",
 		to: "#custody",
 		low: true,
 		shot: "/img/shot/shot-earn.webp",
-		alt: "The Rinde earn screen, showing what the balance has earned.",
+		alt: "The Rinde earn screen, showing what is earning and the live rate.",
 	},
 	{
 		id: "spend",
 		icon: "card",
 		tab: "Spend it",
 		tint: styles.tintViolet,
-		title: "Spend without cashing out",
-		body: "Spending redeems exactly what you need at that moment. There is no separate cash out step.",
+		title: "Spend without selling",
+		body: "Pay in USDC and Rinde borrows it against your balance. You see the loan before you confirm.",
 		link: "Create your account",
 		to: "/signup",
 		shot: "/img/shot/shot-spend.webp",
-		alt: "The Rinde send screen, showing what a payment costs.",
+		alt: "The Rinde send screen, showing the loan before the PIN.",
 	},
 ]
 
@@ -115,8 +117,8 @@ export default function Landing() {
 					animate={{ y: 0, opacity: 1 }}
 					transition={{ duration: 0.4, delay: afterHeadline - 0.1, ease: [0.2, 0, 0, 1] }}
 				>
-					Bring in stablecoins from Solana, Ethereum, Base or Polygon, and they
-					land as one spendable balance that goes to work while it sits.
+					Rinde keeps your balance working, then borrows against it when you
+					pay, so you never have to sell first.
 				</motion.p>
 
 				<motion.div

@@ -1,4 +1,6 @@
 import { Link, Outlet, useLocation } from "react-router-dom"
+import { useAccount } from "../../providers/AccountProvider"
+import Unreachable from "../app/Unreachable"
 import styles from "./OnboardingLayout.module.css"
 
 /* Barister's sign in layout: a full bleed photograph on the left carrying the
@@ -7,6 +9,11 @@ import styles from "./OnboardingLayout.module.css"
 
 export default function OnboardingLayout() {
 	const { pathname } = useLocation()
+	const { hydrated, unreachable, retry } = useAccount()
+	/* Every step after the first belongs to somebody signed in. Until the
+	   server has said who that is, showing the step would bounce them back to
+	   the start. The two doors themselves can always be shown. */
+	const waiting = !hydrated && pathname !== "/login" && pathname !== "/signup"
 	/* The other door. It sits under the legal line because that is where the
 	   reference puts it, and because it is the last thing you read before you
 	   decide you are on the wrong screen. */
@@ -32,13 +39,13 @@ export default function OnboardingLayout() {
 				</Link>
 				<div className={styles.pitch}>
 					<h2 className={`display-md ${styles.pitchTitle}`}>
-						Four chains in,
+						Your money earns
 						<br />
-						one balance out.
+						until you spend it.
 					</h2>
 					<p className={styles.pitchBody}>
-						No seed phrase, no bridge to work out, no cashing out before you
-						can spend.
+						No seed phrase to write down, and no cashing out before you can
+						spend. On testnet for now.
 					</p>
 				</div>
 			</aside>
@@ -48,7 +55,13 @@ export default function OnboardingLayout() {
 					Rinde
 				</Link>
 				<div className={styles.panelInner}>
-					<Outlet />
+					{waiting ? (
+						unreachable ? (
+							<Unreachable onRetry={retry} />
+						) : null
+					) : (
+						<Outlet />
+					)}
 				</div>
 				{other ? (
 					<p className={styles.other}>

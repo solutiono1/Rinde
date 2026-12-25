@@ -1,26 +1,23 @@
 import { useCallback, useEffect, useState } from "react"
 import { Users } from "lucide-react"
-import { useAccount } from "../providers/AccountProvider"
+import { messageFor } from "../providers/AccountProvider"
 import PageHead from "../components/app/PageHead"
 import PinGate from "../components/app/PinGate"
 import Empty from "../components/app/Empty"
-import { api, ApiError, ApiUnreachable, type SplitRow } from "../lib/api"
-import { money, units } from "../lib/money"
+import Unreachable from "../components/app/Unreachable"
+import { api, type SplitRow } from "../lib/api"
+import { short, units } from "../lib/money"
 import s from "../styles/app-page.module.css"
 
 /* UX.md §5. Share a cost by handle, and each person settles their own share.
  *
- * Online this is the deployed rinde-split contract. It holds nothing: a
+ * This is the deployed rinde-split contract. It holds nothing: a
  * settle moves money straight from the person who owes to the person who
  * wrote the tab, so there is never a half-collected pot sitting anywhere.
  * That is also why a share is settled by its own owner and nobody else. */
 
 function day(unix: number) {
 	return new Date(unix * 1000).toISOString().slice(0, 10)
-}
-
-function short(address: string) {
-	return `${address.slice(0, 4)}…${address.slice(-4)}`
 }
 
 /** Even shares, with the remainder on the last one so the total is exact. */
@@ -33,9 +30,6 @@ export function shareOut(total: number, people: number): string[] {
 }
 
 export default function Split() {
-	const mock = useAccount()
-	const { online } = mock
-
 	const [wrote, setWrote] = useState<SplitRow[]>([])
 	const [owe, setOwe] = useState<SplitRow[]>([])
 	const [ready, setReady] = useState(false)
@@ -64,15 +58,13 @@ export default function Split() {
 			setNote(said.error ?? null)
 		} catch (problem) {
 			setReady(false)
-			if (problem instanceof ApiError) setNote(problem.message)
-			else if (problem instanceof ApiUnreachable) setNote("Rinde cannot reach the server.")
-			else throw problem
+			setNote(messageFor(problem))
 		}
 	}, [])
 
 	useEffect(() => {
-		if (online) void read()
-	}, [online, read])
+		void read()
+	}, [read])
 
 	function submit(e: React.FormEvent) {
 		e.preventDefault()
@@ -95,15 +87,6 @@ export default function Split() {
 		setError(null)
 		setRefusal(null)
 
-		if (!online) {
-			mock.createSplit(
-				description.trim(),
-				value,
-				handles.map((h) => `@${h}`),
-			)
-			clear()
-			return
-		}
 		setGating(true)
 	}
 
@@ -133,9 +116,7 @@ export default function Split() {
 			setReady(true)
 			clear()
 		} catch (problem) {
-			if (problem instanceof ApiError) setRefusal(problem.message)
-			else if (problem instanceof ApiUnreachable) setRefusal("Rinde cannot reach the server.")
-			else throw problem
+			setRefusal(messageFor(problem))
 		} finally {
 			setBusy(false)
 		}
@@ -182,7 +163,6 @@ export default function Split() {
 							<div style={{ marginTop: "var(--s-6)" }}>
 								<PinGate
 									action="Writing a tab down asks for your PIN."
-									real
 									busy={busy}
 									problem={refusal}
 									onConfirm={confirm}
@@ -217,7 +197,7 @@ export default function Split() {
 										value={total}
 										onChange={(e) => setTotal(e.target.value.replace(/[^0-9.]/g, ""))}
 									/>
-									{online ? <span className={s.hint}>In XLM</span> : null}
+									<span className={s.hint}>In XLM</span>
 								</div>
 								<div className={s.field}>
 									<label className={s.label} htmlFor="split-people">
@@ -236,7 +216,7 @@ export default function Split() {
 							{error ? <p className={s.error}>{error}</p> : null}
 							<div className={s.actions}>
 								<button type="submit" className="btn-primary">
-									{online ? "Review" : "Create split"}
+									Review
 								</button>
 							</div>
 						</form>
@@ -247,10 +227,13 @@ export default function Split() {
 					<div className={s.cardHead}>
 						<h2 className={s.cardTitle}>Your splits</h2>
 					</div>
-					{online && note && !ready ? <p className={s.cardNote}>{note}</p> : null}
-
-					{online ? (
-						wrote.length === 0 && owe.length === 0 ? (
+					{!ready ? (
+						note ? (
+							<Unreachable line={note} onRetry={() => void read()} />
+						) : (
+							<p className={s.rowMeta}>Reading the contract.</p>
+						)
+					) : wrote.length === 0 && owe.length === 0 ? (
 							<Empty icon={Users} line="No splits yet." />
 						) : (
 							<>
@@ -268,66 +251,6 @@ export default function Split() {
 									</>
 								) : null}
 							</>
-						)
-					) : mock.splits.length === 0 ? (
-						<Empty icon={Users} line="No splits yet." />
-					) : (
-						mock.splits.map((split) => {
-							const settled = split.shares.filter((sh) => sh.settled).length
-							return (
-								<div key={split.id} style={{ marginBottom: "var(--s-6)" }}>
-									<div className={s.cardHead}>
-										<div>
-											<div className={s.rowLabel}>{split.description}</div>
-											<div className={s.rowMeta}>
-												${money(split.total)} · {split.created} · {settled} of{" "}
-												{split.shares.length} settled
-											</div>
-										</div>
-										<span
-											className={`${s.pill} ${
-												settled === split.shares.length ? s.pillLive : ""
-											}`}
-										>
-											{settled === split.shares.length ? "Settled" : "Open"}
-										</span>
-									</div>
-									<ul className={s.list}>
-										{split.shares.map((share) => (
-											<li key={share.handle} className={s.listRow}>
-												<div>
-													<div className={s.rowLabel}>{share.handle}</div>
-													<div className={s.rowMeta}>
-														{share.settled ? "Paid their share" : "Waiting"}
-													</div>
-												</div>
-												<div className={s.rowRight}>
-													<span className={`numeric ${s.amount}`}>
-														${money(share.amount)}
-													</span>
-													{share.settled ? null : (
-														<button
-															type="button"
-															className="btn-link"
-															onClick={() => mock.settleShare(split.id, share.handle)}
-														>
-															Mark settled
-														</button>
-													)}
-												</div>
-											</li>
-										))}
-									</ul>
-								</div>
-							)
-						})
-					)}
-
-					{online ? null : (
-						<p className={s.cardNote}>
-							In the live build each person gets a notification and settles with one
-							tap. Here you can mark a share settled to see the state change.
-						</p>
 					)}
 				</section>
 			</div>
@@ -389,7 +312,6 @@ function Tab({ split, onPaid }: { split: SplitRow; onPaid?: () => Promise<void> 
 				<div style={{ marginTop: 12, maxWidth: 360 }}>
 					<PinGate
 						action="Paying your share asks for your PIN."
-						real
 						busy={busy}
 						problem={refusal}
 						onCancel={() => setPaying(false)}
@@ -407,10 +329,7 @@ function Tab({ split, onPaid }: { split: SplitRow; onPaid?: () => Promise<void> 
 								await onPaid()
 								setPaying(false)
 							} catch (problem) {
-								if (problem instanceof ApiError) setRefusal(problem.message)
-								else if (problem instanceof ApiUnreachable)
-									setRefusal("Rinde cannot reach the server.")
-								else throw problem
+								setRefusal(messageFor(problem))
 							} finally {
 								setBusy(false)
 							}

@@ -2,15 +2,13 @@ import { useEffect, useState } from "react"
 import { Navigate, useNavigate } from "react-router-dom"
 import OnboardingCard from "../../components/onboarding/OnboardingCard"
 import { useAccount } from "../../providers/AccountProvider"
-import { MIN_LENGTH, checkHandle, cleanHandle, suggestHandles } from "../../lib/handle"
+import { MIN_LENGTH, checkHandle, cleanHandle } from "../../lib/handle"
 import { api } from "../../lib/api"
 import type { HandleVerdict } from "../../lib/handle"
 import styles from "./ChooseHandle.module.css"
 
-/* The rules themselves live in lib/handle.ts: a four character floor, a
-   charset, the reserved list, the word filter and the registry. This page only
-   shows what they decided. The availability check is still a fake round trip,
-   so the delay reads the way a real lookup will.
+/* The spelling rules live in lib/handle.ts, so the field can answer while
+   you type. Whether a name is free is the server's to say.
 
    A handle is unique across Rinde, which means it is scarce: once somebody
    holds a name, nobody else can. A dead end is a bad screen, so a taken name
@@ -19,7 +17,7 @@ import styles from "./ChooseHandle.module.css"
 
 export default function ChooseHandle() {
 	const navigate = useNavigate()
-	const { step, claimHandle, online } = useAccount()
+	const { step, claimHandle } = useAccount()
 	const [value, setValue] = useState("")
 	const [checking, setChecking] = useState(false)
 	const [verdict, setVerdict] = useState<HandleVerdict>({ state: "empty" })
@@ -33,19 +31,10 @@ export default function ChooseHandle() {
 		if (local.state !== "free") {
 			setChecking(false)
 			setVerdict(local)
-			setIdeas(local.state === "taken" ? suggestHandles(value) : [])
+			setIdeas([])
 			return
 		}
 		setIdeas([])
-
-		if (!online) {
-			setChecking(true)
-			const timer = setTimeout(() => {
-				setVerdict(local)
-				setChecking(false)
-			}, 320)
-			return () => clearTimeout(timer)
-		}
 
 		/* One request per pause in typing, and the one before it is dropped,
 		   so an answer for an older name can never land on a newer one. */
@@ -83,7 +72,7 @@ export default function ChooseHandle() {
 			clearTimeout(timer)
 			stop.abort()
 		}
-	}, [value, online])
+	}, [value])
 
 	if (step === "anonymous") {
 		return <Navigate to="/signup" replace />
@@ -105,7 +94,7 @@ export default function ChooseHandle() {
 			setIdeas(result.suggestions)
 			return
 		}
-		navigate("/signup/pin")
+		void navigate("/signup/pin")
 	}
 
 	return (

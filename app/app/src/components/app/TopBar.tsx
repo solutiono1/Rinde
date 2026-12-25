@@ -1,26 +1,48 @@
 import { useEffect, useRef, useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
-import { Bell, Check, Search } from "lucide-react"
+import { Bell, Search } from "lucide-react"
 import { useAccount } from "../../providers/AccountProvider"
+import { describe, when } from "../../lib/activity"
 import { greet } from "../../lib/greeting"
+import { MASK, amount } from "../../lib/money"
 import CommandPalette from "./CommandPalette"
 import s from "./TopBar.module.css"
 
 /* The signed in header. Greeting on the left, jump to in the middle, bell
    and avatar on the right, the way Comparta holds it. */
 
-function ago(minutes: number) {
-	if (minutes < 1) return "just now"
-	if (minutes < 60) return `${minutes}m ago`
-	const hours = Math.round(minutes / 60)
-	if (hours < 24) return `${hours}h ago`
-	const days = Math.round(hours / 24)
-	return days === 1 ? "yesterday" : `${days}d ago`
+const SEEN = "rinde.seen"
+
+/** When the bell was last opened here. Only a time, and only in this browser. */
+function lastSeen() {
+	try {
+		return Number(window.localStorage.getItem(SEEN) ?? 0)
+	} catch {
+		return 0
+	}
 }
 
 export default function TopBar() {
-	const { name, handle, notifications, unread, markAllRead, markRead } =
-		useAccount()
+	const { name, handle, activity, hideAmounts } = useAccount()
+	const [seen, setSeen] = useState(lastSeen)
+	/* Money that came in from somebody else. The ledger is the feed, so there
+	   is nothing here that did not happen. */
+	const arrivals = (activity ?? [])
+		.filter((row) => row.direction === "in" && row.kind !== "fund" && row.kind !== "loan")
+		.slice(0, 8)
+	const unread = arrivals.filter((row) => Date.parse(row.at) > seen).length
+
+	function openBell() {
+		setBellOpen((open) => !open)
+		const now = Date.now()
+		setSeen(now)
+		try {
+			window.localStorage.setItem(SEEN, String(now))
+		} catch {
+			/* No storage. The dot comes back on reload, which is harmless. */
+		}
+	}
+
 	const navigate = useNavigate()
 	const [paletteOpen, setPaletteOpen] = useState(false)
 	const [bellOpen, setBellOpen] = useState(false)
@@ -105,7 +127,7 @@ export default function TopBar() {
 						<button
 							type="button"
 							className={s.icon}
-							onClick={() => setBellOpen((v) => !v)}
+							onClick={openBell}
 							aria-expanded={bellOpen}
 							aria-label={
 								unread > 0 ? `Notifications, ${unread} unread` : "Notifications"
@@ -123,38 +145,29 @@ export default function TopBar() {
 							<div className={s.pop} role="dialog" aria-label="Notifications">
 								<div className={s.popHead}>
 									<span className={s.popTitle}>Notifications</span>
-									{unread > 0 ? (
-										<button
-											type="button"
-											className="btn-link"
-											onClick={() => markAllRead()}
-										>
-											<Check size={14} strokeWidth={2} aria-hidden="true" />
-											Mark all read
-										</button>
-									) : null}
 								</div>
 
-								{notifications.length === 0 ? (
+								{arrivals.length === 0 ? (
 									<p className={s.popEmpty}>Nothing yet.</p>
 								) : (
 									<ul className={s.popList}>
-										{notifications.map((n) => (
-											<li key={n.id}>
+										{arrivals.map((row) => (
+											<li key={row.id}>
 												<button
 													type="button"
-													className={n.read ? s.noteRead : s.note}
+													className={s.noteRead}
 													onClick={() => {
-														markRead(n.id)
 														setBellOpen(false)
-														if (n.to) navigate(n.to)
+														void navigate("/wallet")
 													}}
 												>
 													<span className={s.noteTop}>
-														<span className={s.noteTitle}>{n.title}</span>
-														<span className={s.noteAgo}>{ago(n.minutesAgo)}</span>
+														<span className={s.noteTitle}>{describe(row)}</span>
+														<span className={s.noteAgo}>{when(row.at)}</span>
 													</span>
-													<span className={s.noteBody}>{n.body}</span>
+													<span className={s.noteBody}>
+														{hideAmounts ? MASK : amount(Number(row.amount), row.asset)}
+													</span>
 												</button>
 											</li>
 										))}

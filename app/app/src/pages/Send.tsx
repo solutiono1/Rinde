@@ -1,44 +1,35 @@
 import { useState } from "react"
-import { Link } from "react-router-dom"
-import { CheckCircle2 } from "lucide-react"
+import { Link, useSearchParams } from "react-router-dom"
 import type { AssetCode } from "../lib/api"
-import { useAccount } from "../providers/AccountProvider"
+import { useAccount, type SendResult } from "../providers/AccountProvider"
 import PageHead from "../components/app/PageHead"
+import PaymentReceipt from "../components/app/PaymentReceipt"
+import PaymentTerms, { usePaymentAsset } from "../components/app/PaymentTerms"
 import PinGate from "../components/app/PinGate"
+import { amount as written } from "../lib/money"
 import s from "../styles/app-page.module.css"
 
-/* UX.md §4. Three steps: who and how much, confirm behind the PIN gate,
-   then the reference. */
+/* UX.md §4. Three steps: who and how much, what it will cost behind the PIN
+   gate, then the receipt.
+
+   Dollars first where there is something to borrow against, because that is
+   the product: what you hold keeps earning and the loan is what leaves. */
 
 type Stage = "compose" | "confirm" | "done"
 
-function money(v: number) {
-	return v.toLocaleString("en-US", {
-		minimumFractionDigits: 2,
-		maximumFractionDigits: 2,
-	})
-}
-
 export default function Send() {
-	const { balance, sendMoney, online, loan } = useAccount()
+	const { sendMoney } = useAccount()
+	const [params] = useSearchParams()
+	const { asset, setAsset, choices, available, refuse } = usePaymentAsset()
 	const [stage, setStage] = useState<Stage>("compose")
-	const [to, setTo] = useState("")
+	const [to, setTo] = useState(() => params.get("to") ?? "")
 	const [amount, setAmount] = useState("")
-	const [asset, setAsset] = useState<AssetCode>("XLM")
-	const [note, setNote] = useState("")
 	const [error, setError] = useState<string | null>(null)
-	const [txRef, setTxRef] = useState("")
-	const [redeemed, setRedeemed] = useState<string | null>(null)
-	const [real, setReal] = useState(false)
 	const [busy, setBusy] = useState(false)
-	/* What the server refused, which is not the same as a field being wrong. */
 	const [refusal, setRefusal] = useState<string | null>(null)
+	const [result, setResult] = useState<SendResult | null>(null)
 
 	const value = Number(amount)
-	/* Only offered where there is actually something to borrow against. A
-	   choice that leads to a refusal is not a choice. */
-	const canBorrow = loan?.available ? loan : null
-	const headroom = canBorrow ? Number(canBorrow.borrowable) : 0
 
 	function review(e: React.FormEvent) {
 		e.preventDefault()
@@ -47,19 +38,13 @@ export default function Send() {
 			setError("Who is this going to?")
 			return
 		}
-		if (!Number.isFinite(value) || value <= 0) {
-			setError("Enter an amount above zero.")
-			return
-		}
-		if (asset === "XLM" && value > balance) {
-			setError(`That is more than your balance of $${money(balance)}.`)
-			return
-		}
-		if (asset !== "XLM" && canBorrow && value > headroom) {
-			setError(`You can borrow up to $${money(headroom)} against what you hold.`)
+		const problem = refuse(value)
+		if (problem) {
+			setError(problem)
 			return
 		}
 		setError(null)
+		setRefusal(null)
 		setTo(`@${cleaned}`)
 		setStage("confirm")
 	}
@@ -67,15 +52,13 @@ export default function Send() {
 	async function confirm(pin: string) {
 		setBusy(true)
 		setRefusal(null)
-		const said = await sendMoney(to, value, note.trim(), pin, asset)
+		const said = await sendMoney({ to, amount: value, asset, pin })
 		setBusy(false)
-		if (!said.ok) {
+		if (said.state === "refused") {
 			setRefusal(said.message)
 			return
 		}
-		setTxRef(said.reference)
-		setRedeemed(said.redeemed)
-		setReal(said.real)
+		setResult(said)
 		setStage("done")
 	}
 
@@ -104,54 +87,34 @@ export default function Send() {
 							/>
 						</div>
 
-						<div className={s.fieldRow}>
-							<div className={s.field}>
-								<label className={s.label} htmlFor="send-amount">
-									Amount
-								</label>
-								<input
-									id="send-amount"
-									className="rinde-input"
-									inputMode="decimal"
-									placeholder="0.00"
-									value={amount}
-									onChange={(e) =>
-										setAmount(e.target.value.replace(/[^0-9.]/g, ""))
-									}
-								/>
-								<span className={s.hint}>
-									{asset === "XLM"
-										? `$${money(balance)} available`
-										: `$${money(headroom)} to borrow against your balance`}
-								</span>
-								{canBorrow ? (
-									<div className={s.assetPick} role="group" aria-label="What to send">
-										{(["XLM", "USDC"] as const).map((code) => (
-											<button
-												key={code}
-												type="button"
-												className={code === asset ? s.assetOn : s.assetOff}
-												aria-pressed={code === asset}
-												onClick={() => setAsset(code)}
-											>
-												{code}
-											</button>
-										))}
-									</div>
-								) : null}
-							</div>
-							<div className={s.field}>
-								<label className={s.label} htmlFor="send-note">
-									Note, optional
-								</label>
-								<input
-									id="send-note"
-									className="rinde-input"
-									placeholder="Rent, lunch, anything"
-									value={note}
-									onChange={(e) => setNote(e.target.value.slice(0, 60))}
-								/>
-							</div>
+						<div className={s.field}>
+							<label className={s.label} htmlFor="send-amount">
+								Amount
+							</label>
+							<input
+								id="send-amount"
+								className="rinde-input"
+								inputMode="decimal"
+								placeholder="0.00"
+								value={amount}
+								onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))}
+							/>
+							<span className={s.hint}>{available}</span>
+							{choices.length > 1 ? (
+								<div className={s.assetPick} role="group" aria-label="What to send">
+									{choices.map((code: AssetCode) => (
+										<button
+											key={code}
+											type="button"
+											className={code === asset ? s.assetOn : s.assetOff}
+											aria-pressed={code === asset}
+											onClick={() => setAsset(code)}
+										>
+											{code}
+										</button>
+									))}
+								</div>
+							) : null}
 						</div>
 
 						{error ? <p className={s.error}>{error}</p> : null}
@@ -166,93 +129,40 @@ export default function Send() {
 
 				{stage === "confirm" ? (
 					<>
-						<ul className={s.list}>
-							<li className={s.listRow}>
-								<span className={s.rowLabel}>To</span>
-								<span className={s.amount}>{to}</span>
-							</li>
-							<li className={s.listRow}>
-								<span className={s.rowLabel}>Amount</span>
-								<span className={`numeric ${s.amount}`}>${money(value)}</span>
-							</li>
-							{note.trim() ? (
-								<li className={s.listRow}>
-									<span className={s.rowLabel}>Note</span>
-									<span className={s.amount}>{note.trim()}</span>
-								</li>
-							) : null}
-						</ul>
-						<p className={s.cardNote}>
-							This redeems ${money(value)} from your earning balance as it sends.
-							The rest of your balance keeps earning.
-						</p>
+						<PaymentTerms to={to} value={value} asset={asset} />
 						<div style={{ marginTop: "var(--s-6)" }}>
 							<PinGate
 								action="Moving money asks for your PIN every time."
-								real={online}
 								busy={busy}
 								problem={refusal}
 								onConfirm={confirm}
-								onCancel={() => {
-									setRefusal(null)
-									setStage("compose")
-								}}
+								onCancel={() => setStage("compose")}
 							/>
 						</div>
 					</>
 				) : null}
 
-				{stage === "done" ? (
+				{stage === "done" && result && result.state !== "refused" ? (
 					<>
-						<p className={s.rowLabel}>
-							<CheckCircle2
-								size={18}
-								strokeWidth={2}
-								aria-hidden="true"
-								style={{ verticalAlign: "-4px", marginRight: 8, color: "var(--accent)" }}
-							/>
-							Sent ${money(value)} to {to}
-						</p>
-						{redeemed ? (
-							<p className={s.cardNote}>
-								This redeemed {redeemed} from your earning balance. The rest is
-								still earning.
-							</p>
-						) : null}
-						<p className={s.cardNote}>
-							{real ? "Transaction" : "Reference"}
-						</p>
-						{real ? (
-							<p className={s.mono}>
-								<a
-									href={`https://stellar.expert/explorer/testnet/tx/${txRef}`}
-									target="_blank"
-									rel="noreferrer"
-								>
-									{txRef}
-								</a>
-							</p>
-						) : (
-							<p className={s.mono}>{txRef}</p>
-						)}
+						<PaymentReceipt result={result} what={`${written(value, asset)} to ${to}`} />
 						<div className={s.actions}>
 							<Link to="/home" className="btn-primary">
 								Back to home
 							</Link>
-							<button
-								type="button"
-								className="btn-link"
-								onClick={() => {
-									setStage("compose")
-									setTo("")
-									setAmount("")
-									setNote("")
-									setRefusal(null)
-									setRedeemed(null)
-								}}
-							>
-								Send another
-							</button>
+							{result.state === "sent" ? (
+								<button
+									type="button"
+									className="btn-link"
+									onClick={() => {
+										setStage("compose")
+										setTo("")
+										setAmount("")
+										setResult(null)
+									}}
+								>
+									Send another
+								</button>
+							) : null}
 						</div>
 					</>
 				) : null}

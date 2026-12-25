@@ -1,5 +1,7 @@
 import { useState } from "react"
-import { usd } from "../../lib/money"
+import { amount } from "../../lib/money"
+
+const xlm = (value: number) => amount(value, "XLM")
 import s from "./ProjectionChart.module.css"
 
 /**
@@ -101,13 +103,13 @@ export default function ProjectionChart({
 							onFocus={() => setHover(i)}
 							onBlur={() => setHover(null)}
 							tabIndex={0}
-							aria-label={`${p.label}, ${usd(total)} in total, ${usd(p.earnings)} of it earned`}
+							aria-label={`${p.label}, ${xlm(total)} in total, ${xlm(p.earnings)} of it earned`}
 						>
 							{hover === i ? (
 								<div className={s.tip} role="status">
-									<strong>{usd(total)}</strong>
+									<strong>{xlm(total)}</strong>
 									<span>
-										{usd(p.principal)} in, {usd(p.earnings)} earned
+										{xlm(p.principal)} in, {xlm(p.earnings)} earned
 									</span>
 								</div>
 							) : null}
@@ -131,9 +133,9 @@ export default function ProjectionChart({
 
 			{last ? (
 				<p className={s.note}>
-					At {(rate * 100).toFixed(1)}% a year, {usd(principal)} would be about{" "}
+					At {(rate * 100).toFixed(1)}% a year, {xlm(principal)} would be about{" "}
 					<strong className={s.noteStrong}>
-						{usd(last.principal + last.earnings)}
+						{xlm(last.principal + last.earnings)}
 					</strong>{" "}
 					after {years === 1 ? "a year" : `${years} years`}, if the rate held
 					and you added and spent nothing. Rates move, so the real number will
@@ -164,9 +166,9 @@ export default function ProjectionChart({
 						{points.map((p) => (
 							<tr key={p.label}>
 								<th scope="row">{p.label}</th>
-								<td className="numeric">{usd(p.principal)}</td>
-								<td className="numeric">{usd(p.earnings)}</td>
-								<td className="numeric">{usd(p.principal + p.earnings)}</td>
+								<td className="numeric">{xlm(p.principal)}</td>
+								<td className="numeric">{xlm(p.earnings)}</td>
+								<td className="numeric">{xlm(p.principal + p.earnings)}</td>
 							</tr>
 						))}
 					</tbody>

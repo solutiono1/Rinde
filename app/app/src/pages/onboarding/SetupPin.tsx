@@ -59,7 +59,7 @@ export default function SetupPin() {
 			return
 		}
 		setError(null)
-		navigate("/signup/ready")
+		void navigate("/signup/ready")
 	}
 
 	return (

@@ -33,7 +33,7 @@ export default function FundAccount() {
 					<Link to="/arrive" className="btn-secondary">
 						Add money
 					</Link>
-					<p className={styles.hint}>From Solana, Ethereum and more.</p>
+					<p className={styles.hint}>From another chain.</p>
 				</div>
 			</div>
 

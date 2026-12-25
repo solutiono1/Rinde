@@ -1,4 +1,4 @@
-import { Contract, xdr } from "@stellar/stellar-sdk"
+import { xdr } from "@stellar/stellar-sdk"
 import { Server } from "@stellar/stellar-sdk/rpc"
 
 /**
@@ -74,6 +74,23 @@ export type ContractLiveness = {
 }
 
 /**
+ * The hash of the code behind an instance.
+ *
+ * The SDK changed how it hands XDR back between major versions: a field is a
+ * method on the older ones and a plain property on the newer. Reading it
+ * either way is what keeps this page working whichever one is installed.
+ */
+function runningCode(entry: unknown): string | null {
+	const field = (from: unknown, name: string): unknown => {
+		const held = (from as Record<string, unknown> | null | undefined)?.[name]
+		return typeof held === "function" ? (held as () => unknown).call(from) : held
+	}
+	const path = ["contractData", "val", "instance", "executable", "wasmHash"]
+	const hash = path.reduce(field, entry)
+	return hash instanceof Uint8Array ? Array.from(hash, (byte) => byte.toString(16).padStart(2, "0")).join("") : null
+}
+
+/**
  * Reads a contract's own instance entry off the ledger.
  *
  * This is the cheapest honest proof that something is deployed: no signing, no
@@ -84,16 +101,14 @@ export async function readLiveness(id: string): Promise<ContractLiveness> {
 	try {
 		const server = new Server(RPC_URL)
 		const entry = await server.getContractData(
-			new Contract(id).address(),
+			/* The string, not an Address. The bundler can hand this file and the
+			   RPC client two copies of that class, and the client then refuses
+			   an object it does not recognise as its own. */
+			id,
 			xdr.ScVal.scvLedgerKeyContractInstance(),
 		)
 
-		const instance = entry.val.contractData().val().instance()
-		const executable = instance.executable()
-		const wasmHash =
-			executable.switch().name === "contractExecutableWasm"
-				? Buffer.from(executable.wasmHash()).toString("hex")
-				: null
+		const wasmHash = runningCode(entry.val)
 
 		return {
 			live: true,

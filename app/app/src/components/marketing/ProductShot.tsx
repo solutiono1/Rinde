@@ -21,7 +21,7 @@ import {
 import styles from "./ProductShot.module.css"
 
 /* A faithful DOM render of the Rinde account surface at real desktop
-   proportions, used as the hero's product shot and inside the feature band.
+   proportions, used as the hero's product shot.
    Rendered rather than screenshotted so it stays crisp at any size and never
    drifts from the real UI.
 
@@ -30,170 +30,39 @@ import styles from "./ProductShot.module.css"
    then two columns. The rail, the greeting, the jump to pill and the bell are
    the real AppShell and TopBar, down to the order of the entries. When the
    real screen changes, this file changes with it, or the landing page is
-   advertising a product that no longer exists.
+   advertising a product that no longer exists. */
 
-   Each feature tab shows a different state of that one screen, so the band
-   reads as one product rather than four pictures of the same thing. */
+type Row = { label: string; meta: string; amount: string; tone: "in" | "out" }
 
-export type View = "overview" | "signup" | "arrive" | "earn" | "spend"
-
-type Row = { label: string; meta: string; amount: string; tone?: "in" | "out" }
-
-type Screen = {
-	active: string
-	greeting: string
-	label: string
-	amount: string
-	earning: string
-	ready: string
-	ringPct: number
-	ringCaption: string
-	rate: string
-	earned: string
-	listTitle: string
-	rows: Row[]
-	sideTitle: string
-	sideBody: string
-	sideStats: [string, string][]
-	sideCta: string
-}
-
-const SCREENS: Record<View, Screen> = {
-	overview: {
-		active: "Home",
-		greeting: "Good evening, Ada",
-		label: "Total balance",
-		amount: "$1,284.60",
-		earning: "$1,284.60",
-		ready: "$0.00",
-		ringPct: 100,
-		ringCaption: "Working",
-		rate: "4.2%",
-		earned: "$2.94",
-		listTitle: "Recent activity",
-		rows: [
-			{ label: "From @kofi", meta: "Received · Today", amount: "+$12.00", tone: "in" },
-			{ label: "Lunch, three ways", meta: "Split · Today", amount: "-$4.50", tone: "out" },
-			{ label: "Arrived from Base", meta: "Arrived · Yesterday", amount: "+$40.00", tone: "in" },
-			{ label: "To @nadia", meta: "Sent · Yesterday", amount: "-$24.00", tone: "out" },
-		],
-		sideTitle: "Yield and earn",
-		sideBody:
-			"Your balance sits in a money market fund. Spending redeems only what that payment needs.",
-		sideStats: [
-			["Earning", "$1,284.60"],
-			["Earned so far", "$2.94"],
-		],
-		sideCta: "Open Earn",
-	},
-	signup: {
-		active: "Home",
-		greeting: "Good evening, Ada",
-		label: "Total balance",
-		amount: "$0.00",
-		earning: "$0.00",
-		ready: "$0.00",
-		ringPct: 0,
-		ringCaption: "Working",
-		rate: "4.2%",
-		earned: "$0.00",
-		listTitle: "Recent activity",
-		rows: [
-			{ label: "Email confirmed", meta: "Sign in", amount: "Done" },
-			{ label: "Handle claimed", meta: "@ada", amount: "Done" },
-			{ label: "PIN set", meta: "Money gate", amount: "Done" },
-			{ label: "Account created", meta: "Stellar", amount: "Done" },
-		],
-		sideTitle: "Your handle",
-		sideBody:
-			"People send to @ada. No address to copy, no seed phrase to keep, and nothing to install.",
-		sideStats: [
-			["Handle", "@ada"],
-			["Keys you hold", "0"],
-		],
-		sideCta: "Share your handle",
-	},
-	arrive: {
-		active: "Wallet",
-		greeting: "Good evening, Ada",
-		label: "Total balance",
-		amount: "$1,324.60",
-		earning: "$1,284.60",
-		ready: "$40.00",
-		ringPct: 97,
-		ringCaption: "Working",
-		rate: "4.2%",
-		earned: "$2.94",
-		listTitle: "Incoming",
-		rows: [
-			{ label: "From Base", meta: "Bridging · 12s", amount: "+$40.00", tone: "in" },
-			{ label: "From Solana", meta: "Bridging · 20s", amount: "+$25.00", tone: "in" },
-			{ label: "From Ethereum", meta: "Arrived · Today", amount: "+$80.00", tone: "in" },
-			{ label: "From Polygon", meta: "Arrived · Today", amount: "+$15.00", tone: "in" },
-		],
-		sideTitle: "Coming from another chain",
-		sideBody:
-			"Send USDC from Solana, Base, Ethereum or Polygon. It lands on Stellar and starts earning the moment it does.",
-		sideStats: [
-			["In flight", "2"],
-			["Average time", "18s"],
-		],
-		sideCta: "Open Arrive",
-	},
-	earn: {
-		active: "Earn",
-		greeting: "Good evening, Ada",
-		label: "Total balance",
-		amount: "$1,284.60",
-		earning: "$1,284.60",
-		ready: "$0.00",
-		ringPct: 100,
-		ringCaption: "Working",
-		rate: "4.2%",
-		earned: "$2.94",
-		listTitle: "Earnings",
-		rows: [
-			{ label: "Today", meta: "Fund", amount: "+$0.11", tone: "in" },
-			{ label: "Yesterday", meta: "Fund", amount: "+$0.10", tone: "in" },
-			{ label: "This week", meta: "Fund", amount: "+$0.68", tone: "in" },
-			{ label: "This month", meta: "Fund", amount: "+$2.94", tone: "in" },
-		],
-		sideTitle: "Yield and earn",
-		sideBody:
-			"The rate is published by the fund, not by us. Nothing is locked up, and spending never waits on a withdrawal.",
-		sideStats: [
-			["Rate today", "4.2%"],
-			["Earned so far", "$2.94"],
-		],
-		sideCta: "Open Earn",
-	},
-	spend: {
-		active: "Send",
-		greeting: "Good evening, Ada",
-		label: "Total balance",
-		amount: "$1,260.60",
-		earning: "$1,260.60",
-		ready: "$0.00",
-		ringPct: 100,
-		ringCaption: "Working",
-		rate: "4.2%",
-		earned: "$2.94",
-		listTitle: "Sending to @nadia",
-		rows: [
-			{ label: "Amount", meta: "USDC", amount: "$24.00" },
-			{ label: "Network fee", meta: "Stellar", amount: "$0.00001" },
-			{ label: "Redeemed from", meta: "Fund", amount: "$24.00" },
-			{ label: "Arrives", meta: "Stellar", amount: "Instant" },
-		],
-		sideTitle: "What it costs you",
-		sideBody:
-			"Only the amount leaves the fund. The rest keeps earning while the payment settles.",
-		sideStats: [
-			["Still earning", "$1,260.60"],
-			["Arrives in", "5s"],
-		],
-		sideCta: "Open Send",
-	},
+/* What a real testnet account showed on 2026-12-25, after paying @kofi 5 USDC
+   it borrowed on the spot. The payment is on the ledger, and the README links
+   to it. Nothing here is a projection. */
+const SCREEN = {
+	active: "Home",
+	greeting: "Good morning, Amara",
+	label: "Total balance",
+	amount: "9,999.91 XLM",
+	earning: "9,897.00 XLM",
+	ready: "102.91 XLM",
+	ringPct: 99,
+	ringCaption: "Working",
+	rate: "181.7%",
+	borrow: "1,657.69 USDC",
+	listTitle: "Recent activity",
+	rows: [
+		{ label: "Sent to @kofi", meta: "25 Dec", amount: "-5.00 USDC", tone: "out" },
+		{ label: "Borrowed", meta: "25 Dec", amount: "+5.00 USDC", tone: "in" },
+		{ label: "Put to work", meta: "25 Dec", amount: "-9,896.99 XLM", tone: "out" },
+		{ label: "Received", meta: "25 Dec", amount: "+10,000.00 XLM", tone: "in" },
+	] satisfies Row[],
+	sideTitle: "Yield and earn",
+	sideBody:
+		"Your balance earns while it waits. Pay in USDC and Rinde borrows against it, so nothing is sold.",
+	sideStats: [
+		["Earning", "9,897.00 XLM"],
+		["You owe", "5.00 USDC"],
+	],
+	sideCta: "Open Earn",
 }
 
 /* The same rail the signed in app renders, in the same order, so the shot is
@@ -226,7 +95,6 @@ const ACTIONS: [string, LucideIcon][] = [
 ]
 
 const FRAME = { w: 1280, h: 800 }
-const FRAME_COMPACT = { w: 880, h: 580 }
 
 /** Same geometry as Home's ring, drawn a little smaller for the shot. */
 function Ring({ pct }: { pct: number }) {
@@ -251,17 +119,11 @@ function Ring({ pct }: { pct: number }) {
 	)
 }
 
-export default function ProductShot({
-	view = "overview",
-	compact = false,
-}: {
-	view?: View
-	compact?: boolean
-}) {
-	const s = SCREENS[view]
+export default function ProductShot() {
+	const s = SCREEN
 	const box = useRef<HTMLDivElement>(null)
 	const [scale, setScale] = useState(1)
-	const size = compact ? FRAME_COMPACT : FRAME
+	const size = FRAME
 
 	/* The frame is authored once at real desktop size and scaled to fit its
 	   container, so every internal size stays honest instead of being
@@ -294,7 +156,7 @@ export default function ProductShot({
 			aria-hidden="true"
 		>
 			<div
-				className={`${styles.frame} ${compact ? styles.compact : ""}`}
+				className={styles.frame}
 				style={{ transform: `scale(${scale})` }}
 			>
 				<aside className={styles.rail}>
@@ -317,7 +179,7 @@ export default function ProductShot({
 						</span>
 						<span className={styles.bell}>
 							<Bell size={17} strokeWidth={1.75} />
-							<span className={styles.bellDot}>2</span>
+							<span className={styles.bellDot}>1</span>
 						</span>
 						<span className={styles.avatar}>A</span>
 					</header>
@@ -340,7 +202,7 @@ export default function ProductShot({
 									</span>
 									<span className={styles.bandFigure}>
 										<Receipt size={14} strokeWidth={1.75} />
-										<span className="numeric">{s.ready}</span> ready to spend
+										<span className="numeric">{s.ready}</span> in cash
 									</span>
 								</div>
 							</div>
@@ -357,8 +219,8 @@ export default function ProductShot({
 										<dd className="numeric">{s.rate}</dd>
 									</div>
 									<div>
-										<dt>Earned</dt>
-										<dd className="numeric">{s.earned}</dd>
+										<dt>Can borrow</dt>
+										<dd className="numeric">{s.borrow}</dd>
 									</div>
 								</dl>
 							</div>
@@ -400,7 +262,7 @@ export default function ProductShot({
 										</span>
 										<span
 											className={`${styles.rowAmount} numeric ${
-												r.tone === "out" ? styles.down : r.tone === "in" ? styles.up : ""
+												r.tone === "out" ? styles.down : styles.up
 											}`}
 										>
 											{r.amount}

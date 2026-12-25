@@ -247,7 +247,6 @@ export default function MarketingLayout() {
 					</p>
 					<nav className={styles.footerLinks} aria-label="Footer">
 						<Link to="/developers">Docs</Link>
-						<a href="mailto:hello@rinde.app">Email the team</a>
 						<a
 							href="https://github.com/solutiono1/rinde/issues"
 							target="_blank"

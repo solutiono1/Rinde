@@ -1,12 +1,10 @@
 <div align="center">
 
-<img src="docs/screens/landing.webp" width="880" alt="Rinde. Four chains in, one balance out." />
+<img src="docs/screens/landing.webp" width="880" alt="The Rinde landing page." />
 
 # Rinde
 
-**A money app where the balance is never idle.**
-
-_Four chains in, one balance out._
+**A money app where your balance keeps earning until the second you spend it.**
 
 [Architecture](internal/ARCHITECTURE.md) · [Security](internal/SECURITY.md) · [Run it](#run-it)
 
@@ -21,14 +19,14 @@ Stellar testnet · Protocol 30 · five Soroban contracts live
 Receive money, send it to a handle, split a bill, lend someone a capped
 allowance, lock funds against a goal. Ordinary things a payment app does.
 
-The difference is what happens in between. Every dollar you are not spending
-sits in a yield-bearing position rather than a dead balance, and a payment
-unwinds exactly the amount it needs at the moment it needs it. You never
-choose to invest and you never choose to cash out.
+The difference is what happens in between. Your balance is supplied to a
+lending pool instead of sitting dead, and paying does not mean selling it. Pay
+somebody in USDC and Rinde borrows that USDC against your balance on the spot.
+What you hold stays where it is and keeps earning, and you see the loan, its
+rate and what you will owe before you enter your PIN.
 
-Rinde settles on Stellar and is built to carry value in from other chains, so
-arriving from Solana or Base is not a bridge you operate. It is a deposit
-address.
+Rinde settles on Stellar. Tokenized stocks as the balance you borrow against
+are where this is going and are not built yet: today the balance is XLM.
 
 ## The problem
 
@@ -53,39 +51,45 @@ Rinde has no seed phrase. An account is an email address and a PIN.
    and custodied for you. No seed phrase is ever shown, because none is yours
    to lose.
 2. **Pick a handle.** People pay `@you`, not a 56-character address.
-3. **Money arrives.** From another chain, it lands as spendable balance on
-   Stellar. No wrapped asset, no bridge holding your money.
-4. **It earns.** Idle balance goes into a lending pool or a money market fund.
-   The rate shown is the venue's, never a number Rinde promises.
-5. **You spend.** The payment redeems exactly what it needs. There is no
-   separate cash-out step.
+3. **Money arrives.** To your Stellar address, or as USDC on another chain.
+4. **It earns.** The balance goes into Blend, a lending pool on Stellar. The
+   rate shown is the pool's, never a number Rinde promises.
+5. **You spend.** In USDC, Rinde borrows it against your balance. In XLM, it
+   takes out what the payment and its fees need.
 
 ## Send to a handle
 
 <div align="center">
-<img src="docs/screens/send.png" width="880" alt="The receipt after a real payment, showing the Stellar transaction hash." />
+<img src="docs/screens/send.png" width="880" alt="The Send screen before the PIN, showing the amount, the loan, its interest and what will be owed." />
 </div>
 
 No address to paste and no chain to pick. The handle resolves to an address
 before the PIN is asked for, because the grant that authorizes the payment is
 hashed against the address rather than the handle: one that changed hands in
-between fails the hash instead of paying the wrong person. If the balance is
-earning, the payment redeems exactly what it needs on the way out.
+between fails the hash instead of paying the wrong person.
 
-That screenshot is a real payment between two Rinde accounts on testnet.
-Verify it:
-[`fc5d0f31…2088d`](https://stellar.expert/explorer/testnet/tx/fc5d0f3155c6647e94372298a14e47e8d8462e11356a5a8719c51a9c4792088d),
-ledger 6386910, 12.5 XLM.
+That payment went through on testnet on 2026-12-25, between two Rinde accounts.
+Verify each step:
 
-## Money arrives from six chains
+| Step | Transaction |
+|---|---|
+| 9,896.99 XLM supplied to Blend | [`2c6ff0e1…aabfd9`](https://stellar.expert/explorer/testnet/tx/2c6ff0e1f062278ef2a1082a894d02fc5c77d326302013680957176382aabfd9) |
+| 5 USDC borrowed against it | [`e825ac30…7b5bf5`](https://stellar.expert/explorer/testnet/tx/e825ac30cc081364b797d7644a52a437b23afd204a6f47c12045d9b2b17b5bf5) |
+| 5 USDC sent to the handle | [`7f62d5b5…5fefbb`](https://stellar.expert/explorer/testnet/tx/7f62d5b58b8ab73675e50115e8987b2fb483221fae9ef34a9baf24780b5fefbb) |
+
+## Money arrives from other chains
 
 <div align="center">
-<img src="docs/screens/arrive.png" width="880" alt="The Arrive screen, showing deposit addresses for Stellar, Solana, Base, Ethereum, Polygon, Arbitrum and Avalanche." />
+<img src="docs/screens/arrive.png" width="880" alt="The Arrive screen, with an address on Stellar and on each supported chain." />
 </div>
 
 Arrival is Circle's CCTP. Dollars are burned on the chain they landed on and
-minted on Stellar, so there is no wrapped asset and no bridge's own solvency
-standing between a person and their money.
+minted on Stellar, so there is no wrapped asset.
+
+This path is written against Circle's testnet contracts, and **no real transfer
+has been carried end to end yet**. The Solana address can be watched but money
+cannot be moved off it. XLM and USDC sent straight to the Stellar address work
+today.
 
 | Chain | CCTP domain | Testnet |
 |---|---|---|
@@ -93,7 +97,7 @@ standing between a person and their money.
 | Ethereum | 0 | Sepolia |
 | Avalanche | 1 | Fuji |
 | Arbitrum | 3 | Sepolia |
-| Solana | 5 | Devnet |
+| Solana | 5 | Devnet, watched only |
 | Base | 6 | Sepolia |
 | Polygon | 7 | Amoy |
 
@@ -107,10 +111,11 @@ by calling `symbol()` and `decimals()` on each one.
 <img src="docs/screens/earn.png" width="880" alt="The Earn screen, showing the venue, the live rate and what has been earned." />
 </div>
 
-Three venues, picked by what is actually reachable on testnet rather than by
-what reads well: a Blend v2 pool, a money-market position, and a local
-stand-in. The rate on screen is read from the venue each time. Rinde does not
-quote a rate of its own and does not guarantee one.
+The balance goes to a Blend v2 lending pool, and the rate on screen is read from
+that pool each time. Testnet pools quote rates nobody would pay with real
+money, often over a hundred percent a year, so treat it as proof of the plumbing
+and not as a return. BENJI, Franklin Templeton's money market fund, is listed as
+"not yet" because its issuer has to approve every holder.
 
 ## Post-quantum signing
 
@@ -151,27 +156,30 @@ which is a real SEP-41 token. Earn reads the Blend testnet pool
 
 ## What is real and what is not
 
-The screenshots above are the running app, not mockups. This section is what a
+The screenshots above are the running app on testnet, not mockups. This section is what a
 judge should know before reading them.
 
 | Part | Today |
 |---|---|
 | Soroban contracts | Real. Deployed to testnet, addresses above. |
-| Cross-chain arrival | Real CCTP wiring against Circle's testnet contracts. |
-| Custody | Real. Classic Stellar accounts, provisioned and never shown to the user. Not the account contract. |
+| Cross-chain arrival | Code written against Circle's testnet contracts. No real transfer carried end to end yet. |
+| Custody | A development arrangement. Keys are made on our server and stored encrypted there. Not a regulated custodian, not split across machines, and not the account contract. |
+| Borrowing to pay | Real, against Blend's testnet pool. Hashes above. |
 | Sending to a handle | Real. The hash above is on the testnet ledger. |
-| Balances on screen | Real testnet balances. A new account is funded by Stellar's friendbot, which grants 10,000 XLM, and testnet settles in XLM, so the figure is shown in dollars. It is not 10,000 US dollars. |
-| Earn rate | Read live from the venue. |
-| Bank transfer and card | MoonPay **sandbox** credentials. No real money moves. |
+| Balances on screen | Real testnet balances, written in the asset they are held in. A new account gets 10,000 test XLM from Stellar's friendbot. |
+| Earn rate | Read live from Blend's testnet pool. |
+| Cashing out to a bank | MoonPay integration written and tested against its documented API. It needs sandbox keys to run and has none here. |
+| Bank transfer in, and cards | Not built. |
 | Connect your own wallet | Not built, by design. |
 | Mainnet | Nothing. Every mainnet address in the code is null on purpose. |
 
 ## What is not there yet
 
-- **Borrow-against-asset spending.** Only redeem-at-spend ships. Borrowing
-  against the position is a fast-follow.
-- **Tokenized stocks.** The productive balance is a money-market position.
-  Stellar's tokenized equities are not mature enough to custody yet.
+- **Tokenized stocks.** The point of the product is spending against assets you
+  want to keep, and today the only such asset is XLM.
+- **Private payments and a card.** Both are part of the idea. Neither is built.
+- **Solana out.** The Solana address is watched, and nothing can be moved off
+  it.
 - **Robinhood Chain.** It is second in our own rollout order because it
   carries the most tokenized-stock traffic, and it cannot be built: Circle
   does not list it in CCTP, in any domain table or contract set. The corridor
@@ -180,7 +188,7 @@ judge should know before reading them.
   but custody still issues classic Stellar accounts, so no account a person
   holds carries a post-quantum key yet.
 - **An audit.** None of these contracts has had one.
-- **Live fiat.** Sandbox only, pending partner compliance approval.
+- **Live fiat.** Needs a partner's approval first.
 
 ## How to run
 
@@ -209,6 +217,9 @@ The web app is a separate workspace.
 cd app && npm install && cd app && npx vite
 ```
 
+It looks for the API on `localhost:8787`. A production build refuses to run
+until `PUBLIC_API_URL` says where the API is.
+
 Tests:
 
 ```bash
@@ -227,11 +238,16 @@ cd app && cargo test --workspace
 | API | Hono on Node, Postgres, Zod |
 | Chain access | `@stellar/stellar-sdk`, `viem` for EVM, `bs58` for Solana |
 | Web | React, Vite, React Router, TanStack Query, Motion |
-| Custody | Turnkey |
+| Custody | Keys encrypted on our own server. Testnet only |
+| Lending | Blend v2 |
 | Arrival | Circle CCTP v2 |
 
 Planning documents, including the decision history behind everything above,
 are in [`internal/`](internal/).
+
+## Licence
+
+Apache 2.0. See [`LICENSE`](LICENSE).
 
 ---
 

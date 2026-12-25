@@ -1,11 +1,10 @@
 import { useEffect, useState } from "react"
 import { useNavigate } from "react-router-dom"
-import { Check, Code2, Copy, ExternalLink, KeyRound, Plus, Trash2 } from "lucide-react"
-import { useAccount } from "../providers/AccountProvider"
+import { Check, Copy, ExternalLink } from "lucide-react"
+import { messageFor, useAccount } from "../providers/AccountProvider"
 import PageHead from "../components/app/PageHead"
-import Empty from "../components/app/Empty"
-import { usd } from "../lib/money"
-import { api, ApiError, ApiUnreachable } from "../lib/api"
+import { ACCOUNT } from "../lib/money"
+import { api } from "../lib/api"
 import PinGate from "../components/app/PinGate"
 import s from "../styles/app-page.module.css"
 import t from "./Settings.module.css"
@@ -14,32 +13,18 @@ import t from "./Settings.module.css"
    PIN moves money. The custody explainer is on the page, not buried in a
    legal document. */
 
-const EXPLORER = "https://stellar.expert/explorer/testnet/account"
-
-const CURRENCIES = ["USD", "NGN", "KES", "GHS", "ZAR", "EUR"]
-
 export default function Settings() {
 	const {
 		handle,
 		name,
-		setName,
+		saveName: keepName,
 		authMethod,
 		pinSet,
-		sessions,
-		chains,
-		balance,
+		address,
 		hideAmounts,
 		toggleHideAmounts,
-		displayCurrency,
-		setDisplayCurrency,
-		agentPasses,
-		revokePass,
-		accessTokens,
-		createToken,
-		revokeToken,
-		resetDemo,
+		forget,
 		signOut: endSession,
-		online,
 	} = useAccount()
 	const navigate = useNavigate()
 
@@ -47,7 +32,6 @@ export default function Settings() {
 	   to the exact account it deletes. It comes from the server, not from
 	   anything the browser could edit. */
 	useEffect(() => {
-		if (!online) return
 		void api
 			.me()
 			.then((me) => {
@@ -57,15 +41,13 @@ export default function Settings() {
 			.catch(() => {
 				/* The page works without it. Deleting will simply ask again. */
 			})
-	}, [online])
+	}, [])
 
-	const stellar = chains.find((c) => c.name === "Stellar")
 	const [copied, setCopied] = useState(false)
 	const [draftName, setDraftName] = useState(name)
 	const [saved, setSaved] = useState(false)
-	const [tokenLabel, setTokenLabel] = useState("")
-	/* Mail and deletion, both read from the server on load. Offline they do
-	   not apply: there is no account anywhere to delete or mail. */
+	const [nameError, setNameError] = useState<string | null>(null)
+	/* Mail and deletion, both read from the server on load. */
 	const [news, setNews] = useState(false)
 	const [deleting, setDeleting] = useState(false)
 	const [deleteProblem, setDeleteProblem] = useState<string | null>(null)
@@ -82,8 +64,8 @@ export default function Settings() {
 	const [confirmDelete, setConfirmDelete] = useState(false)
 
 	function copyAddress() {
-		if (!stellar?.address) return
-		navigator.clipboard?.writeText(stellar.address).then(
+		if (!address) return
+		navigator.clipboard?.writeText(address).then(
 			() => {
 				setCopied(true)
 				window.setTimeout(() => setCopied(false), 1600)
@@ -125,15 +107,15 @@ export default function Settings() {
 		}
 	}
 
-	function saveName(ev: React.FormEvent) {
+	async function saveName(ev: React.FormEvent) {
 		ev.preventDefault()
-		setName(draftName.trim())
+		const problem = await keepName(draftName.trim())
+		setNameError(problem)
+		if (problem) return
 		setSaved(true)
 		window.setTimeout(() => setSaved(false), 1600)
 	}
 
-	/* Signing out drops the session cookie and leaves the account where it
-	   is, so logging back in finds it. Reset demo is the one that forgets. */
 	/* Ends every session on the account, this browser included. One UPDATE on
 	   the server, which is what the sessions table is for. */
 	async function signOutEverywhere() {
@@ -143,12 +125,12 @@ export default function Settings() {
 			console.error("Sign out everywhere did not reach the server", error)
 		}
 		await endSession()
-		navigate("/login")
+		void navigate("/login")
 	}
 
 	async function signOut() {
 		await endSession()
-		navigate("/login")
+		void navigate("/login")
 	}
 
 	return (
@@ -168,13 +150,19 @@ export default function Settings() {
 						</span>
 						<div className={t.profileText}>
 							<div className={s.tileTitle}>@{handle || "not set"}</div>
-							{stellar?.address ? (
-								<div className={s.mono}>
-									{stellar.address.slice(0, 10)}…{stellar.address.slice(-8)}
-								</div>
+							{address ? (
+								<a
+									className={s.mono}
+									href={`${ACCOUNT}/${address}`}
+									target="_blank"
+									rel="noreferrer noopener"
+								>
+									{address.slice(0, 10)}…{address.slice(-8)}{" "}
+									<ExternalLink size={12} strokeWidth={2} aria-hidden="true" />
+								</a>
 							) : null}
 						</div>
-						{stellar?.address ? (
+						{address ? (
 							<button type="button" className="btn-link" onClick={copyAddress}>
 								{copied ? (
 									<>
@@ -200,7 +188,7 @@ export default function Settings() {
 									className="rinde-input"
 									value={draftName}
 									onChange={(ev) => setDraftName(ev.target.value)}
-									placeholder="Solution"
+									placeholder="Your name"
 								/>
 								<button type="submit" className="btn-secondary">
 									{saved ? "Saved" : "Save"}
@@ -209,6 +197,7 @@ export default function Settings() {
 							<span className={s.hint}>
 								Used to greet you, nothing else. People still send to your handle.
 							</span>
+							{nameError ? <p className={s.error}>{nameError}</p> : null}
 						</div>
 					</form>
 				</section>
@@ -243,26 +232,6 @@ export default function Settings() {
 								</div>
 							</div>
 							<span className={s.pill}>Not verified</span>
-						</li>
-						<li className={s.listRow}>
-							<div>
-								<div className={s.rowLabel}>Display currency</div>
-								<div className={s.rowMeta}>
-									Changes how amounts are written. Your balance stays in dollars.
-								</div>
-							</div>
-							<select
-								className={t.select}
-								value={displayCurrency}
-								onChange={(ev) => setDisplayCurrency(ev.target.value)}
-								aria-label="Display currency"
-							>
-								{CURRENCIES.map((code) => (
-									<option key={code} value={code}>
-										{code}
-									</option>
-								))}
-							</select>
 						</li>
 						<li className={s.listRow}>
 							<div>
@@ -344,7 +313,7 @@ export default function Settings() {
 								type="button"
 								className="btn-secondary"
 								onClick={() => setChangingPin(true)}
-								disabled={!online || !pinSet}
+								disabled={!pinSet}
 							>
 								{pinDone ? "PIN changed" : "Change PIN"}
 							</button>
@@ -352,158 +321,11 @@ export default function Settings() {
 					)}
 
 					<p className={s.cardNote}>
-						{online
-							? "Five wrong tries locks the gate for fifteen minutes."
-							: "No server here, so the PIN cannot be changed."}
+						Five wrong tries locks the gate for fifteen minutes.
 					</p>
-				</section>
-
-				{/* ------------------------------------------------- agent passes */}
-				<section className={s.card}>
-					<div className={s.cardHead}>
-						<h2 className={s.cardTitle}>Agent passes</h2>
-						<button type="button" className="btn-link" disabled>
-							<Plus size={14} strokeWidth={2} aria-hidden="true" />
-							Issue a pass
-						</button>
-					</div>
-
-					{agentPasses.length === 0 ? (
-						<Empty icon={KeyRound} line="No app holds a pass." />
-					) : (
-						<ul className={s.list}>
-							{agentPasses.map((pass) => (
-								<li key={pass.id} className={s.listRow}>
-									<div>
-										<div className={s.rowLabel}>{pass.app}</div>
-										<div className={s.rowMeta}>
-											{pass.scope} · since {pass.created}
-										</div>
-										<div className={s.rowMeta}>
-											{pass.cap > 0
-												? `Can spend up to ${usd(pass.cap)}, used ${usd(pass.spent)}`
-												: "Cannot spend anything"}
-										</div>
-									</div>
-									<div className={s.rowRight}>
-										<button
-											type="button"
-											className="btn-link"
-											onClick={() => revokePass(pass.id)}
-										>
-											<Trash2 size={14} strokeWidth={2} aria-hidden="true" />
-											Revoke
-										</button>
-									</div>
-								</li>
-							))}
-						</ul>
-					)}
-
-					<p className={s.cardNote}>
-						A pass is a Leash for software. It carries its own cap and dies on its
-						own date, so an app never gets your whole balance. Issuing one is off
-						until the agent service is live.
-					</p>
-				</section>
-
-				{/* ------------------------------------------------ access tokens */}
-				<section className={s.card}>
-					<div className={s.cardHead}>
-						<h2 className={s.cardTitle}>Access tokens</h2>
-					</div>
-
-					<form
-						className={t.nameRow}
-						onSubmit={(ev) => {
-							ev.preventDefault()
-							if (!tokenLabel.trim()) return
-							createToken(tokenLabel.trim())
-							setTokenLabel("")
-						}}
-					>
-						<input
-							className="rinde-input"
-							value={tokenLabel}
-							onChange={(ev) => setTokenLabel(ev.target.value)}
-							placeholder="What it is for"
-							aria-label="Token label"
-						/>
-						<button type="submit" className="btn-secondary">
-							Create
-						</button>
-					</form>
-
-					{accessTokens.length === 0 ? (
-						<Empty icon={Code2} line="No tokens yet." />
-					) : (
-						<ul className={s.list}>
-							{accessTokens.map((token) => (
-								<li key={token.id} className={s.listRow}>
-									<div>
-										<div className={s.rowLabel}>{token.label}</div>
-										<div className={s.rowMeta}>
-											Created {token.created} · last used {token.lastUsed}
-										</div>
-									</div>
-									<div className={s.rowRight}>
-										<button
-											type="button"
-											className="btn-link"
-											onClick={() => revokeToken(token.id)}
-										>
-											<Trash2 size={14} strokeWidth={2} aria-hidden="true" />
-											Revoke
-										</button>
-									</div>
-								</li>
-							))}
-						</ul>
-					)}
-
-					<p className={s.cardNote}>
-						Read only in this build. No token here can move money, and the value
-						is never shown twice, so there is nothing to copy out yet.
-					</p>
-				</section>
-
-				{/* ----------------------------------------------------- sessions */}
-				<section className={s.card}>
-					<div className={s.cardHead}>
-						<h2 className={s.cardTitle}>Signed in</h2>
-					</div>
-					<ul className={s.list}>
-						{sessions.map((session) => (
-							<li key={session.id} className={s.listRow}>
-								<div>
-									<div className={s.rowLabel}>{session.device}</div>
-									<div className={s.rowMeta}>
-										{session.where} · {session.lastSeen}
-									</div>
-								</div>
-								<span className={`${s.pill} ${session.current ? s.pillLive : ""}`}>
-									{session.current ? "This one" : "Signed in"}
-								</span>
-							</li>
-						))}
-					</ul>
-					{stellar?.address ? (
-						<div className={s.actions}>
-							<a
-								className="btn-link"
-								href={`${EXPLORER}/${stellar.address}`}
-								target="_blank"
-								rel="noreferrer noopener"
-							>
-								See the account on Stellar
-								<ExternalLink size={14} strokeWidth={2} aria-hidden="true" />
-							</a>
-						</div>
-					) : null}
 				</section>
 
 				{/* --------------------------------------------------------- mail */}
-				{online ? (
 					<section className={s.card}>
 						<div className={s.cardHead}>
 							<h2 className={s.cardTitle}>Email</h2>
@@ -538,7 +360,6 @@ export default function Settings() {
 							</li>
 						</ul>
 					</section>
-				) : null}
 
 				{/* ------------------------------------------------------ custody */}
 				<section className={`${s.card} ${s.cardTint}`}>
@@ -547,14 +368,13 @@ export default function Settings() {
 					</div>
 					<p className={s.cardNote}>
 						Rinde holds the key, so there is no phrase to lose. Rinde is not a
-						bank and nothing here is insured. This build is testnet, so the{" "}
-						{usd(balance)} above is test money.
+						bank and nothing here is insured. This build runs on testnet, so
+						everything in it is test money.
 					</p>
 					<p className={s.cardNote}>
-						On launch the key is split with threshold signatures, so no single
-						machine can sign alone. This testnet build is not that yet: the key is
-						generated and held on our own server. It is written here rather than
-						implied.
+						The key is made and held on Rinde's own server, encrypted. Splitting it
+						so no single machine can sign alone has to happen before real money,
+						and it is not built yet.
 					</p>
 				</section>
 
@@ -567,15 +387,9 @@ export default function Settings() {
 						<button type="button" className="btn-secondary" onClick={signOut}>
 							Sign out
 						</button>
-						{online ? (
-							<button
-								type="button"
-								className="btn-link"
-								onClick={signOutEverywhere}
-							>
-								Sign out everywhere
-							</button>
-						) : null}
+						<button type="button" className="btn-link" onClick={signOutEverywhere}>
+							Sign out everywhere
+						</button>
 						<button
 							type="button"
 							className="btn-link"
@@ -598,12 +412,10 @@ export default function Settings() {
 								It refuses while money is still on chain. Deleting destroys the
 								key, so move anything left out first.
 							</p>
-							{online ? (
-								deleting ? (
+							{deleting ? (
 									<div style={{ marginTop: "var(--s-5)", maxWidth: 340 }}>
 										<PinGate
 											action="Deleting your account asks for your PIN."
-											real
 											busy={deleteBusy}
 											problem={deleteProblem}
 											onCancel={() => setDeleting(false)}
@@ -617,14 +429,10 @@ export default function Settings() {
 														{ account: accountId },
 													)
 													await api.deleteAccount(grant)
-													resetDemo()
+													forget()
 													void navigate("/")
 												} catch (problem) {
-													if (problem instanceof ApiError)
-														setDeleteProblem(problem.message)
-													else if (problem instanceof ApiUnreachable)
-														setDeleteProblem("Rinde cannot reach the server.")
-													else throw problem
+													setDeleteProblem(messageFor(problem))
 												} finally {
 													setDeleteBusy(false)
 												}
@@ -641,17 +449,7 @@ export default function Settings() {
 											Delete for good
 										</button>
 									</div>
-								)
-							) : (
-								<div className={s.actions}>
-									<button type="button" className="btn-secondary" disabled>
-										Delete for good
-									</button>
-									<span className={s.hint}>
-										There is no server here to delete anything from.
-									</span>
-								</div>
-							)}
+								)}
 						</>
 					) : (
 						<p className={s.cardNote}>

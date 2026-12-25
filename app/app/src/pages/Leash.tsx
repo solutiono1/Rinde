@@ -1,21 +1,22 @@
 import { useCallback, useEffect, useState } from "react"
 import { Link2 } from "lucide-react"
-import { useAccount } from "../providers/AccountProvider"
+import { messageFor } from "../providers/AccountProvider"
 import PageHead from "../components/app/PageHead"
 import PinGate from "../components/app/PinGate"
 import Empty from "../components/app/Empty"
-import { api, ApiError, ApiUnreachable, type LeashRow } from "../lib/api"
-import { money, units } from "../lib/money"
+import Unreachable from "../components/app/Unreachable"
+import { api, type LeashRow } from "../lib/api"
+import { short, units } from "../lib/money"
 import s from "../styles/app-page.module.css"
 
 /* UX.md §6. A capped, revocable allowance.
  *
- * Online this is the deployed rinde-leash contract: opening one sets the
+ * This is the deployed rinde-leash contract: opening one sets the
  * token's own allowance as well, so the cap holds even if the contract is
  * wrong, and the money stays in the account and keeps earning until the
- * spender actually spends. Offline it is the demo list, in dollars. */
+ * spender actually spends. */
 
-/** One shape for the list, whichever side it came from. */
+/** One leash, ready to be drawn. */
 type Row = {
 	key: string
 	who: string
@@ -25,7 +26,7 @@ type Row = {
 	until: string
 	state: string
 	live: boolean
-	id: number | null
+	id: number
 }
 
 function day(unix: number) {
@@ -33,9 +34,6 @@ function day(unix: number) {
 }
 
 export default function Leash() {
-	const mock = useAccount()
-	const { online, balance } = mock
-
 	const [rows, setRows] = useState<LeashRow[]>([])
 	const [held, setHeld] = useState<LeashRow[]>([])
 	const [ready, setReady] = useState(false)
@@ -61,44 +59,25 @@ export default function Leash() {
 			setNote(said.error ?? null)
 		} catch (problem) {
 			setReady(false)
-			setNote(
-				problem instanceof ApiError
-					? problem.message
-					: problem instanceof ApiUnreachable
-						? "Rinde cannot reach the server."
-						: null,
-			)
-			if (!(problem instanceof ApiError) && !(problem instanceof ApiUnreachable)) throw problem
+			setNote(messageFor(problem))
 		}
 	}, [])
 
 	useEffect(() => {
-		if (online) void read()
-	}, [online, read])
+		void read()
+	}, [read])
 
-	const list: Row[] = online
-		? rows.map((row) => ({
-				key: String(row.id),
-				who: row.spenderName ? `@${row.spenderName}` : short(row.spender),
-				label: row.label,
-				cap: Number(row.cap),
-				spent: Number(row.spent),
-				until: day(row.expiresAt),
-				state: row.state,
-				live: row.state === "Live",
-				id: row.id,
-			}))
-		: mock.leashes.map((leash) => ({
-				key: leash.id,
-				who: leash.holder,
-				label: leash.purpose,
-				cap: leash.cap,
-				spent: leash.spent,
-				until: leash.expires,
-				state: leash.revoked ? "Cut" : "Live",
-				live: !leash.revoked,
-				id: null,
-			}))
+	const list: Row[] = rows.map((row) => ({
+		key: String(row.id),
+		who: row.spenderName ? `@${row.spenderName}` : short(row.spender),
+		label: row.label,
+		cap: Number(row.cap),
+		spent: Number(row.spent),
+		until: day(row.expiresAt),
+		state: row.state,
+		live: row.state === "Live",
+		id: row.id,
+	}))
 
 	function review(e: React.FormEvent) {
 		e.preventDefault()
@@ -109,10 +88,6 @@ export default function Leash() {
 		}
 		if (!Number.isFinite(value) || value <= 0) {
 			setError("Set a cap above zero.")
-			return
-		}
-		if (!online && value > balance) {
-			setError(`You only have $${money(balance)} to back this.`)
 			return
 		}
 		if (!expires) {
@@ -135,11 +110,6 @@ export default function Leash() {
 
 	async function confirm(pin: string) {
 		const label = purpose.trim() || "No label"
-		if (!online) {
-			mock.createLeash({ holder, cap: value, expires, purpose: label })
-			clear()
-			return
-		}
 
 		/* Midday, not midnight, so a leash set for today does not expire the
 		   moment it is written. The contract refuses anything already past. */
@@ -165,9 +135,7 @@ export default function Leash() {
 			setReady(true)
 			clear()
 		} catch (problem) {
-			if (problem instanceof ApiError) setRefusal(problem.message)
-			else if (problem instanceof ApiUnreachable) setRefusal("Rinde cannot reach the server.")
-			else throw problem
+			setRefusal(messageFor(problem))
 		} finally {
 			setBusy(false)
 		}
@@ -197,7 +165,7 @@ export default function Leash() {
 								<li className={s.listRow}>
 									<span className={s.rowLabel}>Cap</span>
 									<span className={`numeric ${s.amount}`}>
-										{online ? `${units(value)} XLM` : `$${money(value)}`}
+										{units(value)} XLM
 									</span>
 								</li>
 								<li className={s.listRow}>
@@ -206,15 +174,13 @@ export default function Leash() {
 								</li>
 							</ul>
 							<p className={s.cardNote}>
-								{holder} can spend up to{" "}
-								{online ? `${units(value)} XLM` : `$${money(value)}`} until{" "}
-								{expires}. You can cut it at any time, and the money stays yours
-								and keeps earning until they actually spend it.
+								{holder} can spend up to {units(value)} XLM until {expires}. You can
+								cut it at any time. The money stays yours until they spend it, and
+								they can only spend what you hold in cash.
 							</p>
 							<div style={{ marginTop: "var(--s-6)" }}>
 								<PinGate
 									action="Granting an allowance asks for your PIN."
-									real={online}
 									busy={busy}
 									problem={refusal}
 									onConfirm={confirm}
@@ -249,9 +215,7 @@ export default function Leash() {
 										value={cap}
 										onChange={(e) => setCap(e.target.value.replace(/[^0-9.]/g, ""))}
 									/>
-									<span className={s.hint}>
-										{online ? "In XLM" : `$${money(balance)} available`}
-									</span>
+									<span className={s.hint}>In XLM</span>
 								</div>
 								<div className={s.field}>
 									<label className={s.label} htmlFor="leash-expires">
@@ -292,8 +256,13 @@ export default function Leash() {
 					<div className={s.cardHead}>
 						<h2 className={s.cardTitle}>Active leashes</h2>
 					</div>
-					{online && note && !ready ? <p className={s.cardNote}>{note}</p> : null}
-					{list.length === 0 ? (
+					{!ready ? (
+						note ? (
+							<Unreachable line={note} onRetry={() => void read()} />
+						) : (
+							<p className={s.rowMeta}>Reading the contract.</p>
+						)
+					) : list.length === 0 ? (
 						<Empty icon={Link2} line="Nothing on a leash." />
 					) : (
 						<ul className={s.list}>
@@ -307,8 +276,8 @@ export default function Leash() {
 										<div>
 											<div className={s.rowLabel}>{row.who}</div>
 											<div className={s.rowMeta}>
-												{row.label} · {amount(row.spent, online)} of{" "}
-												{amount(row.cap, online)} used · until {row.until}
+												{row.label} · {units(row.spent)} of{" "}
+												{units(row.cap)} XLM used · until {row.until}
 											</div>
 											<div className={s.bar} style={{ marginTop: 8 }}>
 												<span className={s.barFill} style={{ width: `${pct}%` }} />
@@ -318,7 +287,7 @@ export default function Leash() {
 											{row.live ? (
 												<>
 													<span className={`${s.pill} ${s.pillLive}`}>Live</span>
-													<Cut id={row.id} mockId={row.key} onDone={setRows} />
+													<Cut id={row.id} onDone={setRows} />
 												</>
 											) : (
 												<span className={s.pill}>{row.state}</span>
@@ -365,41 +334,22 @@ export default function Leash() {
 	)
 }
 
-function amount(value: number, online: boolean) {
-	return online ? `${units(value)} XLM` : `$${money(value)}`
-}
-
-function short(address: string) {
-	return `${address.slice(0, 4)}…${address.slice(-4)}`
-}
-
 /**
  * Cutting one.
  *
- * Online it needs the PIN, because it signs, so the row opens a small gate
+ * It needs the PIN, because it signs, so the row opens a small gate
  * in place of the button rather than acting on a single click.
  */
 function Cut({
 	id,
-	mockId,
 	onDone,
 }: {
-	id: number | null
-	mockId: string
+	id: number
 	onDone: (rows: LeashRow[]) => void
 }) {
-	const { online, revokeLeash } = useAccount()
 	const [asking, setAsking] = useState(false)
 	const [busy, setBusy] = useState(false)
 	const [refusal, setRefusal] = useState<string | null>(null)
-
-	if (!online) {
-		return (
-			<button type="button" className="btn-link" onClick={() => revokeLeash(mockId)}>
-				Cut
-			</button>
-		)
-	}
 
 	if (!asking) {
 		return (
@@ -413,12 +363,10 @@ function Cut({
 		<div style={{ minWidth: 220 }}>
 			<PinGate
 				action="Cutting a leash asks for your PIN."
-				real
 				busy={busy}
 				problem={refusal}
 				onCancel={() => setAsking(false)}
 				onConfirm={async (pin) => {
-					if (id === null) return
 					setBusy(true)
 					setRefusal(null)
 					try {
@@ -427,10 +375,7 @@ function Cut({
 						onDone(said.leashes)
 						setAsking(false)
 					} catch (problem) {
-						if (problem instanceof ApiError) setRefusal(problem.message)
-						else if (problem instanceof ApiUnreachable)
-							setRefusal("Rinde cannot reach the server.")
-						else throw problem
+						setRefusal(messageFor(problem))
 					} finally {
 						setBusy(false)
 					}
@@ -469,7 +414,6 @@ function Spend({ leash, onDone }: { leash: LeashRow; onDone: () => Promise<void>
 			<div style={{ marginTop: 12, maxWidth: 320 }}>
 				<PinGate
 					action="Spending from a leash asks for your PIN."
-					real
 					busy={busy}
 					problem={refusal}
 					onCancel={() => setGating(false)}
@@ -490,10 +434,7 @@ function Spend({ leash, onDone }: { leash: LeashRow; onDone: () => Promise<void>
 							setTo("")
 							setSum("")
 						} catch (problem) {
-							if (problem instanceof ApiError) setRefusal(problem.message)
-							else if (problem instanceof ApiUnreachable)
-								setRefusal("Rinde cannot reach the server.")
-							else throw problem
+							setRefusal(messageFor(problem))
 						} finally {
 							setBusy(false)
 						}

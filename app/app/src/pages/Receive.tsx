@@ -15,7 +15,8 @@ export default function Receive() {
 	const { handle } = useAccount()
 	const [copied, setCopied] = useState<"handle" | "link" | null>(null)
 	const at = `@${handle || "you"}`
-	const link = `https://rinde.app/${at}`
+	/* Opens Send with this handle filled in, wherever Rinde is running. */
+	const link = `${window.location.origin}/send?to=${handle}`
 
 	function copy(what: "handle" | "link") {
 		const text = what === "handle" ? at : link
@@ -73,8 +74,7 @@ export default function Receive() {
 						</button>
 					</div>
 					<p className={s.cardNote}>
-						Money sent to {at} lands on Stellar whichever chain it left from.
-						Nothing to bridge and nothing to swap.
+						Anyone on Rinde can send to {at}. It arrives in seconds.
 					</p>
 				</section>
 
@@ -103,7 +103,7 @@ export default function Receive() {
 				</div>
 				<p className={s.cardNote}>
 					A handle only works for someone who is already on Rinde. For an
-					exchange, a card or a wallet elsewhere, use a deposit address.
+					exchange or a wallet elsewhere, use a deposit address.
 				</p>
 				<div className={s.actions}>
 					<Link to="/arrive" className="btn-secondary">
