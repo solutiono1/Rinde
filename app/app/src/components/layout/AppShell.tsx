@@ -1,3 +1,4 @@
+import { useRef } from "react"
 import { NavLink, Navigate, Outlet, useLocation } from "react-router-dom"
 import {
 	ArrowUpRight,
@@ -75,6 +76,11 @@ const ONBOARDING_STEP: Record<
 
 export default function AppShell() {
 	const { step, hydrated, unreachable, retry } = useAccount()
+	/* Somebody who was signed in and then signed out is going to the front
+	   door, not back to the page they quit from. The page is only remembered
+	   for a link opened by a stranger, a payment link most of all. */
+	const wasIn = useRef(false)
+	if (step === "accountReady") wasIn.current = true
 	const { pathname, search } = useLocation()
 
 	/* The signed in half of the app is behind the session. Wait until we know
@@ -91,7 +97,13 @@ export default function AppShell() {
 		) : null
 	}
 	if (step === "anonymous") {
-		return <Navigate to="/login" replace state={{ from: `${pathname}${search}` }} />
+		return (
+			<Navigate
+				to="/login"
+				replace
+				state={wasIn.current ? undefined : { from: `${pathname}${search}` }}
+			/>
+		)
 	}
 	/* Signed in, but the account is not finished. Coming back from Google
 	   lands here with a session and no handle, and the right answer is the

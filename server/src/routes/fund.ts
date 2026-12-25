@@ -47,6 +47,19 @@ function refusalsFor(): Record<number, string> {
 	return venueKey() === "blend" ? BLEND_REFUSALS : FUND_REFUSALS
 }
 
+/**
+ * The status that goes with a refusal.
+ *
+ * A pool that said no is the caller's answer to live with, a 400. Stellar
+ * being out of reach is ours, a 503, and the screen can offer to try again.
+ * A send whose reply was lost is a 504, because it may still have landed.
+ */
+export function refusalStatus(error: unknown): 400 | 503 | 504 {
+	if (error instanceof SorobanUnconfirmed) return 504
+	if (error instanceof SorobanUnreachable || error instanceof FundUnavailable) return 503
+	return 400
+}
+
 export function refusal(error: unknown) {
 	if (error instanceof ContractRefused && error.code !== null) {
 		return {
@@ -119,7 +132,7 @@ export function fundRoutes() {
 			return c.json(await sweepIdle(account, meta(c)))
 		} catch (error) {
 			const said = refusal(error)
-			if (said) return c.json(said, 400)
+			if (said) return c.json(said, refusalStatus(error))
 			throw error
 		}
 	})
@@ -180,7 +193,7 @@ export function fundRoutes() {
 			return c.json({ amount, hash })
 		} catch (error) {
 			const said = refusal(error)
-			if (said) return c.json(said, 400)
+			if (said) return c.json(said, refusalStatus(error))
 			throw error
 		}
 	})
@@ -212,7 +225,7 @@ export function fundRoutes() {
 			return c.json({ amount, hash })
 		} catch (error) {
 			const said = refusal(error)
-			if (said) return c.json(said, 400)
+			if (said) return c.json(said, refusalStatus(error))
 			throw error
 		}
 	})
@@ -240,7 +253,7 @@ export function fundRoutes() {
 			return c.json({ available: true, ...(await venue.loan(account)) })
 		} catch (error) {
 			const said = refusal(error)
-			if (said) return c.json(said, 400)
+			if (said) return c.json(said, refusalStatus(error))
 			throw error
 		}
 	})
@@ -275,7 +288,7 @@ export function fundRoutes() {
 			return c.json({ amount, hash, loan: await venue.loan(account) })
 		} catch (error) {
 			const said = refusal(error)
-			if (said) return c.json(said, 400)
+			if (said) return c.json(said, refusalStatus(error))
 			throw error
 		}
 	})
@@ -322,7 +335,7 @@ export function fundRoutes() {
 			return c.json({ amount, hash, loan: await venue.loan(account) })
 		} catch (error) {
 			const said = refusal(error)
-			if (said) return c.json(said, 400)
+			if (said) return c.json(said, refusalStatus(error))
 			throw error
 		}
 	})
