@@ -71,7 +71,14 @@ export const env = {
 		| "mainnet",
 	/** Null means verification emails are logged rather than sent. */
 	resendApiKey: setting("RESEND_API_KEY") ?? null,
-	emailFrom: setting("EMAIL_FROM") ?? "Rinde <hello@rinde.app>",
+	/* Resend's shared sender, which needs no domain of our own. Rinde does
+	   not own rinde.app, and mail from a domain you cannot prove you hold is
+	   mail nobody receives. */
+	emailFrom: setting("EMAIL_FROM") ?? "Rinde <onboarding@resend.dev>",
+	/* The header our proxy stamps the caller's address into, if any. Fly sets
+	   fly-client-ip and overwrites whatever the caller sent. Empty means no
+	   proxy is trusted and the socket decides. */
+	clientIpHeader: (setting("CLIENT_IP_HEADER") ?? "").trim().toLowerCase(),
 }
 
 export type Env = typeof env

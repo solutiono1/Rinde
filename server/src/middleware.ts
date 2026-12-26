@@ -1,3 +1,4 @@
+import { getConnInfo } from "@hono/node-server/conninfo"
 import { getCookie } from "hono/cookie"
 import type { MiddlewareHandler } from "hono"
 import { env } from "./env.js"
@@ -11,14 +12,37 @@ import {
 
 export type AppEnv = { Variables: { session: Session | null } }
 
+type Caller = { req: { header: (name: string) => string | undefined } }
+
+/**
+ * The address to hold a caller to.
+ *
+ * A header is worth only as much as the set of people who can write it, and
+ * anyone at all can send `x-forwarded-for`. Trusting it hands every rate
+ * limit to the first person who puts a different number in each request, so
+ * the only header read here is the one our own proxy sets, named in
+ * CLIENT_IP_HEADER and empty by default. With no such proxy we take the
+ * socket's address, which the sender does not get to choose.
+ */
+function clientIp(c: Caller): string | null {
+	if (env.clientIpHeader) {
+		const stamped = c.req.header(env.clientIpHeader)?.split(",")[0]?.trim()
+		if (stamped) return stamped
+	}
+	try {
+		return getConnInfo(c as never).remote.address ?? null
+	} catch {
+		/* No socket behind this request, as in a test that calls the handler
+		   directly. An unknown address is better than a guessed one. */
+		return null
+	}
+}
+
 /** The request's own fingerprint, for the session row and the rate limiter. */
-export function meta(c: { req: { header: (name: string) => string | undefined } }) {
+export function meta(c: Caller) {
 	return {
 		userAgent: c.req.header("user-agent") ?? null,
-		ip:
-			c.req.header("cf-connecting-ip") ??
-			c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ??
-			null,
+		ip: clientIp(c),
 	}
 }
 

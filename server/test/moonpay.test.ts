@@ -86,7 +86,7 @@ describe("the sell URL Rinde builds", () => {
 		fiat: "USD",
 		externalTransactionId: "out_1",
 		externalCustomerId: "acc_1",
-		redirectUrl: "https://rinde.app/arrive?cashOut=out_1",
+		redirectUrl: "https://example.test/arrive?cashOut=out_1",
 	}
 
 	it("goes to the sandbox host, so no build can quietly point at live money", () => {
