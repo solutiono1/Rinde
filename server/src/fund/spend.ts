@@ -47,10 +47,18 @@ const FEE_HEADROOM = 0.01
  * moved its money, so the token contract refused it with "resulting balance is
  * not within the allowed range" and no deposit ever landed.
  *
- * Sized for testnet, where these fees are measured. Mainnet resource fees are
- * far smaller, so this is worth measuring again before it goes there.
+ * It was set at 100 XLM, which was a guess dressed as a measurement, and an
+ * expensive one: somebody holding 100 XLM had nothing earning at all. The real
+ * figures, read off the testnet ledger from our own transactions, are 0.0509
+ * XLM for the borrow (e825ac30) and 0.0454 for the fund deposit (2c6ff0e1).
+ * Five XLM covers a hundred of the dearest call we have ever made, and the
+ * base reserve is held back separately on top of it.
+ *
+ * Measured on testnet. Mainnet resource fees are smaller again, so this is
+ * worth reading off the ledger once more before it goes there. A call that
+ * outruns it fails before anything moves and the money stays where it is.
  */
-const DEFAULT_INVOKE_HEADROOM = 100
+const DEFAULT_INVOKE_HEADROOM = 5
 
 /**
  * How much to hold back, in XLM.

@@ -92,7 +92,7 @@ export default function PaymentTerms({
 					? "This is a loan. Your XLM stays put and keeps earning as security for it. Interest moves and adds up until you pay it back. If XLM falls far enough, the lending pool can sell some of yours to cover what you owe."
 					: asset === "USDC"
 						? "This comes out of the USDC you hold. Nothing is borrowed."
-						: "Paid from cash first. If that is not enough, Rinde takes the rest out of what is earning, with up to 100 XLM extra held for network fees. What the fees do not use goes back to earning."}
+						: "Paid from cash first. If that is not enough, Rinde takes the rest out of what is earning, with a little extra held back for network fees. What the fees do not use goes back to earning."}
 			</p>
 		</>
 	)

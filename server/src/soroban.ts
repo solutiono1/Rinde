@@ -249,6 +249,35 @@ function failureDetail(settled: Api.GetTransactionResponse): string {
  * Nothing is submitted. If the simulation says the call would fail, that is a
  * refusal from the contract, not a network problem, and it is reported as one.
  */
+/**
+ * How long a call to the network may take before we stop waiting.
+ *
+ * The Soroban client has no timeout of its own: an RPC node that accepts the
+ * connection and then says nothing holds the request, the database connection
+ * behind it and a slot in the pool, until the person gives up and tries again,
+ * which takes another one. A handful of those is the whole API.
+ *
+ * Sending is given longer than reading, and the wait is on our side only. A
+ * transaction that times out here may still land, which is why the hash is
+ * written down before it goes.
+ */
+const RPC_TIMEOUT_MS = 20_000
+const SEND_TIMEOUT_MS = 45_000
+
+class NetworkTooSlow extends Error {
+	constructor(what: string, ms: number) {
+		super(`The network did not answer within ${Math.round(ms / 1000)} seconds while ${what}.`)
+	}
+}
+
+function slow<T>(work: Promise<T>, what: string, ms = RPC_TIMEOUT_MS): Promise<T> {
+	let timer: NodeJS.Timeout
+	const limit = new Promise<never>((_, reject) => {
+		timer = setTimeout(() => reject(new NetworkTooSlow(what, ms)), ms)
+	})
+	return Promise.race([work, limit]).finally(() => clearTimeout(timer)) as Promise<T>
+}
+
 export async function read<T>(
 	network: Network,
 	contractId: string,
@@ -267,7 +296,7 @@ export async function read<T>(
 
 	let simulation: Api.SimulateTransactionResponse
 	try {
-		simulation = await server.simulateTransaction(tx)
+		simulation = await slow(server.simulateTransaction(tx), "reading the contract")
 	} catch (error) {
 		throw new SorobanUnreachable(String(error))
 	}
@@ -314,7 +343,7 @@ export async function invoke(
 
 	let prepared: string
 	try {
-		const source = await server.getAccount(account.publicKey)
+		const source = await slow(server.getAccount(account.publicKey), "looking up the account")
 		const tx = new TransactionBuilder(source, {
 			fee: (Number(BASE_FEE) * 100).toString(),
 			networkPassphrase: NETWORK_PASSPHRASE[account.network],
@@ -326,7 +355,7 @@ export async function invoke(
 		/* Simulated and assembled by hand rather than with prepareTransaction,
 		   because the only thing that goes in between is the slack above, and
 		   without it a contract that moves between ledgers fails outright. */
-		const simulation = await server.simulateTransaction(tx)
+		const simulation = await slow(server.simulateTransaction(tx), "working out what the call costs")
 		if (Api.isSimulationError(simulation)) {
 			throw new ContractRefused(simulation.error, refusalCode(simulation.error))
 		}
@@ -391,14 +420,14 @@ export async function invoke(
 
 	let settled: Api.GetTransactionResponse | null = null
 	try {
-		const sent = await server.sendTransaction(tx)
+		const sent = await slow(server.sendTransaction(tx), "sending the transaction", SEND_TIMEOUT_MS)
 		if (sent.status === "ERROR" || sent.status === "TRY_AGAIN_LATER") {
 			/* Refused at the door, so it was never in the queue. */
 			const text = JSON.stringify(sent.errorResult ?? sent.status)
 			await fail("failed", text)
 			throw new SorobanUnreachable(text)
 		}
-		settled = await server.pollTransaction(hash, { attempts: 20 })
+		settled = await slow(server.pollTransaction(hash, { attempts: 20 }), "waiting for the ledger to close", SEND_TIMEOUT_MS)
 	} catch (error) {
 		if (error instanceof SorobanUnreachable) throw error
 		/* A lost reply. Settled below, by hash. */
