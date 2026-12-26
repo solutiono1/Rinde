@@ -100,6 +100,21 @@ export async function setName(id: string, name: string) {
 	])
 }
 
+/**
+ * Retires an account's password.
+ *
+ * Used when somebody proves, through Google, that the address on an account
+ * is theirs and the account had never proved it. Whoever set that password
+ * was never shown to own the address, so the password cannot stay: the owner
+ * signs in with Google and may set a new one.
+ */
+export async function clearPassword(id: string) {
+	await sql(
+		"update accounts set password_hash = null, updated_at = now() where id = $1",
+		[id],
+	)
+}
+
 export async function markEmailVerified(id: string) {
 	await sql(
 		"update accounts set email_verified_at = now(), updated_at = now() where id = $1",

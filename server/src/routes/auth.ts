@@ -2,6 +2,7 @@ import { Hono } from "hono"
 import type { Context } from "hono"
 import { z } from "zod"
 import {
+	clearPassword,
 	EmailTaken,
 	createAccount,
 	findByEmail,
@@ -269,6 +270,13 @@ export function authRoutes() {
  * a password: link Google to that account rather than creating a second one,
  * because Google has verified the address and it is the same person. Neither:
  * a new account, already verified.
+ *
+ * The second case has a trap in it. Anyone can sign up with an address they
+ * do not own, since a password alone proves nothing, and sit on it. If the
+ * real owner later arrives through Google and we simply hand them that
+ * account, the squatter keeps a working password to it and watches the money
+ * arrive. So where the address was never verified, the old password and every
+ * session opened with it are retired on the spot.
  */
 export async function linkOrCreate(
 	profile: { subject: string; email: string; name: string },
@@ -291,11 +299,23 @@ export async function linkOrCreate(
 			 on conflict (provider, subject) do nothing`,
 			[profile.subject, byEmail.account.id, profile.email],
 		)
-		if (!byEmail.account.emailVerifiedAt) {
+		const unproven = !byEmail.account.emailVerifiedAt
+		if (unproven) {
+			/* Nobody had proved this address before now, so nothing set up
+			   under it can be trusted to belong to the person who owns it. */
+			if (byEmail.passwordHash) await clearPassword(byEmail.account.id)
+			await revokeAllForAccount(byEmail.account.id)
 			await markEmailVerified(byEmail.account.id)
 		}
-		if (!byEmail.account.name && profile.name) {
+		const named = !byEmail.account.name && profile.name
+		if (named) {
 			await setName(byEmail.account.id, profile.name)
+		}
+		/* Read it back rather than hand out the copy fetched before those
+		   writes, which would still claim a password that no longer exists. */
+		if (unproven || named) {
+			const fresh = await findById(byEmail.account.id)
+			if (fresh) return fresh
 		}
 		return byEmail.account
 	}

@@ -146,6 +146,42 @@ describe("which account a Google profile belongs to", () => {
 		expect(account!.hasPassword).toBe(false)
 	})
 
+	it("retires the password on an address nobody had proved", async () => {
+		/* A squatter signs up as ada@example.com, an address they do not own,
+		   and waits. The real Ada arrives through Google. She must get the
+		   account; the squatter must not keep a way in. */
+		const { createAccount } = await import("../src/accounts.js")
+		const { createSession, readSession } = await import("../src/sessions.js")
+		const squatted = await createAccount({
+			email: "ada@example.com",
+			password: "correct horse battery",
+		})
+		const theirs = await createSession(squatted.id)
+
+		const { linkOrCreate } = await import("../src/routes/auth.js")
+		const account = await linkOrCreate(profile)
+
+		expect(account!.id).toBe(squatted.id)
+		expect(account!.hasPassword).toBe(false)
+		expect(account!.emailVerifiedAt).not.toBeNull()
+		expect(await readSession(theirs.token)).toBeNull()
+	})
+
+	it("leaves the password alone on an address already proved", async () => {
+		const { createAccount } = await import("../src/accounts.js")
+		const owner = await createAccount({
+			email: "ada@example.com",
+			password: "correct horse battery",
+			emailVerified: true,
+		})
+
+		const { linkOrCreate } = await import("../src/routes/auth.js")
+		const account = await linkOrCreate(profile)
+
+		expect(account!.id).toBe(owner.id)
+		expect(account!.hasPassword).toBe(true)
+	})
+
 	it("makes nobody when the box was never ticked", async () => {
 		const { linkOrCreate } = await import("../src/routes/auth.js")
 		expect(await linkOrCreate(profile)).toBeNull()
@@ -189,11 +225,12 @@ describe("which account a Google profile belongs to", () => {
 		expect(linked!.id).toBe(existing.id)
 		expect((await sql("select id from accounts")).length).toBe(1)
 
-		/* Google has verified the address, so ours is verified too, and the
-		   password still works: this is one person with two ways in. */
+		/* Google has verified the address, so ours is verified too. The
+		   password goes, though: this account had never proved the address,
+		   so whoever set that password was never shown to own it. */
 		const { findById } = await import("../src/accounts.js")
 		const after = await findById(existing.id)
 		expect(after?.emailVerifiedAt).not.toBeNull()
-		expect(after?.hasPassword).toBe(true)
+		expect(after?.hasPassword).toBe(false)
 	})
 })
