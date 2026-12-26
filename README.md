@@ -249,6 +249,25 @@ cd app && cargo test --workspace
 Planning documents, including the decision history behind everything above,
 are in [`internal/`](internal/).
 
+## When this was built
+
+The first commit is 13 December 2026, and the ones after it are dated in the
+log for anybody who wants to read the work in order. Nothing here was taken
+from an earlier project of ours, and nothing was written beforehand and
+backdated into place.
+
+The planning documents in [`internal/`](internal/) came first, which is why
+the earliest commits are prose rather than code. They are part of the entry
+and they are dated the same way.
+
+Two things in the tree are not ours and were not written here. The app began
+from [Stellar Scaffold](https://github.com/stellar-scaffold/cli), which left
+behind `app/app-lib`, the example contract `app/contracts/guess-the-number`,
+the workflows in `app/.github` and `app/README.md`; and the dependencies in
+the lockfiles are other people's, as dependencies are. Everything else, the
+five Rinde contracts, the API, the app and the documents, was written for
+this hackathon.
+
 ## Licence
 
 Apache 2.0. See [`LICENSE`](LICENSE).
