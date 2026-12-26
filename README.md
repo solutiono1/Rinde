@@ -147,6 +147,10 @@ have built and not a property of your balance.
 | `rinde-split` | [`CBBN64WD…DYMJ`](https://stellar.expert/explorer/testnet/contract/CBBN64WD22RFQZD77EMLLMJQFMV7HO4U4Z5JG6M5A34GDPMRPQFVDYMJ) |
 | `rinde-fund` | [`CDCT33FT…MEXR`](https://stellar.expert/explorer/testnet/contract/CDCT33FTZ6L4LRUEHG6MAKNCPQSDTJ4TQQO6CQ4SX4WUEUHYPH6SMEXR) |
 
+`rinde-fund` is deployed but is not a venue: it is a development stand-in for
+exercising the fund-shaped path, its yield comes out of a pot an admin tops up,
+and money is never offered it. Earn uses Blend.
+
 The account contract's code hash is
 `813ac81e4f96b0956e320c0bc047f16a4331566791cbd49e19816d6fb172b4f4`. Contracts
 move the native XLM Stellar Asset Contract,

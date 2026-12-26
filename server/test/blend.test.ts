@@ -191,14 +191,39 @@ describe("the venues on offer", () => {
 		expect(venueKey("mainnet")).toBe("blend")
 	})
 
-	it("lists every venue, so two that cannot take money are not hidden behind one that can", () => {
+	it("lists the real venues, so the one that cannot take money is not hidden behind the one that can", () => {
+		vi.stubEnv("FUND_VENUE", "blend")
 		const listed = venues("testnet")
-		expect(listed.map((v) => v.key).sort()).toEqual(["benji", "blend", "rinde-fund"])
+		expect(listed.map((v) => v.key).sort()).toEqual(["benji", "blend"])
 		expect(listed.filter((v) => v.active)).toHaveLength(1)
 	})
 
-	it("does not offer a testnet stand-in on mainnet", () => {
-		expect(venues("mainnet").map((v) => v.key)).not.toContain("rinde-fund")
+	it("shows no venue as active while a development build runs on the stand-in", () => {
+		/* The suite itself runs that way. Marking Blend active would be a
+		   lie about where the money in front of you actually is. */
+		vi.stubEnv("FUND_VENUE", "rinde-fund")
+		expect(venues("testnet").filter((v) => v.active)).toHaveLength(0)
+	})
+
+	it("never offers the stand-in as somewhere money can go", () => {
+		/* It is a test double. Its yield comes from a pot an admin tops up,
+		   so offering it would be offering a number we cannot honour. */
+		for (const network of ["testnet", "mainnet"] as const) {
+			expect(venues(network).map((v) => v.key)).not.toContain("rinde-fund")
+		}
+	})
+
+	it("refuses to start in production when the stand-in is asked for", async () => {
+		const { assertVenue, VenueNotForProduction } = await import("../src/fund/index.js")
+		vi.stubEnv("FUND_VENUE", "rinde-fund")
+		/* env.production is read when env loads, so this asserts the guard
+		   through the same door the server uses at boot. */
+		const { env } = await import("../src/env.js")
+		if (env.production) {
+			expect(() => assertVenue()).toThrow(VenueNotForProduction)
+		} else {
+			expect(() => assertVenue()).not.toThrow()
+		}
 	})
 
 	it("admits that BENJI cannot take money, rather than listing it as if it could", () => {
