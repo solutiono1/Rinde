@@ -1,5 +1,6 @@
 import { createHmac } from "node:crypto"
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest"
+import { actionHash } from "../src/grants.js"
 import { createAccount } from "../src/accounts.js"
 import { close, reset } from "./db.js"
 import {
@@ -361,5 +362,38 @@ describe("what a person is shown", () => {
 
 	it("says Stopped rather than a spinner, so a dead sale does not look alive", () => {
 		expect(CASH_OUT_STAGE.failed).toBe("Stopped")
+	})
+})
+
+describe("what a PIN confirms when cashing out", () => {
+	it("will not let a changed deposit address ride an old approval", () => {
+		/* MoonPay names the deposit address in a webhook. One landing
+		   between the PIN and the send would otherwise move the money to
+		   an address the person was never shown. The approval covers the
+		   address and the amount, so a change breaks the hash. */
+		const shown = actionHash("moonpay.deposit", {
+			cashOut: "co_1",
+			destination: "GA7QYNF7SOWQ3GLR2BGMZEHXAVIRZA4KVWLTJJFC7MGXUA74P7UJVSGZ",
+			amount: "25.0000000",
+			memo: "123456",
+		})
+		const swapped = actionHash("moonpay.deposit", {
+			cashOut: "co_1",
+			destination: "GCOVXY4Z4BAMSP4TJDYCAFSJGFE2WX3MDMCIZNAGPDYZBFXPQVPOZF2R",
+			amount: "25.0000000",
+			memo: "123456",
+		})
+		expect(swapped).not.toBe(shown)
+	})
+
+	it("will not let a changed amount ride one either", () => {
+		const base = {
+			cashOut: "co_1",
+			destination: "GA7QYNF7SOWQ3GLR2BGMZEHXAVIRZA4KVWLTJJFC7MGXUA74P7UJVSGZ",
+			memo: null,
+		}
+		expect(actionHash("moonpay.deposit", { ...base, amount: "25.0000000" })).not.toBe(
+			actionHash("moonpay.deposit", { ...base, amount: "2500.0000000" }),
+		)
 	})
 })

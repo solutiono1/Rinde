@@ -321,11 +321,17 @@ export function offrampRoutes() {
 	/**
 	 * Sends MoonPay the XLM, under the PIN.
 	 *
-	 * The grant is hashed against the cash out's id and nothing else, and
-	 * every value the payment uses is read off the row here. The browser
-	 * cannot name a destination, so a grant cannot be pointed somewhere
-	 * else, which is the same rule `/v1/custody/pay` follows for a different
-	 * reason.
+	 * Every value the payment uses is read off the row here, so the browser
+	 * cannot name a destination and a grant cannot be pointed somewhere
+	 * else. That is the same rule `/v1/custody/pay` follows.
+	 *
+	 * The grant is hashed against the address and the amount as well as the
+	 * id, because the id alone binds the approval to a row rather than to a
+	 * payment. The address on that row arrives in a webhook from MoonPay,
+	 * and a webhook that landed between the PIN and this call would move
+	 * the money somewhere the person never saw. Now that changes the hash
+	 * and the grant is refused, which is the right answer: ask again, with
+	 * the new address on the screen.
 	 */
 	app.post("/:id/deposit", async (c) => {
 		const body = z
@@ -366,7 +372,12 @@ export function offrampRoutes() {
 			body.data.grant,
 			session.accountId,
 			"moonpay.deposit",
-			actionHash("moonpay.deposit", { cashOut: out.id }),
+			actionHash("moonpay.deposit", {
+				cashOut: out.id,
+				destination: out.depositAddress,
+				amount: out.amount,
+				memo: out.depositMemo ?? null,
+			}),
 		)
 		if (!spent.ok) return c.json({ error: GRANT_MESSAGE[spent.reason] }, 403)
 

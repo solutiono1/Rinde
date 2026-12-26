@@ -49,6 +49,9 @@ pub enum Error {
     BadRate = 4,
     /// The spread cannot be larger than the yield it comes out of.
     SpreadTooLarge = 5,
+    /// Somebody already holds shares, so the rate is no longer the admin's
+    /// to change.
+    RatesLocked = 6,
 }
 
 #[contracttype]
@@ -247,6 +250,15 @@ impl RindeFund {
 
     pub fn set_rates(env: Env, gross_bps: u32, spread_bps: u32) -> Result<(), Error> {
         Self::admin_of(&env).require_auth();
+        /* Accrual is worked out from the holder's `since` at whatever rate
+           is current, so changing the rate changes what every holder earned
+           for time that has already passed. Settling them all first is the
+           real answer and it needs an accumulator this contract does not
+           have. Until it does, the rate is set once, before anybody holds
+           anything, and after that it is not the admin's to move. */
+        if Self::issued(env.clone()) > 0 {
+            return Err(Error::RatesLocked);
+        }
         if gross_bps > MAX_BPS {
             return Err(Error::BadRate);
         }

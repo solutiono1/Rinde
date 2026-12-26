@@ -145,7 +145,7 @@ printing a list somebody typed.
 | `rinde-leash` | `CAIZV56WESZPYOBYCAE4736LZJ72NUK6SASULGM6J467CZZCYFGDUYLK` | |
 | `rinde-pledge` | `CAYSDT54HGL4LWOVECQ2HT2TANCWUDXJDRRCSVL5EN7OUYNHHUJP3UNK` | |
 | `rinde-split` | `CBBN64WD22RFQZD77EMLLMJQFMV7HO4U4Z5JG6M5A34GDPMRPQFVDYMJ` | |
-| `rinde-fund` | `CDCT33FTZ6L4LRUEHG6MAKNCPQSDTJ4TQQO6CQ4SX4WUEUHYPH6SMEXR` | added in step 5; a testnet stand-in for BENJI, never deployed to mainnet |
+| `rinde-fund` | `CC4X7FS5HDXCDSGNR7SHNAHAADIY7DEAQ3JJT2IAMSIG4BF2BXGLNRNK` | added in step 5; a testnet stand-in for BENJI, never deployed to mainnet |
 
 **`rinde-account`** is a Soroban custom account, which is why an address can
 outlive the keys behind it. Owner keys never expire; session keys do, and

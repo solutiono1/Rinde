@@ -54,7 +54,7 @@ export const CONTRACTS: RindeContract[] = [
 	{
 		key: "fund",
 		name: "Fund",
-		id: "CDCT33FTZ6L4LRUEHG6MAKNCPQSDTJ4TQQO6CQ4SX4WUEUHYPH6SMEXR",
+		id: "CC4X7FS5HDXCDSGNR7SHNAHAADIY7DEAQ3JJT2IAMSIG4BF2BXGLNRNK",
 		what: "Where an idle balance earns. A testnet stand-in for BENJI, which is mainnet only.",
 	},
 ]

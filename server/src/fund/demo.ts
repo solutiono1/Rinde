@@ -21,7 +21,7 @@ import { setting } from "../lib/setting.js"
 export const FUND_CONTRACT: Record<Network, string | null> = {
 	testnet:
 		setting("FUND_CONTRACT_ID") ??
-		"CDCT33FTZ6L4LRUEHG6MAKNCPQSDTJ4TQQO6CQ4SX4WUEUHYPH6SMEXR",
+		"CC4X7FS5HDXCDSGNR7SHNAHAADIY7DEAQ3JJT2IAMSIG4BF2BXGLNRNK",
 	mainnet: null,
 }
 

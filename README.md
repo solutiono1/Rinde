@@ -145,7 +145,7 @@ have built and not a property of your balance.
 | `rinde-leash` | [`CAIZV56W…UYLK`](https://stellar.expert/explorer/testnet/contract/CAIZV56WESZPYOBYCAE4736LZJ72NUK6SASULGM6J467CZZCYFGDUYLK) |
 | `rinde-pledge` | [`CAYSDT54…3UNK`](https://stellar.expert/explorer/testnet/contract/CAYSDT54HGL4LWOVECQ2HT2TANCWUDXJDRRCSVL5EN7OUYNHHUJP3UNK) |
 | `rinde-split` | [`CBBN64WD…DYMJ`](https://stellar.expert/explorer/testnet/contract/CBBN64WD22RFQZD77EMLLMJQFMV7HO4U4Z5JG6M5A34GDPMRPQFVDYMJ) |
-| `rinde-fund` | [`CDCT33FT…MEXR`](https://stellar.expert/explorer/testnet/contract/CDCT33FTZ6L4LRUEHG6MAKNCPQSDTJ4TQQO6CQ4SX4WUEUHYPH6SMEXR) |
+| `rinde-fund` | [`CC4X7FS5…NRNK`](https://stellar.expert/explorer/testnet/contract/CC4X7FS5HDXCDSGNR7SHNAHAADIY7DEAQ3JJT2IAMSIG4BF2BXGLNRNK) |
 
 `rinde-fund` is deployed but is not a venue: it is a development stand-in for
 exercising the fund-shaped path, its yield comes out of a pot an admin tops up,

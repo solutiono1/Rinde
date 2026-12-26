@@ -218,8 +218,16 @@ export default function Arrive() {
 		setOutError("")
 		setOutBusy(true)
 		try {
+			/* The address and the amount go into the approval, not just the
+			   id, so a PIN confirms this payment and not merely this row.
+			   MoonPay names the address in a webhook, and one landing
+			   between the PIN and the send would otherwise move the money
+			   somewhere nobody was shown. */
 			const { grant } = await api.verifyPin(outPin, "moonpay.deposit", {
 				cashOut: pending.id,
+				destination: pending.depositAddress,
+				amount: pending.amount,
+				memo: pending.depositMemo ?? null,
 			})
 			const said = await api.cashOutDeposit(pending.id, grant)
 			setOutRef(said.hash)

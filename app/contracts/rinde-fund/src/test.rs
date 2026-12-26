@@ -237,17 +237,28 @@ fn a_spread_bigger_than_the_yield_it_comes_out_of_is_refused() {
 
 #[test]
 fn a_rate_change_does_not_rewrite_what_already_accrued() {
+    /* Accrual is worked out from the holder's `since` at whatever rate is
+       current, so a rate changed while somebody has unsettled time reprices
+       that time. Settling every holder first needs an accumulator this
+       contract does not have, so instead the rate stops being changeable
+       the moment anybody holds anything. */
     let f = setup();
     f.fund.deposit(&f.amara, &(1_000 * UNIT));
     pass(&f, YEAR);
-    f.fund.deposit(&f.amara, &UNIT);
 
-    /* The rate drops to nothing. The 30 already earned stays earned. */
-    f.fund.set_rates(&0, &0);
-    pass(&f, YEAR);
+    assert_eq!(f.fund.try_set_rates(&0, &0), Err(Ok(Error::RatesLocked)));
+
+    /* And the year they earned is still theirs, at the rate they were told. */
     let now = f.fund.position(&f.amara);
-    assert_eq!(now.shares, 1_031 * UNIT);
-    assert_eq!(now.pending, 0);
+    assert_eq!(now.shares, 1_030 * UNIT);
+}
+
+#[test]
+fn the_rate_can_still_be_set_before_anybody_holds_anything() {
+    let f = setup();
+    f.fund.set_rates(&500, &100);
+    assert_eq!(f.fund.gross_bps(), 500);
+    assert_eq!(f.fund.spread_bps(), 100);
 }
 
 #[test]
