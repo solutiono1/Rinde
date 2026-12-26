@@ -12,7 +12,7 @@ primary_region = "lhr"
   BLEND_POOL_ID = "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF"
   BLEND_RESERVE_ID = "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
   API_ORIGIN = "https://rinde-api.fly.dev"
-  APP_ORIGIN = "https://rinde.vercel.app"
+  APP_ORIGIN = "https://rinde-virid.vercel.app"
 
 [http_service]
   internal_port = 8787
