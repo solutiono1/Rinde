@@ -60,6 +60,16 @@ const TERMS: Doc = {
 			],
 		},
 		{
+			heading: "Borrowing against your balance",
+			body: [
+				"Paying in dollars when your balance is in XLM does not sell the XLM. Rinde borrows the dollars from a lending pool and leaves your XLM in it as security. That is a loan, in your name, and it is the one part of Rinde that can cost you money while you do nothing.",
+				"Interest accrues on what you owe, by the second, until it is repaid. The rate is the pool's and it moves. Rinde does not set it, cannot fix it, and does not guarantee it will stay where it was when you borrowed.",
+				"If the value of what you put up falls far enough against what you owe, the pool can sell part of it to cover the debt. That decision belongs to the pool's own contract. It happens without asking you, it can happen while you are asleep, and Rinde cannot stop it or reverse it. You can avoid it only by repaying or by adding more.",
+				"The lending pool is a third party. Its contract has been audited by others and not by us. If it fails, is exploited, or freezes withdrawals, what is in it is at risk, and that risk is yours and not ours to make good.",
+				"On this build the pool is on testnet and the money is test money, so nothing above can cost you anything real. Every sentence in this section is written for the day that stops being true.",
+			],
+		},
+		{
 			heading: "Availability and changes",
 			body: [
 				"This is a prototype. It may be unavailable, it may lose state, and features may change or be removed without notice.",

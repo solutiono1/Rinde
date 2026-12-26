@@ -102,7 +102,7 @@ createdb rinde_test
 ```
 
 ```bash
-DATABASE_URL=postgres://rinde@127.0.0.1:5432/rinde_test npm test
+DATABASE_URL=postgres://rinde@127.0.0.1:5433/rinde_test npm test
 ```
 
 ## Endpoints

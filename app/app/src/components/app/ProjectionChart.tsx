@@ -48,7 +48,17 @@ export default function ProjectionChart({
 	principal: number
 	rate: number
 }) {
-	const [years, setYears] = useState(5)
+	/**
+	 * A rate nobody should be compounding for ten years.
+	 *
+	 * Blend's testnet XLM reserve runs nearly fully lent, so it can quote
+	 * hundreds of percent a year. Compounding that over a decade produces a
+	 * number with no relationship to anything, drawn as a confident curve.
+	 * Above this the projection stops at a year and says why, because the
+	 * honest thing to show is the arithmetic, not a forecast.
+	 */
+	const wild = rate > 0.25
+	const [years, setYears] = useState(wild ? 1 : 5)
 	const [hover, setHover] = useState<number | null>(null)
 	const [table, setTable] = useState(false)
 
@@ -64,7 +74,7 @@ export default function ProjectionChart({
 					<span className={s.tag}>Estimate</span>
 				</span>
 				<span className={s.ranges} role="tablist" aria-label="Projection length">
-					{RANGES.map(([label, n]) => (
+					{(wild ? RANGES.slice(0, 1) : RANGES).map(([label, n]) => (
 						<button
 							key={label}
 							type="button"
@@ -140,6 +150,15 @@ export default function ProjectionChart({
 					after {years === 1 ? "a year" : `${years} years`}, if the rate held
 					and you added and spent nothing. Rates move, so the real number will
 					differ.
+				</p>
+			) : null}
+
+			{wild ? (
+				<p className={s.note}>
+					That rate is what the testnet pool is quoting right now, and a pool
+					that is nearly fully lent quotes rates like it. It will not hold.
+					Nothing longer than a year is shown, because compounding a number
+					like that for a decade draws a confident curve out of nothing.
 				</p>
 			) : null}
 

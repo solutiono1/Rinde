@@ -30,5 +30,6 @@ they ever conflict.
   done/in-progress/not-started checklist. Trust `ROADMAP.md` over prose.
 - `internal/DEV_TOOLS.md` — API/MCP server/SDK/CLI plan.
 - `AGENTS.md` (this directory) — public-facing run instructions, kept in
-  sync with whatever actually exists to run (update it as code lands; it
-  currently reflects a pre-code, planning-stage repo).
+  sync with whatever actually exists to run. The repo is no longer
+  planning-stage: contracts are deployed to testnet, the API and the app
+  both run, and the addresses are in the root README.
