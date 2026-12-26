@@ -57,6 +57,34 @@ export const SPLIT_REFUSALS: Record<number, string> = {
 /** Matching `MAX_MEMBERS` in the contract. */
 export const MAX_SPLIT_MEMBERS = 20
 
+/**
+ * How much of a tab's description we will show, and how many tabs a person
+ * can be shown as named on.
+ *
+ * The contract is open to anybody, which is the point: a tab is useful only
+ * if the person who paid can write one without asking us. It also means a
+ * stranger can name you on a tab they invented, with whatever words they
+ * like, and have it appear in your app. They cannot take a penny that way,
+ * and nothing here pretends otherwise, but they could fill the screen, and
+ * a wall of somebody else's text in your money app is its own kind of harm.
+ *
+ * So the words are cut and the list is capped. Tabs you wrote yourself are
+ * not capped: nobody is flooding themselves.
+ */
+export const MAX_DESCRIPTION = 140
+export const MAX_OWED_SHOWN = 50
+
+/** A tab's words, cut to something that fits a line on a phone. */
+export function shortDescription(text: string): string {
+	const flat = text.replace(/\s+/g, " ").trim()
+	return flat.length <= MAX_DESCRIPTION ? flat : `${flat.slice(0, MAX_DESCRIPTION - 1).trimEnd()}\u2026`
+}
+
+/** The newest tabs, and no more of them than a person can read. */
+export function newestFirst<T extends { createdAt: number }>(tabs: T[]): T[] {
+	return [...tabs].sort((a, b) => b.createdAt - a.createdAt).slice(0, MAX_OWED_SHOWN)
+}
+
 export async function getSplit(network: Network, id: number): Promise<Split> {
 	const contract = contractId("split", network)
 	const [raw, rawShares, outstanding] = await Promise.all([
@@ -68,7 +96,7 @@ export async function getSplit(network: Network, id: number): Promise<Split> {
 		id,
 		creator: raw.creator,
 		token: raw.token,
-		description: raw.description,
+		description: shortDescription(raw.description),
 		total: fromStroops(raw.total),
 		outstanding: fromStroops(outstanding),
 		createdAt: Number(raw.created_at),

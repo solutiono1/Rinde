@@ -7,6 +7,7 @@ import {
 	createSplit,
 	getSplit,
 	MAX_SPLIT_MEMBERS,
+	newestFirst,
 	settleSplit,
 	splitsCreatedBy,
 	splitsOwedBy,
@@ -68,7 +69,9 @@ export function splitRoutes() {
 				ready: true,
 				maxMembers: MAX_SPLIT_MEMBERS,
 				wrote: await decorate(wrote, account.publicKey),
-				owe: await decorate(owe, account.publicKey),
+				/* Newest first, then capped. Anybody can name anybody on a
+				   tab, so this list is not ours to trust the length of. */
+				owe: await decorate(newestFirst(owe), account.publicKey),
 			})
 		} catch (error) {
 			const said = refusalFrom(error, SPLIT_REFUSALS)
