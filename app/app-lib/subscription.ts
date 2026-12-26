@@ -20,7 +20,7 @@ const server = new Server(rpcUrl, { allowHttp })
  * Subscribe to events for a given topic from a given contract. Returns a
  * cleanup function that stops polling when called.
  *
- * Framework-agnostic — wrap in useEffect, $effect, watchEffect, etc.
+ * Framework-agnostic: wrap in useEffect, $effect, watchEffect, etc.
  */
 export function subscribeToEvents(
 	contractId: string,

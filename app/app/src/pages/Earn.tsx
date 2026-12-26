@@ -30,6 +30,7 @@ export default function Earn() {
 		repayLoan,
 		rate,
 		pending,
+		earned,
 		earnMore,
 		moveToBalance,
 		saveFundSettings,
@@ -197,9 +198,17 @@ export default function Earn() {
 					</div>
 
 					<div className={e.statRow}>
-						{/* Blend folds interest into the position itself, so there is
-						    no separate figure to show and a zero would be wrong. */}
-						{activeVenue?.key === "rinde-fund" ? (
+						{/* Blend folds interest into the position itself, so there
+						    is no running total on the chain to read. What it is
+						    worth now, less what we put in, is that total, and it
+						    is only shown once there is a deposit of ours to
+						    measure against. Nothing recorded is not zero earned. */}
+						{earned !== null ? (
+							<div className={e.stat}>
+								<span className={s.label}>Earned with Rinde</span>
+								<span className="numeric">{shown(earned, "XLM")}</span>
+							</div>
+						) : pending > 0 ? (
 							<div className={e.stat}>
 								<span className={s.label}>Earned since your last move</span>
 								<span className="numeric">{shown(pending, "XLM")}</span>

@@ -1,7 +1,8 @@
 import type { AssetCode } from "../assets.js"
 import type { ChainAccount } from "../chain-accounts.js"
 import { lookupAccount } from "../stellar.js"
-import { borrowable, fund } from "./index.js"
+import { recordFlow } from "./flows.js"
+import { borrowable, fund, venueKey } from "./index.js"
 import { FundUnavailable, type InvokeNote } from "./types.js"
 
 /**
@@ -199,6 +200,14 @@ export async function coverPayment(
 	const hash = await productive.redeem(account, redeemed, {
 		...note,
 		action: "fund.redeem",
+	})
+	await recordFlow({
+		accountId: account.accountId,
+		network: account.network,
+		venue: venueKey(account.network),
+		direction: "out",
+		amount: redeemed,
+		hash,
 	})
 	return { ok: true, redeemed, hash }
 }

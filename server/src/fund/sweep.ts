@@ -1,6 +1,7 @@
 import type { ChainAccount } from "../chain-accounts.js"
 import { lookupAccount } from "../stellar.js"
-import { fund } from "./index.js"
+import { recordFlow } from "./flows.js"
+import { fund, venueKey } from "./index.js"
 import { fundSettings, type FundSettings } from "./settings.js"
 import { invokeHeadroom, spendableFrom } from "./spend.js"
 import { FundUnavailable, type InvokeNote } from "./types.js"
@@ -63,6 +64,14 @@ export async function sweepIdle(
 	const amount = (Math.floor(idle * 1e7) / 1e7).toFixed(7)
 	try {
 		const hash = await fund().deposit(account, amount, { ...note, action: "fund.deposit" })
+		await recordFlow({
+			accountId: account.accountId,
+			network: account.network,
+			venue: venueKey(account.network),
+			direction: "in",
+			amount,
+			hash,
+		})
 		return { moved: true, amount, hash }
 	} catch (error) {
 		if (error instanceof FundUnavailable) {

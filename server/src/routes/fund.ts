@@ -4,6 +4,7 @@ import { findChainAccount } from "../chain-accounts.js"
 import { env } from "../env.js"
 import { borrowable, fund, venueKey, venues } from "../fund/index.js"
 import { BLEND_REFUSALS } from "../fund/blend.js"
+import { netPrincipal, recordFlow } from "../fund/flows.js"
 import { FUND_REFUSALS } from "../fund/demo.js"
 import {
 	BadFundSetting,
@@ -110,7 +111,20 @@ export function fundRoutes() {
 		}
 
 		try {
-			return c.json({ ...base, ready: true, position: await productive.position(account) })
+			const position = await productive.position(account)
+			/* Blend hands back only what the position is worth today. Earned
+			   is that minus what the person put in, and what they put in is
+			   ours to remember. Null where we have no record to measure
+			   against, which the screen reports as unknown rather than as
+			   nothing, because those are not the same thing. */
+			const principal = await netPrincipal(
+				account.accountId,
+				account.network,
+				venueKey(account.network),
+			)
+			const earned =
+				principal === null ? null : (Number(position.shares) - principal).toFixed(7)
+			return c.json({ ...base, ready: true, position: { ...position, earned } })
 		} catch (error) {
 			const said = refusal(error)
 			if (said) return c.json({ ...base, ready: false, position: null, ...said })
@@ -190,6 +204,14 @@ export function fundRoutes() {
 
 		try {
 			const hash = await fund().deposit(account, amount, { action: "fund.deposit", ...meta(c) })
+			await recordFlow({
+				accountId: account.accountId,
+				network: account.network,
+				venue: venueKey(account.network),
+				direction: "in",
+				amount,
+				hash,
+			})
 			return c.json({ amount, hash })
 		} catch (error) {
 			const said = refusal(error)
@@ -222,6 +244,14 @@ export function fundRoutes() {
 
 		try {
 			const hash = await fund().redeem(account, amount, { action: "fund.redeem", ...meta(c) })
+			await recordFlow({
+				accountId: account.accountId,
+				network: account.network,
+				venue: venueKey(account.network),
+				direction: "out",
+				amount,
+				hash,
+			})
 			return c.json({ amount, hash })
 		} catch (error) {
 			const said = refusal(error)

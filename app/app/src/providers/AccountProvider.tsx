@@ -77,6 +77,8 @@ interface AccountState {
 	rate: number | null
 	/** Interest not yet written into the position, when the venue reports it. */
 	pending: number
+	/** Worth now less what went in. Null while we have nothing to compare to. */
+	earned: number | null
 	fundInfo: FundFromServer | null
 	loan: LoanFromServer | null
 	/** Null until read. An empty list means nothing has happened. */
@@ -450,6 +452,10 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 			usdc: account ? amountOf(account, "USDC") : 0,
 			rate: position ? position.netBps / 10_000 : null,
 			pending: position ? Number(position.pending) : 0,
+			earned:
+				position && position.earned !== null && position.earned !== undefined
+					? Number(position.earned)
+					: null,
 			fundInfo,
 			loan,
 			activity,

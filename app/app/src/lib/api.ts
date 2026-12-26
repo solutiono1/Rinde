@@ -233,6 +233,15 @@ export type SigningLogEntry = {
 export type FundPositionFromServer = {
 	shares: string
 	pending: string
+	/**
+	 * What the position is worth now, less what we put into it.
+	 *
+	 * Blend pays interest by moving the share price rather than handing out
+	 * a second balance, so there is no running total to read off the chain.
+	 * Null means we have no record of money going in, which is not the same
+	 * as having earned nothing, and the screen must not round it to zero.
+	 */
+	earned: string | null
 	grossBps: number
 	spreadBps: number
 	netBps: number

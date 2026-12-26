@@ -21,7 +21,7 @@ export type NetworkState = "disconnected" | "mismatch" | "ok" | "unverified"
 /**
  * Compare the app's configured network against the connected wallet's network
  * using passphrase. Most wallets don't report their network (Wallets Kit issue
- * #62) — a connected wallet with no passphrase is `unverified`, not a mismatch.
+ * #62): a connected wallet with no passphrase is `unverified`, not a mismatch.
  * Keep pure, let component decide how to present state.
  */
 export function networkStatus(
@@ -59,7 +59,7 @@ export function networkStatus(
 			appNetwork,
 			walletNetwork,
 			state: "unverified",
-			title: `This wallet doesn't report its network — make sure it is set to ${appNetwork}.`,
+			title: `This wallet doesn't report its network. Make sure it is set to ${appNetwork}.`,
 		}
 	}
 	if (walletPassphrase !== networkPassphrase) {

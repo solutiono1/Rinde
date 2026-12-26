@@ -1,4 +1,4 @@
-// @stellar-scaffold/app-lib — shared, framework-agnostic layer for the UI monorepo.
+// @stellar-scaffold/app-lib: shared, framework-agnostic layer for the UI monorepo.
 // One authored copy, imported by every template (and by the generated Contract
 // Clients in app-lib/clients/index.ts). Framework-specific code (providers,
 // stores, UI components) stays in each template.

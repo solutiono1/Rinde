@@ -56,7 +56,7 @@ export const getWalletNetwork = async (): Promise<{
 
 /**
  * Watch the network the wallet itself reports. Extensions emit no event when
- * the user switches networks, so this polls `getNetwork` — the only available
+ * the user switches networks, so this polls `getNetwork`, the only available
  * signal. The callback fires immediately with the current passphrase
  * (`undefined` when the wallet can't report one) and again on every change.
  *
