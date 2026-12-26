@@ -1,5 +1,6 @@
 import { Hono } from "hono"
 import { bodyLimit } from "hono/body-limit"
+import { secureHeaders } from "hono/secure-headers"
 import { cors } from "hono/cors"
 import { custodian } from "./custody/index.js"
 import { fund } from "./fund/index.js"
@@ -41,6 +42,25 @@ export function createApp() {
 		bodyLimit({
 			maxSize: MAX_BODY_BYTES,
 			onError: (c) => c.json({ error: "That is too much to send at once." }, 413),
+		}),
+	)
+
+	/* This is an API: every answer is JSON and nothing here is ever meant to
+	   be rendered, embedded or sniffed as something else. HSTS matters most,
+	   because the session cookie rides HTTPS and one plain-HTTP request is
+	   all it takes to hand it over. Only sent where the API is itself on
+	   HTTPS, since promising it over plain HTTP locks out local development
+	   for six months. */
+	app.use(
+		"*",
+		secureHeaders({
+			strictTransportSecurity: env.secureCookie
+				? "max-age=15552000; includeSubDomains"
+				: false,
+			xFrameOptions: "DENY",
+			xContentTypeOptions: "nosniff",
+			referrerPolicy: "no-referrer",
+			contentSecurityPolicy: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] },
 		}),
 	)
 

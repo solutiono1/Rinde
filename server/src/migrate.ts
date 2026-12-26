@@ -16,6 +16,15 @@ const DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "migrations")
 export async function migrate(log: (line: string) => void = console.log) {
 	const client = await pool.connect()
 	try {
+		/* One migration at a time across every process that shares this
+		   database. A rolling deploy starts the new machine while the old one
+		   still runs, and two of these racing means both read the same list of
+		   pending files and both try to apply them: the loser dies on a
+		   duplicate object and takes the new machine down with it. The lock is
+		   released when this connection goes back to the pool, and the number
+		   is arbitrary but fixed, since it only has to agree with itself. */
+		await client.query("select pg_advisory_lock(4418276301)")
+
 		await client.query(`
 			create table if not exists migrations (
 				name    text        primary key,
@@ -48,6 +57,15 @@ export async function migrate(log: (line: string) => void = console.log) {
 		}
 		log(`schema up to date, ${files.length} migration(s)`)
 	} finally {
+		/* Released by hand. An advisory lock belongs to the session, and
+		   handing a connection back to the pool does not end the session, so
+		   without this the lock would ride that connection for the life of
+		   the process and the next deploy would wait on it forever. */
+		try {
+			await client.query("select pg_advisory_unlock(4418276301)")
+		} catch (error) {
+			console.error("Could not release the migration lock", error)
+		}
 		client.release()
 	}
 }

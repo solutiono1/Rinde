@@ -2,6 +2,37 @@ import pg from "pg"
 import { env } from "./env.js"
 
 /**
+ * How much the connection to the database is trusted.
+ *
+ * `sslmode=require` in a connection string means encrypted and nothing more:
+ * it accepts any certificate at all, so anybody who can answer for the host
+ * reads every query and every password hash that crosses it. That was fine
+ * while the database sat on the same machine. It is not fine now that it sits
+ * in another country.
+ *
+ * Supabase signs with its own authority rather than a public one, so turning
+ * verification on without that certificate would refuse every connection.
+ * Give DATABASE_CA the certificate (the dashboard has it under Database,
+ * SSL configuration) and the chain is checked properly. Setting DATABASE_SSL
+ * to "verify" checks against the system authorities instead, for a database
+ * whose certificate comes from a public one.
+ */
+function sslFor(url: string): pg.ClientConfig["ssl"] {
+	const ca = process.env.DATABASE_CA?.trim()
+	if (ca) return { ca, rejectUnauthorized: true }
+	if ((process.env.DATABASE_SSL ?? "").trim().toLowerCase() === "verify") {
+		return { rejectUnauthorized: true }
+	}
+	const encrypted = /sslmode=(require|prefer|verify)/.test(url)
+	if (encrypted && env.production) {
+		console.warn(
+			"Database traffic is encrypted but the certificate is not checked. Set DATABASE_CA to the database's certificate authority, or DATABASE_SSL=verify where a public authority signs it.",
+		)
+	}
+	return encrypted ? { rejectUnauthorized: false } : undefined
+}
+
+/**
  * One pool for the process.
  *
  * Every query in this codebase goes through `sql`, which is a parameterised
@@ -10,8 +41,12 @@ import { env } from "./env.js"
  */
 export const pool = new pg.Pool({
 	connectionString: env.databaseUrl,
+	ssl: sslFor(env.databaseUrl),
 	max: 10,
 	idleTimeoutMillis: 30_000,
+	/* A database that has stopped answering should fail the request, not hold
+	   a socket open behind it until somebody notices. */
+	connectionTimeoutMillis: 10_000,
 })
 
 /* An idle connection that drops, which every hosted Postgres does sooner or

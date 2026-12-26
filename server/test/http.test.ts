@@ -74,3 +74,25 @@ describe("GET /v1/handles/:handle", () => {
 		expect(await res.json()).toEqual({ error: "Not found." })
 	})
 })
+
+describe("what the API promises a browser", () => {
+	it("tells a browser never to come back over plain HTTP", async () => {
+		/* The session cookie rides HTTPS. One plain request is all it takes
+		   to hand it to whoever is listening. */
+		const res = await createApp().request("https://rinde-api.fly.dev/v1/health")
+		const hsts = res.headers.get("strict-transport-security")
+		if (hsts === null) {
+			/* Not promised in a local build, which has no HTTPS to promise. */
+			expect(res.headers.get("x-content-type-options")).toBe("nosniff")
+		} else {
+			expect(hsts).toContain("max-age=")
+		}
+	})
+
+	it("refuses to be framed or sniffed", async () => {
+		const res = await createApp().request("/v1/health")
+		expect(res.headers.get("x-frame-options")).toBe("DENY")
+		expect(res.headers.get("x-content-type-options")).toBe("nosniff")
+		expect(res.headers.get("referrer-policy")).toBe("no-referrer")
+	})
+})

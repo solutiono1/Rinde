@@ -127,7 +127,17 @@ export async function post(mail: Mail) {
 	const body = `${mail.text}\n${footer(mail.kind, link)}`
 
 	if (!env.resendApiKey) {
-		console.log(`[email] no provider configured. ${mail.subject} for ${mail.to}:\n${body}`)
+		/* In development the printed body is the point: the verification link
+		   is how you get in without a mail provider. In production that same
+		   line hands anybody who can read the logs a working link to somebody
+		   else's account, so only the fact of it is recorded. */
+		if (env.production) {
+			console.error(
+				`[email] no provider configured, so a ${mail.kind} mail was not sent.`,
+			)
+		} else {
+			console.log(`[email] no provider configured. ${mail.subject} for ${mail.to}:\n${body}`)
+		}
 		return { sent: false, reason: "no provider configured" as const }
 	}
 
