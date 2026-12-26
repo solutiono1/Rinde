@@ -129,6 +129,14 @@ export default function Landing() {
 					transition={{ duration: 0.5, delay: afterHeadline, ease: [0.2, 0, 0, 1] }}
 				>
 					<ProductShot />
+					{/* Every figure in that screen came off a real testnet
+					    account, and the payment it shows is on the ledger.
+					    Saying so is the difference between a screenshot and
+					    a mockup, and a reader cannot tell them apart. */}
+					<p className={styles.shotNote}>
+						A real testnet account on 25 December 2026. The 5 USDC payment it
+						shows is on the ledger.
+					</p>
 				</motion.div>
 			</section>
 

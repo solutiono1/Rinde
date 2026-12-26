@@ -361,3 +361,13 @@
 		bottom: var(--s-4);
 	}
 }
+
+/* The product shot is a real account, not a mockup, and a reader has no way
+   to know that unless it is written under it. */
+.shotNote {
+	margin: var(--s-4) 0 0;
+	text-align: center;
+	font-size: 13px;
+	/* The hero is dark, so this follows .heroSub rather than the page ink. */
+	color: rgba(255, 255, 255, 0.64);
+}

@@ -45,6 +45,21 @@
 	opacity: 0.92;
 }
 
+/*
+ * Below this the app's navigation becomes a bar along the bottom of the
+ * screen, and a notice pinned 20px from the bottom sits straight on top of
+ * it. The first thing somebody sees in the app is then a cookie notice
+ * covering the way out of the page they are on.
+ *
+ * The breakpoint is the one AppShell uses to move the rail down there. The
+ * offset clears the bar and the phone's own home indicator under it.
+ */
+@media (max-width: 859px) {
+	.bar {
+		bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+	}
+}
+
 @media (max-width: 560px) {
 	.bar {
 		flex-direction: column;
