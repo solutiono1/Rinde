@@ -372,6 +372,23 @@ export async function invoke(
 	const hash = Buffer.from(tx.hash()).toString("hex")
 	const maxTime = Number(("timeBounds" in tx ? tx.timeBounds?.maxTime : undefined) ?? 0)
 
+	/* Written down before it is sent, not after. Everything above this line
+	   can be retried for free; from here on a transaction exists, signed by
+	   our custodian, and a process that dies now must not take the only
+	   knowledge of it with it. A borrow is the case that stings: the debt
+	   lands on chain and, with no row here, nothing of ours ever knew. */
+	await logSigning({
+		accountId: account.accountId,
+		chain: account.chain,
+		network: account.network,
+		action: note.action,
+		custodian: keeper.name,
+		outcome: "sent",
+		detail: hash,
+		ip: note.ip,
+		userAgent: note.userAgent,
+	})
+
 	let settled: Api.GetTransactionResponse | null = null
 	try {
 		const sent = await server.sendTransaction(tx)

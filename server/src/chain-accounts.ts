@@ -145,7 +145,7 @@ export async function ensureFunded(account: ChainAccount) {
 	return true
 }
 
-export type SigningOutcome = "signed" | "refused" | "failed"
+export type SigningOutcome = "sent" | "signed" | "refused" | "failed"
 
 /**
  * One line per attempt to sign, successful or not.
@@ -153,6 +153,12 @@ export type SigningOutcome = "signed" | "refused" | "failed"
  * Not the payload and not the signature. What this answers is whether anything
  * signed that nobody asked for, which is the only question worth being able to
  * answer after the fact.
+ *
+ * "sent" is written before a signed transaction goes to the network and is
+ * never the last word on one: it is there so that a server which dies mid
+ * payment still leaves the hash of what it had already signed. Without it the
+ * crash is silent and the debt it drew is a surprise. The outcome that
+ * follows it, on the same hash, says what became of it.
  */
 export async function logSigning(entry: {
 	accountId: string
