@@ -1,0 +1,35 @@
+app = "rinde-api"
+primary_region = "lhr"
+
+[build]
+
+[env]
+  PORT = "8787"
+  NODE_ENV = "production"
+  STELLAR_NETWORK = "testnet"
+  FUND_VENUE = "blend"
+  FUND_CONTRACT_ID = "CDCT33FTZ6L4LRUEHG6MAKNCPQSDTJ4TQQO6CQ4SX4WUEUHYPH6SMEXR"
+  BLEND_POOL_ID = "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF"
+  BLEND_RESERVE_ID = "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+  API_ORIGIN = "https://rinde-api.fly.dev"
+  APP_ORIGIN = "https://rinde.vercel.app"
+
+[http_service]
+  internal_port = 8787
+  force_https = true
+  # The API holds no state between requests, but a sleeping machine would
+  # cost a cold start on the first login, so one stays up.
+  auto_stop_machines = false
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "20s"
+    method = "GET"
+    path = "/v1/health"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
