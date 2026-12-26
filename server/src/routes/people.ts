@@ -1,6 +1,7 @@
 import { Hono } from "hono"
 import { nameFor, NoSuchPerson, resolvePerson } from "../contracts/people.js"
 import { env } from "../env.js"
+import { take } from "../lib/rate-limit.js"
 import { requireSession, type AppEnv } from "../middleware.js"
 
 /**
@@ -15,13 +16,34 @@ import { requireSession, type AppEnv } from "../middleware.js"
  *
  * It reveals only what the send screen reveals anyway, to somebody already
  * signed in, and nothing about the account behind the handle.
+ *
+ * It is still a map from handles to addresses, and one signed-in account
+ * asking a thousand times is how that map gets copied. Sending needs a few
+ * lookups, not a few thousand, so the few thousand are refused.
  */
+const LOOKUPS = { limit: 60, windowSeconds: 60 }
 
 export function peopleRoutes() {
 	const app = new Hono<AppEnv>()
 	app.use("*", requireSession)
 
 	app.get("/:who", async (c) => {
+		const session = c.get("session")!
+		const limited = await take(
+			`people:${session.accountId}`,
+			LOOKUPS.limit,
+			LOOKUPS.windowSeconds,
+		)
+		if (!limited.ok) {
+			return c.json(
+				{
+					error: "That is a lot of looking up. Wait a moment.",
+					retryAfter: limited.retryAfterSeconds,
+				},
+				429,
+			)
+		}
+
 		try {
 			const person = await resolvePerson(c.req.param("who"), env.network)
 			return c.json({

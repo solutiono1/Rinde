@@ -20,7 +20,7 @@ export const CONTRACTS: Record<ContractName, Record<Network, string | null>> = {
 	leash: {
 		testnet:
 			setting("LEASH_CONTRACT_ID") ??
-			"CDQKKYMASVFBVWO44DT7BJEASD5YMXRS53CJ46MOPZLEFMDFDNGI52AS",
+			"CAIZV56WESZPYOBYCAE4736LZJ72NUK6SASULGM6J467CZZCYFGDUYLK",
 		mainnet: null,
 	},
 	pledge: {

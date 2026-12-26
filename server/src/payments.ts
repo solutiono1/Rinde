@@ -62,7 +62,20 @@ export type PaymentProblem =
 	| "submit"
 	| "unsupported"
 	| "trustline"
+	| "dust"
 	| "unconfirmed"
+
+/**
+ * The smallest payment worth opening somebody a trustline for.
+ *
+ * A trustline costs the person receiving it half an XLM of locked reserve,
+ * and Rinde opens it on their behalf because it holds their key and there
+ * is nobody to ask. That is reasonable when real money is arriving. It is
+ * not reasonable for a dusting: anybody could otherwise send every Rinde
+ * user a fraction of a cent and spend half an XLM of each of their reserves
+ * doing it.
+ */
+export const TRUSTLINE_WORTH_IT = 1
 
 export const PAYMENT_MESSAGE: Record<PaymentProblem, string> = {
 	destination: "That is not a Stellar address.",
@@ -74,6 +87,7 @@ export const PAYMENT_MESSAGE: Record<PaymentProblem, string> = {
 	unsupported: "That asset is not set up on this network yet.",
 	trustline:
 		"That address cannot accept this asset yet. It has to open a trustline to it first, or you can send XLM instead.",
+	dust: "They are not set up for this asset yet, and this is too small to set them up for it. Send a larger amount, or send XLM.",
 	unconfirmed:
 		"Stellar has not confirmed that payment yet. Check your activity before sending it again.",
 }
@@ -169,6 +183,12 @@ export async function readyPayment(
 		   up, and the refusal stands. */
 		const theirRinde = await chainAccountAt(details.destination, account.network)
 		if (!theirRinde) return no("trustline")
+		/* Opening it locks half an XLM of their reserve, and they never
+		   asked. For money actually arriving that is a fair trade, which is
+		   the whole reason this branch exists. For a tenth of a cent it is
+		   a stranger spending somebody else's reserve for the sake of it,
+		   so there is a floor under what counts as money arriving. */
+		if (Number(details.amount) < TRUSTLINE_WORTH_IT) return no("dust")
 		try {
 			await openTrustline({
 				publicKey: theirRinde.publicKey,

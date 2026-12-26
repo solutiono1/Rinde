@@ -36,7 +36,7 @@ export const CONTRACTS: RindeContract[] = [
 	{
 		key: "leash",
 		name: "Leash",
-		id: "CDQKKYMASVFBVWO44DT7BJEASD5YMXRS53CJ46MOPZLEFMDFDNGI52AS",
+		id: "CAIZV56WESZPYOBYCAE4736LZJ72NUK6SASULGM6J467CZZCYFGDUYLK",
 		what: "A capped, revocable allowance. The money stays with you until it is spent.",
 	},
 	{

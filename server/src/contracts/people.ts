@@ -1,5 +1,5 @@
 import { StrKey } from "@stellar/stellar-sdk"
-import { findChainAccount, provisionChainAccount } from "../chain-accounts.js"
+import { findChainAccount } from "../chain-accounts.js"
 import type { Network } from "../custody/types.js"
 import { one, sql } from "../db.js"
 
@@ -54,7 +54,15 @@ export async function resolvePerson(raw: string, network: Network): Promise<Pers
 	)
 	if (!row?.account_id) throw new NoSuchPerson(`Nobody on Rinde is called ${handle}.`)
 
-	const account = await provisionChainAccount(row.account_id, "stellar", network)
+	/* Read, never create. Provisioning here meant that looking somebody up
+	   generated a signing key for them, in their name, because a stranger
+	   typed their handle. Anybody who has opened the app already has one;
+	   anybody who has not has no address to be paid at, so there is nothing
+	   to hand back and saying so is the honest answer. */
+	const account = await findChainAccount(row.account_id, "stellar", network)
+	if (!account) {
+		throw new NoSuchPerson(`${handle} has not finished setting up their account yet.`)
+	}
 	return { handle, address: account.publicKey, rinde: true }
 }
 

@@ -10,7 +10,7 @@
 //!   spend past it;
 //! - an expiry, after which nothing more goes out;
 //! - a label, so the row in the app says what the money was for;
-//! - revoke, which sets the token allowance to zero in the same call.
+//! - revoke, which takes that leash's share back out of the allowance.
 //!
 //! What this contract deliberately does not do is hold the money. The funds
 //! stay in the owner's account the whole time, which is why revoking is
@@ -66,6 +66,29 @@ pub enum Key {
     Next,
     /// The leashes one address owns, newest last.
     ByOwner(Address),
+    /// What this contract is allowed to move for one owner and token.
+    Owed(Address, Address),
+}
+
+/// The allowance this contract holds for one owner and one token.
+///
+/// A token keeps one allowance per (owner, spender) pair, and this contract
+/// is the spender behind every leash. Setting that allowance to a single
+/// leash's cap, which is what this used to do, meant the second leash an
+/// owner opened overwrote the first, and revoking any one of them set the
+/// lot to zero: every other spender was cut off without being told, by an
+/// owner who had not asked for that.
+///
+/// So the sum is what the token is told, and the sum is kept here. It falls
+/// as money is spent, because the token lowers its own allowance on every
+/// transfer and this has to mirror that or a later revoke would hand back
+/// allowance that was already used.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Owed {
+    pub amount: i128,
+    /// The furthest-out expiry of any leash counted in `amount`, in ledgers.
+    pub until: u32,
 }
 
 #[contractevent]
@@ -137,15 +160,21 @@ impl RindeLeash {
             return Err(Error::SpenderIsOwner);
         }
 
-        /* The allowance is the cap, held by this contract. Two locks on the
-           same number: this contract refuses to go past it, and so does the
-           token even if this contract is wrong. */
-        token::Client::new(&env, &token).approve(
-            &owner,
-            &env.current_contract_address(),
-            &cap,
-            &Self::expiry_ledger(&env, expires_at),
-        );
+        /* Two locks on the same number: this contract refuses to spend past
+           a leash's cap, and the token refuses to move more than every open
+           leash of this owner's adds up to, even if this contract is wrong.
+
+           The expiry only ever moves outwards, because one allowance cannot
+           carry two dates. A leash that outlives its own expiry at the token
+           level is still refused here, on the clock, and this contract is
+           the only address that allowance is granted to. */
+        let until = Self::expiry_ledger(&env, expires_at);
+        let mut owed = Self::owed_of(&env, &owner, &token);
+        owed.amount += cap;
+        if until > owed.until {
+            owed.until = until;
+        }
+        Self::grant(&env, &owner, &token, &owed);
 
         let id: u32 = env.storage().instance().get(&Key::Next).unwrap_or(1);
         env.storage().instance().set(&Key::Next, &(id + 1));
@@ -213,6 +242,17 @@ impl RindeLeash {
             &amount,
         );
 
+        /* The token lowered its own allowance by this much inside that
+           transfer. Mirrored here so a later revoke gives back what is
+           actually left rather than re-granting what was already spent.
+           No approve call: that would need the owner, who is not here. */
+        let mut owed = Self::owed_of(&env, &leash.owner, &leash.token);
+        owed.amount = (owed.amount - amount).max(0);
+        env.storage().persistent().set(
+            &Key::Owed(leash.owner.clone(), leash.token.clone()),
+            &owed,
+        );
+
         let left = leash.cap - leash.spent;
         Spent {
             id,
@@ -240,12 +280,12 @@ impl RindeLeash {
         leash.revoked = true;
         env.storage().persistent().set(&Key::Leash(id), &leash);
 
-        token::Client::new(&env, &leash.token).approve(
-            &leash.owner,
-            &env.current_contract_address(),
-            &0,
-            &0,
-        );
+        /* Only this leash's unspent share comes out. Zeroing the whole
+           allowance would cut off every other spender this owner trusts. */
+        let unspent = leash.cap - leash.spent;
+        let mut owed = Self::owed_of(&env, &leash.owner, &leash.token);
+        owed.amount = (owed.amount - unspent).max(0);
+        Self::grant(&env, &leash.owner, &leash.token, &owed);
 
         RevokedEvent {
             id,
@@ -279,6 +319,34 @@ impl RindeLeash {
             return Ok(0);
         }
         Ok(leash.cap - leash.spent)
+    }
+
+    /// What this contract may currently move for one owner and token.
+    pub fn owed(env: Env, owner: Address, token: Address) -> i128 {
+        Self::owed_of(&env, &owner, &token).amount
+    }
+
+    fn owed_of(env: &Env, owner: &Address, token: &Address) -> Owed {
+        env.storage()
+            .persistent()
+            .get(&Key::Owed(owner.clone(), token.clone()))
+            .unwrap_or(Owed {
+                amount: 0,
+                until: 0,
+            })
+    }
+
+    /// Writes the running total down and tells the token the same number.
+    fn grant(env: &Env, owner: &Address, token: &Address, owed: &Owed) {
+        env.storage()
+            .persistent()
+            .set(&Key::Owed(owner.clone(), token.clone()), owed);
+        token::Client::new(env, token).approve(
+            owner,
+            &env.current_contract_address(),
+            &owed.amount,
+            &owed.until,
+        );
     }
 
     fn expiry_ledger(env: &Env, expires_at: u64) -> u32 {

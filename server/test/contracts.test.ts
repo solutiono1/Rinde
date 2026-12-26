@@ -175,11 +175,13 @@ describe("naming the other person", () => {
 		await expect(resolvePerson("@MAYA", "testnet")).resolves.toMatchObject({ handle: "maya" })
 	})
 
-	it("gives a handle with no address one, rather than refusing", async () => {
+	it("does not mint somebody a signing key because a stranger typed their handle", async () => {
+		/* This used to provision on lookup, so one person searching created
+		   key material for another, in their name, without their asking.
+		   Somebody who has opened the app has an address already; somebody
+		   who has not has nowhere to be paid, and we say so. */
 		await someone("kofi")
-		const person = await resolvePerson("@kofi", "testnet")
-		expect(person.address).toMatch(/^G[A-Z2-7]{55}$/)
-		expect(person.rinde).toBe(true)
+		await expect(resolvePerson("@kofi", "testnet")).rejects.toThrow(NoSuchPerson)
 	})
 
 	it("takes a pasted address and says it is not ours", async () => {

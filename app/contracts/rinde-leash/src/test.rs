@@ -229,3 +229,70 @@ fn what_is_left_is_the_cap_minus_what_went_out() {
     assert_eq!(f.leash.left(&id), 70);
     assert_eq!(f.leash.get(&id).spent, 30);
 }
+
+/// A second spender, so two leashes can be told apart.
+fn open_for(f: &Fixture, spender: &Address, cap: i128, expires_at: u64) -> u32 {
+    f.leash.create(
+        &f.owner,
+        spender,
+        &f.token,
+        &cap,
+        &expires_at,
+        &label(&f.env),
+    )
+}
+
+#[test]
+fn a_second_leash_does_not_overwrite_the_first() {
+    /* The token keeps one allowance per owner and spender, and this
+       contract is the spender for every leash. Setting it to one leash's
+       cap meant opening a second quietly shrank the first. */
+    let f = setup();
+    open(&f, 100, NOW + HOUR);
+    let other = Address::generate(&f.env);
+    open_for(&f, &other, 50, NOW + HOUR);
+
+    assert_eq!(f.leash.owed(&f.owner, &f.token), 150);
+    assert_eq!(
+        token::Client::new(&f.env, &f.token).allowance(&f.owner, &f.leash.address),
+        150
+    );
+}
+
+#[test]
+fn revoking_one_leash_leaves_the_others_spendable() {
+    /* Revoke used to set the allowance to zero, which cut off every other
+       spender the owner trusted, without telling any of them. */
+    let f = setup();
+    let first = open(&f, 100, NOW + HOUR);
+    let other = Address::generate(&f.env);
+    let second = open_for(&f, &other, 50, NOW + HOUR);
+
+    f.leash.revoke(&first);
+
+    assert_eq!(f.leash.owed(&f.owner, &f.token), 50);
+    f.leash.spend(&second, &f.shop, &50);
+    assert_eq!(balance(&f, &f.shop), 50);
+}
+
+#[test]
+fn revoking_gives_back_only_what_was_never_spent() {
+    /* Taking the whole cap back out would re-grant allowance the token had
+       already decremented, handing the remaining leashes more room than
+       their owner ever agreed to. */
+    let f = setup();
+    let first = open(&f, 100, NOW + HOUR);
+    let other = Address::generate(&f.env);
+    open_for(&f, &other, 50, NOW + HOUR);
+
+    f.leash.spend(&first, &f.shop, &30);
+    assert_eq!(f.leash.owed(&f.owner, &f.token), 120);
+
+    f.leash.revoke(&first);
+    /* 150 granted, 30 spent, 70 unspent on the revoked one: 50 left. */
+    assert_eq!(f.leash.owed(&f.owner, &f.token), 50);
+    assert_eq!(
+        token::Client::new(&f.env, &f.token).allowance(&f.owner, &f.leash.address),
+        50
+    );
+}

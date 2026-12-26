@@ -142,7 +142,7 @@ have built and not a property of your balance.
 | Contract | Address |
 |---|---|
 | `rinde-account` | [`CB4G6L3C…Y6IX`](https://stellar.expert/explorer/testnet/contract/CB4G6L3CHSQMPYNVHIGPKWWNRVLWXRI2EBSGNNW2DE5PGQZQJ5ZLY6IX) |
-| `rinde-leash` | [`CDQKKYMA…52AS`](https://stellar.expert/explorer/testnet/contract/CDQKKYMASVFBVWO44DT7BJEASD5YMXRS53CJ46MOPZLEFMDFDNGI52AS) |
+| `rinde-leash` | [`CAIZV56W…UYLK`](https://stellar.expert/explorer/testnet/contract/CAIZV56WESZPYOBYCAE4736LZJ72NUK6SASULGM6J467CZZCYFGDUYLK) |
 | `rinde-pledge` | [`CAYSDT54…3UNK`](https://stellar.expert/explorer/testnet/contract/CAYSDT54HGL4LWOVECQ2HT2TANCWUDXJDRRCSVL5EN7OUYNHHUJP3UNK) |
 | `rinde-split` | [`CBBN64WD…DYMJ`](https://stellar.expert/explorer/testnet/contract/CBBN64WD22RFQZD77EMLLMJQFMV7HO4U4Z5JG6M5A34GDPMRPQFVDYMJ) |
 | `rinde-fund` | [`CDCT33FT…MEXR`](https://stellar.expert/explorer/testnet/contract/CDCT33FTZ6L4LRUEHG6MAKNCPQSDTJ4TQQO6CQ4SX4WUEUHYPH6SMEXR) |
