@@ -1,5 +1,18 @@
 import { Networks } from "@creit.tech/stellar-wallets-kit"
-import { options } from "./clients"
+
+/**
+ * The scaffold generates `clients/index.ts` from its own example contracts
+ * and writes the network into it. Rinde calls none of those contracts, and
+ * the generated bindings are 130 MB of node_modules that git rightly ignores,
+ * so a fresh clone had nothing to import and the build died. The network is
+ * read from the environment instead, which a clone always has, and which is
+ * the same value the server is configured with.
+ */
+const options = {
+	networkPassphrase: import.meta.env.PUBLIC_NETWORK_PASSPHRASE ?? Networks.TESTNET,
+	rpcUrl: import.meta.env.PUBLIC_RPC_URL ?? "https://soroban-testnet.stellar.org",
+	allowHttp: import.meta.env.PUBLIC_ALLOW_HTTP === "true",
+}
 
 type NetworkType = "mainnet" | "testnet" | "futurenet" | "local"
 
@@ -25,24 +38,23 @@ const KNOWN_NETWORKS = {
 type StellarNetwork = (typeof KNOWN_NETWORKS)[keyof typeof KNOWN_NETWORKS]
 
 /**
- * The network the generated clients were built for. `stellar scaffold` writes
- * `options` into `clients/index.ts` from the network selected in
- * `scaffold.yml`, so the frontend can never disagree with the contracts it
- * calls. An unrecognized passphrase is an error rather than a silent fallback
- * to the local network.
+ * The network the app was built for, from the environment above. An
+ * unrecognized passphrase is an error rather than a silent fallback to the
+ * local network, because a frontend quietly pointing at the wrong chain is
+ * worse than one that refuses to start.
  */
 const stellarNetworkFor = (passphrase: string): StellarNetwork => {
 	if (passphrase in KNOWN_NETWORKS) {
 		return KNOWN_NETWORKS[passphrase as keyof typeof KNOWN_NETWORKS]
 	}
 	throw new Error(
-		`Unsupported network passphrase in generated clients: "${passphrase}". app-lib supports the local, testnet, futurenet, and mainnet passphrases.`,
+		`Unsupported network passphrase: "${passphrase}". app-lib supports the local, testnet, futurenet, and mainnet passphrases.`,
 	)
 }
 
 export const networkPassphrase = options.networkPassphrase
 export const rpcUrl = options.rpcUrl
-// Plain HTTP is only allowed where `scaffold.yml` allows it (local by default)
+// Plain HTTP is only for a local chain, and off unless asked for
 export const allowHttp = options.allowHttp
 export const stellarNetwork = stellarNetworkFor(networkPassphrase)
 
