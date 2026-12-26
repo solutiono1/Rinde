@@ -111,9 +111,15 @@ describe("session rotation", () => {
 		expect(rotated.cookie).toBeTruthy()
 		expect(rotated.cookie).not.toBe(cookie)
 
-		/* The new one works and the old one is dead, which is the whole point:
-		   a token that leaked yesterday is no longer a way in. */
+		/* The new one works. The old one keeps working for the minute it
+		   takes the requests already in flight to land, and then it does
+		   not: a token that leaked yesterday is no longer a way in. */
 		expect((await call("/v1/me", { cookie: rotated.cookie })).res.status).toBe(200)
+		expect((await call("/v1/me", { cookie })).res.status).toBe(200)
+
+		await sql(
+			"update sessions set revoked_at = now() - interval '1 second' where revoked_at is not null",
+		)
 		expect((await call("/v1/me", { cookie })).res.status).toBe(401)
 	})
 

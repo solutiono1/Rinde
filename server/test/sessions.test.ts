@@ -22,6 +22,11 @@ async function account() {
 }
 
 /** Backdates a session so rotation has something to act on. */
+/** The session as the request after it goes stale would read it. */
+function stale<T extends object>(session: T): T & { createdAt: Date; rotatedAt: null } {
+	return { ...session, createdAt: new Date(Date.now() - 25 * 3_600_000), rotatedAt: null }
+}
+
 async function age(id: string, hours: number) {
 	await sql(
 		`update sessions set created_at = now() - ($2 || ' hours')::interval where id = $1`,
@@ -82,16 +87,15 @@ describe("sessions", () => {
 		expect(await rotateIfStale(session)).toBeNull()
 	})
 
-	it("rotates an old one and kills the token it replaces", async () => {
+	it("rotates an old one and hands out a different token", async () => {
 		const ada = await account()
 		const { token, session } = await createSession(ada.id)
 		await age(session.id, 25)
 
-		const fresh = await rotateIfStale({ ...session, createdAt: new Date(Date.now() - 25 * 3_600_000) })
+		const fresh = await rotateIfStale(stale(session))
 		expect(fresh).not.toBeNull()
 		expect(fresh!.token).not.toBe(token)
 
-		expect(await readSession(token)).toBeNull()
 		expect((await readSession(fresh!.token))?.accountId).toBe(ada.id)
 
 		const rows = await sql<{ rotated_from: string | null }>(
@@ -99,6 +103,56 @@ describe("sessions", () => {
 			[fresh!.session.id],
 		)
 		expect(rows[0]?.rotated_from).toBe(session.id)
+	})
+
+	it("does not throw out the requests that were already in flight", async () => {
+		/* A page fires several requests at once. The first rotates. The rest
+		   are already carrying the old cookie, and killing it on the spot
+		   signs the person out while they are looking at their balance. */
+		const ada = await account()
+		const { token, session } = await createSession(ada.id)
+		await age(session.id, 25)
+
+		await rotateIfStale(stale(session))
+		expect((await readSession(token))?.accountId).toBe(ada.id)
+	})
+
+	it("stops accepting the old token once the grace is up", async () => {
+		const ada = await account()
+		const { token, session } = await createSession(ada.id)
+		await age(session.id, 25)
+		await rotateIfStale(stale(session))
+
+		await sql("update sessions set revoked_at = now() - interval '1 second' where id = $1", [
+			session.id,
+		])
+		expect(await readSession(token)).toBeNull()
+	})
+
+	it("does not mint a session for every request inside the grace", async () => {
+		/* Each one still reads as stale by age, so without a guard the
+		   minute after a rotation is a session per request. */
+		const ada = await account()
+		const { token, session } = await createSession(ada.id)
+		await age(session.id, 25)
+		await rotateIfStale(stale(session))
+
+		const again = await readSession(token)
+		expect(again).not.toBeNull()
+		expect(await rotateIfStale(again!)).toBeNull()
+
+		const rows = await sql<{ count: string }>(
+			"select count(*)::text as count from sessions where account_id = $1",
+			[ada.id],
+		)
+		expect(Number(rows[0]?.count)).toBe(2)
+	})
+
+	it("signs out on the spot, with no grace at all", async () => {
+		const ada = await account()
+		const { token, session } = await createSession(ada.id)
+		await revokeSession(session.id)
+		expect(await readSession(token)).toBeNull()
 	})
 
 	it("dies with its account", async () => {

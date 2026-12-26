@@ -22,12 +22,28 @@ export const COOKIE_NAME = "rinde_session"
 const LIFETIME_DAYS = 7
 /** Past this age the next request gets a fresh token and the old one dies. */
 const ROTATE_AFTER_HOURS = 24
+/**
+ * How long a rotated token still works.
+ *
+ * A page opens and fires several requests at once. The first one rotates;
+ * every other one is already in flight carrying the old cookie, and if that
+ * cookie died the instant the first answer was written, they all come back
+ * 401 and the person is thrown out in the middle of looking at their own
+ * balance. They did nothing wrong and there is nothing they can do about it.
+ *
+ * So a rotated token keeps working for a minute, which is longer than any
+ * request in flight and far shorter than the day it took to get stale. A
+ * sign-out revokes on the spot: this grace is only for rotation.
+ */
+const ROTATION_GRACE_SECONDS = 60
 
 export type Session = {
 	id: string
 	accountId: string
 	expiresAt: Date
 	createdAt: Date
+	/** Set, and in the future, while a rotated token lives out its grace. */
+	rotatedAt: Date | null
 }
 
 type Row = {
@@ -35,6 +51,7 @@ type Row = {
 	account_id: string
 	created_at: Date
 	expires_at: Date
+	revoked_at: Date | null
 }
 
 export type Meta = { userAgent?: string | null; ip?: string | null }
@@ -50,7 +67,10 @@ export async function createSession(accountId: string, meta: Meta = {}) {
 		[id, accountId, hashToken(token), expires, meta.userAgent ?? null, meta.ip ?? null],
 	)
 
-	return { token, session: { id, accountId, expiresAt: expires, createdAt: new Date() } }
+	return {
+		token,
+		session: { id, accountId, expiresAt: expires, createdAt: new Date(), rotatedAt: null },
+	}
 }
 
 /**
@@ -62,10 +82,13 @@ export async function createSession(accountId: string, meta: Meta = {}) {
 export async function readSession(token: string | null): Promise<Session | null> {
 	if (!token) return null
 	const row = await one<Row>(
-		`select id, account_id, created_at, expires_at
+		/* A revocation in the future is a rotation's grace period, and the
+		   token is still good until it arrives. A sign-out sets it to now,
+		   which this will not accept a moment later. */
+		`select id, account_id, created_at, expires_at, revoked_at
 		   from sessions
 		  where token_hash = $1
-		    and revoked_at is null
+		    and (revoked_at is null or revoked_at > now())
 		    and expires_at > now()`,
 		[hashToken(token)],
 	)
@@ -77,6 +100,7 @@ export async function readSession(token: string | null): Promise<Session | null>
 		accountId: row.account_id,
 		expiresAt: row.expires_at,
 		createdAt: row.created_at,
+		rotatedAt: row.revoked_at,
 	}
 }
 
@@ -87,6 +111,9 @@ export async function readSession(token: string | null): Promise<Session | null>
 export async function rotateIfStale(session: Session, meta: Meta = {}) {
 	const age = Date.now() - session.createdAt.getTime()
 	if (age < ROTATE_AFTER_HOURS * 3_600_000) return null
+	/* Already rotated, and living out its grace. Rotating it again would
+	   mint a session per request for the next minute. */
+	if (session.rotatedAt) return null
 
 	const token = newToken()
 	const id = newId("ses")
@@ -98,7 +125,9 @@ export async function rotateIfStale(session: Session, meta: Meta = {}) {
 			values ($1, $2, $3, $4, $5, $6, $7)
 			returning id
 		 )
-		 update sessions set revoked_at = now() where id = $5`,
+		 update sessions
+		    set revoked_at = now() + make_interval(secs => $8)
+		  where id = $5 and revoked_at is null`,
 		[
 			id,
 			session.accountId,
@@ -107,6 +136,7 @@ export async function rotateIfStale(session: Session, meta: Meta = {}) {
 			session.id,
 			meta.userAgent ?? null,
 			meta.ip ?? null,
+			ROTATION_GRACE_SECONDS,
 		],
 	)
 
@@ -117,6 +147,7 @@ export async function rotateIfStale(session: Session, meta: Meta = {}) {
 			accountId: session.accountId,
 			expiresAt: expires,
 			createdAt: new Date(),
+			rotatedAt: null,
 		},
 	}
 }
