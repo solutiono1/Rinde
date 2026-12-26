@@ -16,9 +16,16 @@
 //!   anything that should stop working on its own. A session key can authorize
 //!   spending. It can never add a key, remove one, or move the threshold.
 //!
-//! That last sentence is the point of the contract. A stolen session key buys
-//! an attacker whatever it was scoped for, until it expires, and no way to
-//! make itself permanent.
+//! That last sentence is the point of the contract. A stolen session key
+//! cannot make itself permanent, and it stops working on its own.
+//!
+//! Be clear about what it does not do, because the shape invites the
+//! assumption: a session key is not scoped. It carries an expiry and nothing
+//! else. Within its lifetime it can authorize any spend, of any size, to
+//! anywhere, exactly as an owner key can. Per-key limits on amount, asset or
+//! destination are a real thing to build and they are not built here. Nothing
+//! in Rinde issues one today; the custodian holds an owner key and signs
+//! server side, and a leash is where a capped allowance actually lives.
 
 use soroban_sdk::{
     auth::{Context, CustomAccountInterface},

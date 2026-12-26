@@ -68,13 +68,49 @@ function sample(t: number): Rgb {
 const INK: Rgb = [0x10, 0x15, 0x10]
 const WHITE: Rgb = [0xff, 0xff, 0xff]
 
+/** What WCAG AA asks of body text against its own background. */
+const AA = 4.5
+
+/**
+ * Darkens a colour until white text on it clears AA.
+ *
+ * The middle of the ramp is the awkward part: a mid green is too dark for the
+ * ink and too light for white, so measuring only one of them and taking the
+ * other as the fallback ships a row at 4.44, which is a fail. Rather than
+ * hand pick a new stop and hope, walk the colour towards the ramp's own dark
+ * end until the measurement passes. Twenty steps is plenty and the change is
+ * small enough that the gradient still reads as one ramp.
+ */
+function deepenForWhite(bg: Rgb): Rgb {
+	const end = RAMP[RAMP.length - 1]?.[1] ?? [0, 0, 0]
+	let here = bg
+	for (let n = 0; n < 20 && contrast(here, WHITE) < AA; n++) {
+		here = [
+			here[0] + (end[0] - here[0]) * 0.12,
+			here[1] + (end[1] - here[1]) * 0.12,
+			here[2] + (end[2] - here[2]) * 0.12,
+		]
+	}
+	return here
+}
+
 function step(i: number, total: number) {
-	const bg = sample(i / (total - 1))
-	const readable = contrast(bg, INK) >= 4.5
+	const sampled = sample(i / (total - 1))
+	/* Whichever of the two the row can actually carry. Ink first, because
+	   the pale end of the ramp is where most of the rows sit. */
+	const onInk = contrast(sampled, INK)
+	if (onInk >= AA) {
+		return {
+			background: hex(sampled),
+			color: hex(INK),
+			muted: "rgba(16,21,16,0.72)",
+		}
+	}
+	const bg = deepenForWhite(sampled)
 	return {
 		background: hex(bg),
-		color: hex(readable ? INK : WHITE),
-		muted: readable ? "rgba(16,21,16,0.72)" : "rgba(255,255,255,0.78)",
+		color: hex(WHITE),
+		muted: "rgba(255,255,255,0.78)",
 	}
 }
 

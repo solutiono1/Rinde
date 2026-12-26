@@ -90,7 +90,8 @@ export type FundLoan = {
 export interface Borrowable {
 	loan(account: ChainAccount): Promise<FundLoan>
 	borrow(account: ChainAccount, amount: string, note: InvokeNote): Promise<string>
-	repay(account: ChainAccount, amount: string, note: InvokeNote): Promise<string>
+	/** An amount, or "all" to clear it including the interest still ticking. */
+	repay(account: ChainAccount, amount: string | "all", note: InvokeNote): Promise<string>
 }
 
 export class FundUnavailable extends Error {}

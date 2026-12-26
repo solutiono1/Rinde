@@ -562,15 +562,60 @@ export class BlendFund implements Fund, Borrowable {
 		return this.submit(account, [this.one(BORROW, amount, this.borrowId(account.network))], note)
 	}
 
-	/** Pays a loan back. Refuses to overpay rather than letting the pool cap it. */
-	async repay(account: ChainAccount, amount: string, note: InvokeNote) {
-		if (!(Number(amount) > 0)) throw new FundRefused("Enter an amount above zero.")
+	/**
+	 * Pays a loan back, or clears it.
+	 *
+	 * Interest accrues every second, so a debt read a moment ago is already
+	 * slightly stale by the time a transaction lands. Repaying exactly what
+	 * the screen said therefore leaves a few stroops behind, every time,
+	 * and refusing anything larger meant a loan could be made small but
+	 * never actually closed.
+	 *
+	 * So "all" sends a little more than the debt on purpose. Blend's own
+	 * repay caps the burn at the liability and transfers the difference
+	 * straight back (apply_repay in its pool contract: where the repayment
+	 * exceeds what is owed, it refunds the excess in the same call), so the
+	 * margin costs nothing but a moment in the pool.
+	 *
+	 * A named amount larger than the debt is still refused, because that is
+	 * a typo rather than an intention, and "all" is there for the intention.
+	 */
+	async repay(account: ChainAccount, amount: string | "all", note: InvokeNote) {
 		const state = await this.loan(account)
+		if (!(Number(state.debt) > 0)) throw new FundRefused("You do not owe anything.")
+
+		if (amount === "all") {
+			const clearing = clearingAmount(state.debt)
+			return this.submit(
+				account,
+				[this.one(REPAY, clearing, this.borrowId(account.network))],
+				note,
+			)
+		}
+
+		if (!(Number(amount) > 0)) throw new FundRefused("Enter an amount above zero.")
 		if (Number(amount) > Number(state.debt)) {
-			throw new FundRefused(`You owe ${state.debt} ${state.asset}, which is less than that.`)
+			throw new FundRefused(
+				`You owe ${state.debt} ${state.asset}, which is less than that. Clear it instead if you want it gone.`,
+			)
 		}
 		return this.submit(account, [this.one(REPAY, amount, this.borrowId(account.network))], note)
 	}
+}
+
+/** The margin a clearing repayment carries over the debt it was quoted. */
+export const CLEARING_MARGIN = 0.001
+
+/**
+ * What to send to clear a debt, given what it was a moment ago.
+ *
+ * A tenth of a percent covers well over an hour of interest even at the rates
+ * a nearly fully lent testnet pool quotes, and the pool hands back whatever
+ * the burn did not need, so the margin costs nothing but a moment in the
+ * pool. Paying the quoted figure exactly is what leaves the loan open.
+ */
+export function clearingAmount(debt: string) {
+	return (Number(debt) * (1 + CLEARING_MARGIN)).toFixed(7)
 }
 
 /**

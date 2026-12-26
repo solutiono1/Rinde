@@ -584,6 +584,7 @@ export const api = {
 			body: { grant, amount },
 		}),
 
+	/** `amount` may be "all", which clears the loan and the interest on it. */
 	fundRepay: (grant: string, amount: string) =>
 		call<{ amount: string; hash: string }>("/v1/fund/repay", {
 			body: { grant, amount },

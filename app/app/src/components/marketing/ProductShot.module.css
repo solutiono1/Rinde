@@ -314,7 +314,9 @@
 	font-weight: 600;
 	letter-spacing: 0.08em;
 	text-transform: uppercase;
-	color: rgba(255, 255, 255, 0.45);
+	/* 9px uppercase is small text, so it needs the full 4.5 against the
+	   panel behind it. At 0.45 it measured 4.1 and failed. */
+	color: rgba(255, 255, 255, 0.66);
 }
 
 .panelStats dd {

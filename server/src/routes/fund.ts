@@ -326,7 +326,13 @@ export function fundRoutes() {
 	/** Paying a loan back, confirmed with the PIN. */
 	app.post("/repay", async (c) => {
 		const body = z
-			.object({ grant: z.string().min(1).max(200), amount: AMOUNT })
+			.object({
+				grant: z.string().min(1).max(200),
+				/* "all" clears it. Interest accrues every second, so paying
+				   exactly what the screen said always leaves a few stroops
+				   behind and the loan never actually closes. */
+				amount: z.union([AMOUNT, z.literal("all")]),
+			})
 			.safeParse(await c.req.json().catch(() => null))
 		if (!body.success) return c.json({ error: "Give an amount." }, 400)
 
@@ -337,15 +343,18 @@ export function fundRoutes() {
 		const venue = borrowable()
 		if (!venue) return c.json({ error: "There is nothing owed here." }, 409)
 
-		const amount = Number(body.data.amount).toFixed(7)
-		if (!(Number(amount) > 0)) return c.json({ error: "Enter an amount above zero." }, 400)
+		const clearing = body.data.amount === "all"
+		const amount = clearing ? "all" : Number(body.data.amount).toFixed(7)
+		if (!clearing && !(Number(amount) > 0)) {
+			return c.json({ error: "Enter an amount above zero." }, 400)
+		}
 
 		/* Said here, before the PIN is spent. Left to the pool it comes back as a
 		   token error that reads like it is about what the person has lent. A
 		   read that fails is not a reason to refuse, so the pool decides then. */
 		const holds = await lookupAccount(account.publicKey, account.network).catch(() => null)
 		const usdc = Number(holds?.balances.find((b) => b.asset === "USDC")?.amount ?? 0)
-		if (holds && usdc < Number(amount)) {
+		if (holds && !clearing && usdc < Number(amount)) {
 			return c.json(
 				{ error: `You hold ${usdc.toFixed(2)} USDC. A loan is paid back in USDC.` },
 				409,

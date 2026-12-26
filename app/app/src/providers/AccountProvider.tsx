@@ -114,7 +114,7 @@ interface AccountState {
 	earnMore: (amount: number, pin: string) => Promise<string | null>
 	moveToBalance: (amount: number, pin: string) => Promise<string | null>
 	borrowAgainst: (amount: number, pin: string) => Promise<string | null>
-	repayLoan: (amount: number, pin: string) => Promise<string | null>
+	repayLoan: (amount: number | "all", pin: string) => Promise<string | null>
 	saveFundSettings: (float: number, minimum: number) => Promise<string | null>
 	resetFundSettings: () => Promise<string | null>
 }
@@ -356,9 +356,16 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 
 	/** Signs one thing the fund does, then reads the result off the ledger. */
 	const moveFund = useCallback(
-		async (kind: "deposit" | "redeem" | "borrow" | "repay", amount: number, pin: string) => {
+		async (
+			kind: "deposit" | "redeem" | "borrow" | "repay",
+			amount: number | "all",
+			pin: string,
+		) => {
 			if (!pin) return "Confirm with your PIN."
-			const asked = amount.toFixed(7)
+			/* "all" is only for repaying. Interest ticks every second, so a
+			   loan paid off to the penny on screen is never quite paid off
+			   by the time it lands, and the pool refunds the difference. */
+			const asked = amount === "all" ? "all" : amount.toFixed(7)
 			let grant: string
 			try {
 				grant = (

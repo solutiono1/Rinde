@@ -12,6 +12,7 @@ import {
 	supplyRate,
 } from "../src/fund/blend.js"
 import { venueKey, venues } from "../src/fund/index.js"
+import { clearingAmount } from "../src/fund/blend.js"
 
 /** Each test is named after what it stops happening. */
 
@@ -300,5 +301,29 @@ describe("what a loan locks up", () => {
 		/* No price is not the same as no debt, and guessing here is how a
 		   payment walks somebody into a liquidation. */
 		expect(freeCollateral(100, 0, 10, 0.4)).toBe(0)
+	})
+})
+
+describe("clearing a loan rather than shrinking it", () => {
+	it("sends more than the debt, because interest does not wait for the ledger", () => {
+		/* Blend works the repayment out from the liability at the moment the
+		   transaction lands, which is always later than the moment the figure
+		   was read. Paying the quoted number exactly is what leaves a loan
+		   open at a few stroops for ever. */
+		const quoted = "250.0000000"
+		expect(Number(clearingAmount(quoted))).toBeGreaterThan(Number(quoted))
+	})
+
+	it("keeps the margin small enough to be a rounding error on the screen", () => {
+		const over = Number(clearingAmount("250.0000000")) - 250
+		expect(over).toBeLessThan(0.3)
+	})
+
+	it("quotes seven decimal places, which is all a Stellar amount carries", () => {
+		expect(clearingAmount("1.2345678")).toBe("1.2358024")
+	})
+
+	it("asks for nothing when nothing is owed", () => {
+		expect(clearingAmount("0")).toBe("0.0000000")
 	})
 })

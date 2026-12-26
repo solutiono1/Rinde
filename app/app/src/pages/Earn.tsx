@@ -49,9 +49,13 @@ export default function Earn() {
 	const [busy, setBusy] = useState(false)
 	const open = loan?.available ? loan : null
 
-	async function moveLoanBy(direction: "borrow" | "repay") {
-		const asked = Number(loanAmount)
-		if (!Number.isFinite(asked) || asked <= 0) {
+	async function moveLoanBy(direction: "borrow" | "repay" | "clear") {
+		/* Clearing names no amount on purpose. Interest accrues every
+		   second, so paying exactly what this screen says leaves a few
+		   stroops behind and the loan never actually closes. The server
+		   sends a little over and the pool refunds the difference. */
+		const asked = direction === "clear" ? "all" : Number(loanAmount)
+		if (asked !== "all" && (!Number.isFinite(asked) || asked <= 0)) {
 			setLoanError("Enter an amount above zero.")
 			return
 		}
@@ -59,7 +63,7 @@ export default function Earn() {
 		setLoanError("")
 		const said =
 			direction === "borrow"
-				? await borrowAgainst(asked, loanPin)
+				? await borrowAgainst(asked as number, loanPin)
 				: await repayLoan(asked, loanPin)
 		setLoanBusy(false)
 		if (said) {
@@ -401,6 +405,15 @@ export default function Earn() {
 							>
 								<Undo2 size={16} strokeWidth={2} aria-hidden="true" />
 								Pay back
+							</button>
+							<button
+								type="button"
+								className="btn-secondary"
+								onClick={() => moveLoanBy("clear")}
+								disabled={loanBusy || Number(open.debt) <= 0}
+							>
+								<Undo2 size={16} strokeWidth={2} aria-hidden="true" />
+								Clear it
 							</button>
 						</div>
 						<div className={e.pinRow}>
