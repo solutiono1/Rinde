@@ -197,6 +197,31 @@ In `app/app/src/lib/handle.ts`, so the page only renders the verdict:
 3. On completion, funds land in/leave the Rinde balance exactly like a
    crypto Arrive/Send-out, including productive-balance routing.
 
+## 8.5 Shares (locked 2026-12-27)
+
+`/shares`, in the sidebar and the command palette. Three cards, in the order a
+person needs them.
+
+1. **What you hold.** The holding as one number with its unit beside it, the way
+   Home writes the balance, so the two read as the same money in two forms. Then
+   three facts about the price side by side: what the holding is worth now, what
+   it sells for, what it costs to buy. Under them, the disclosure, which comes
+   from the API with the numbers.
+2. **Buy.** An amount in XLM, a PIN, a button.
+3. **Pay someone out of it.** An address, the amount **they receive**, a memo, a
+   PIN.
+
+The third card is the product's argument in a form a person can press, and the
+decision that matters is whose number is on screen. A person means "send them
+fifty", not "sell five and a bit of a share", so the field is what the other
+person receives. What it cost comes back after the fact, read off the ledger
+rather than from the quote, because only the fill is true. Before signing, the
+card shows the ceiling, worked out the same way the server works it out.
+
+Copy stays off the warning. The share is a thing Rinde minted with nothing
+behind it, and that sentence sits with the balance, not in a footer. It is one
+sentence, from the server, and no screen may render the number without it.
+
 ## 9. Wallet / Chains detail (for the user who does want to drill in)
 
 - List of chain addresses Rinde manages for this account (Stellar now,

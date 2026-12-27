@@ -111,6 +111,65 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done
 - [ ] (Fast-follow, explicitly not MVP-blocking) borrow-against-asset spend
       path design doc
 
+## Phase 3.5 — The last 52 hours, locked 2026-12-27
+
+Written against the Full Orbit rules as published, not as remembered. Scoring is
+Working product 30, Innovation 25, Market fit 25, Code quality 20. Two lines in
+those rules set the order of everything below: "judges will clone and run your
+project", and "anything the judges can't confirm counts as not done". Working
+product is also the tie-breaker, so nothing new may put what already runs at
+risk. Each slice lands on its own branch, with tests, and merges only when green.
+
+**Tier 0, before any new code.**
+
+- [x] `main` fast-forwarded to carry the whole product. It had been 40 commits
+      behind, with no "How to run" section and the old leash and fund addresses.
+- [ ] **Default branch set to `main`.** Owner-only: repository settings writes
+      are refused through the session proxy. Until this is done `git clone`
+      serves `claude/internal-docs-plan`, which holds four files and no code, so
+      Working product scores zero however good the tree is. This is the single
+      highest-value action in the whole project.
+- [ ] BUIDL submitted on DoraHacks. Owner-only. An unsubmitted project scores
+      nothing.
+
+**Tier 1, the share.** Done, 2026-12-27. `ARCHITECTURE.md` §4.7.
+
+- [x] Asset issued on testnet, issuer locked, two-sided book seeded
+- [x] Atomic liquidation proved on-chain before any server code was written
+- [x] `GET /v1/stocks`, `POST /v1/stocks/buy`, `POST /v1/stocks/spend`
+- [x] `/shares`, with the disclosure carried from the API
+- [x] Nine tests on the ceiling arithmetic; 382 passing overall
+
+**Tier 2, privacy.** Next. Two honest options, and the first is the one to take
+inside the window:
+
+- [ ] Muxed addresses, so each payment to a handle lands on a distinct address
+      and a sender cannot trivially link a person's payments. Protocol 30, and
+      the "one contract, a million deposit addresses" idea from the organisers'
+      own list. The limit to state plainly: this is address unlinkability, not
+      balance secrecy, because an observer can still resolve the base account.
+      Do not let the README imply otherwise.
+- [ ] OpenZeppelin Confidential Tokens is the real answer to hidden balances and
+      is audited. It is a multi-day integration. If it is started and not
+      finished, say so in the README and leave the contract and its tests in the
+      tree rather than reverting them.
+
+**Tier 3, the gaps that cost points.**
+
+- [ ] One CCTP transfer carried end to end, so cross-chain arrival stops being
+      code-only
+- [ ] Owner-only keys: MoonPay sandbox, Resend, Google. Each turns a written
+      integration into one a judge can run
+
+**Tier 4, let the judges confirm it.**
+
+- [ ] Demo video of the borrow-to-spend moment and the share sale. Optional in
+      the rules, and the cheapest way to make 30 points confirmable
+- [ ] Final README pass so every claim matches the tree at the deadline
+
+**Not promised, and left in "not built":** the card, bank transfer in, mainnet,
+and a real tokenized security.
+
 ## Phase 4 — Submission polish
 
 - [ ] README: what it does, who it's for, how to run, real contract
@@ -126,6 +185,11 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done
 
 ## Phase 5 — Post-hackathon / business continuation
 
+- [ ] Replace the testnet share with a real tokenized asset: a permissioned
+      issuer to authorize each trustline, an oracle median rather than our own
+      book for the price, a market-hours guardrail, and a lending market that
+      takes it as collateral so the asset can be borrowed against instead of
+      sold. `ARCHITECTURE.md` §4.7 lists what each of those breaks.
 - [ ] Mainnet readiness: swap MoonPay sandbox for live
       credentials, legal review of custodial + fiat-partner exposure,
       conservative launch caps

@@ -145,6 +145,36 @@ Not MVP-blocking, but don't let it slip indefinitely either (see
   database cannot be used to fabricate a balance; every balance claim is
   reconcilable against real chain state via `queryEvents`.
 
+## 3.5 Spending a share (added 2026-12-27)
+
+Two new gated actions, `stock.buy` and `stock.spend`, on the same grant
+machinery as everything else that signs on purpose: the server hashes the action
+and its details into the grant, so a confirmation for one payment cannot be
+replayed as another. For a spend the hashed details are the destination and the
+amount **received**, which is what the person was shown.
+
+The control specific to this path is the ceiling on what may be sold. A path
+payment is handed a limit rather than a price, and an unbounded limit against a
+thin order book is an account-draining bug with no error message. So:
+
+- The ceiling is the live quote plus `SLIPPAGE`, one per cent, and the test
+  suite asserts that constant stays at or under two per cent. A margin that
+  grows without anybody noticing stops being a margin and becomes permission.
+- The quote is read at the moment of spending, never cached. A price that moved
+  between the quote and the signature is the single case the ceiling exists to
+  catch, and a cached quote would hide it.
+- A refusal for `op_over_sendmax` or `op_under_destmin` is reported as a price
+  that moved and the person is asked again, rather than retried silently.
+- The holding is checked against the ceiling before anything is signed, so a
+  person short of stock gets a sentence naming both numbers instead of a
+  Horizon result code.
+
+Nothing here is a tokenized security, and the mainnet slot for the asset is
+`null` deliberately. Anyone filling it should read section 4.7 of
+`ARCHITECTURE.md` first: a real instrument brings a permissioned issuer, a real
+price feed, a disposal that is taxable, and a market that closes while the
+ledger does not.
+
 ## 4. Liquidation/bridge router risk (the "Arrive" flow)
 
 - Each inbound transfer must be tracked through an idempotent state

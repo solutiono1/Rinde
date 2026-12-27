@@ -158,6 +158,29 @@ move the native XLM Stellar Asset Contract,
 which is a real SEP-41 token. Earn reads the Blend testnet pool
 [`CCEBVDYM…4HGF`](https://stellar.expert/explorer/testnet/contract/CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF).
 
+### The share
+
+| | |
+|---|---|
+| Asset | `RAAPL`, a classic Stellar asset |
+| Issuer | [`GABUVAZ4…ZH35`](https://stellar.expert/explorer/testnet/account/GABUVAZ4WJUZIRZTXB3CVHMUQWLYZ7KPGPU23IEC2UYESYALUFCDZH35) |
+| Supply | 200,000, and final: the issuer's master weight is zero, so it can never sign again |
+| Market | A two-sided book against XLM, seeded by `server/scripts/issue-stock.mjs` |
+
+**`RAAPL` is not Apple stock.** It is a token Rinde minted on the testnet. No
+company stands behind it, nothing backs it, and no oracle prices it: the price
+is a number the seeding script chose. It exists because spending an asset you
+would rather keep is the whole argument of this product, and arguing it needs
+something to point at that is not the network's own token. The API sends that
+sentence with every balance it reports, so no screen can show the number and
+drop the warning.
+
+Paying someone out of it, on the ledger:
+[`1c92807a…`](https://stellar.expert/explorer/testnet/tx/1c92807a94a9f9beda2fc7009f1d71547382b2b9ee98e681e31491aedd8f3332).
+An account holding 100 `RAAPL` and no spare cash paid another account exactly
+50.0000000 XLM, gave up 5.0505050 `RAAPL`, and its own XLM moved only by the
+fee. One `pathPaymentStrictReceive`, one signature, one ledger entry.
+
 ## What is real and what is not
 
 The screenshots above are the running app on testnet, not mockups. This section is what a
@@ -169,6 +192,8 @@ judge should know before reading them.
 | Cross-chain arrival | Code written against Circle's testnet contracts. No real transfer carried end to end yet. |
 | Custody | A development arrangement. Keys are made on our server and stored encrypted there. Not a regulated custodian, not split across machines, and not the account contract. |
 | Borrowing to pay | Real, against Blend's testnet pool. Hashes above. |
+| Holding a share | Real, and ours. `RAAPL` is a token Rinde issued on testnet, with a locked issuer and a real order book. It is not a security and nothing backs it. |
+| Spending the share | Real. One path payment delivers an exact amount of XLM and spends whatever the book charges. Hash above. |
 | Sending to a handle | Real. The hash above is on the testnet ledger. |
 | Balances on screen | Real testnet balances, written in the asset they are held in. A new account gets 10,000 test XLM from Stellar's friendbot, and Add money has a button that asks it for more when you run dry. |
 | Earn rate | Read live from Blend's testnet pool. |
@@ -179,9 +204,17 @@ judge should know before reading them.
 
 ## What is not there yet
 
-- **Tokenized stocks.** The point of the product is spending against assets you
-  want to keep, and today the only such asset is XLM.
-- **Private payments and a card.** Both are part of the idea. Neither is built.
+- **A real tokenized security.** The share you can hold and spend is one Rinde
+  minted on testnet, and that is the honest limit of it. Real tokenized funds
+  and equities do exist on Stellar, and passed five billion dollars this year,
+  but they live on mainnet and their issuers decide who may hold them. Standing
+  one of those up means an issuer agreeing to it, not more code from us.
+- **Borrowing against the share.** Spending it sells it. Borrowing against it
+  would need a lending market that accepts it as collateral, and Blend's
+  testnet pool picks its own reserves, which we do not control. So today the
+  share sells and XLM borrows, and both paths are real.
+- **Private payments and a card.** Both are part of the idea. Neither is built
+  yet. Privacy is the next thing being built, not a thing being skipped.
 - **Solana out.** The Solana address is watched, and nothing can be moved off
   it.
 - **Robinhood Chain.** It is second in our own rollout order because it

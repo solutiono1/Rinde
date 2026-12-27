@@ -159,6 +159,37 @@ in the new build:
 
 ---
 
+## Re-seeding the test share, if its market ever dries up
+
+The share at `/shares` trades against an order book a script put there. The
+order book is not infinite: enough sales eat the bids, and then spending the
+share refuses with "there is nobody bidding for the share right now". Nothing is
+broken when that happens, and a judge reading the screen gets a plain sentence
+rather than a stack trace, but the demonstration stops working.
+
+To stand up a fresh asset and a fresh book:
+
+```bash
+node server/scripts/issue-stock.mjs
+```
+
+It funds an issuer and a market maker from friendbot, mints the supply, locks
+the issuer so no more can ever be minted, and posts both sides of the book. It
+prints two values at the end. Set them on the API and redeploy:
+
+```bash
+fly secrets set RINDE_STOCK_CODE=RAAPL RINDE_STOCK_ISSUER=G...
+```
+
+Both have defaults in `server/src/stocks.ts`, which is why the deployed API
+works today without either being set. Setting them is how you point at a new
+issuer after re-running the script.
+
+The maker's secret key is printed too. It is not needed by the server and must
+not go in the repository or into Fly: the server only ever reads the asset code
+and the issuer's public key. Keep it only if you intend to top the book up by
+hand later, and keep it outside the tree.
+
 ## What changed on chain
 
 Two contracts were rebuilt and redeployed to testnet. Both ids are already

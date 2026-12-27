@@ -607,6 +607,77 @@ sighting stops at `blocked` saying Rinde cannot sign there yet. A CCTP burn
 on Solana is an Anchor instruction over several program accounts, not a call
 to an address, so none of the signing or calldata here applies to it.
 
+## 4.7 The share, and spending it without selling it, 2026-12-27
+
+The product's claim has two halves. One is that a balance keeps earning, which
+Blend already carries. The other is that you can spend the thing you are trying
+to keep, and until this went in there was nothing to keep: the only asset an
+account could hold was XLM, the network's own token, so the more interesting
+half was an argument rather than a feature.
+
+**The asset.** `RAAPL`, a classic Stellar asset issued by
+`GABUVAZ4WJUZIRZTXB3CVHMUQWLYZ7KPGPU23IEC2UYESYALUFCDZH35`, created by
+`server/scripts/issue-stock.mjs`. 200,000 units, and that is final: the script
+sets the issuer's master weight to zero once the supply is out, which ends its
+ability to sign anything at all. The supply is checkable on the ledger instead
+of promised in a comment.
+
+It is not a security and nothing backs it. `server/src/routes/stocks.ts` returns
+a `disclosure` string with every read and the client renders it beside the
+balance, so the warning travels with the number rather than living in a footer
+somebody can forget.
+
+**Why the book is priced in XLM.** A two-sided book needs a maker holding both
+sides. Testnet USDC is Circle's to issue, not ours, so we cannot mint any to bid
+with, and a book nobody can seed is not a book. XLM comes from friendbot, so the
+liquidity depends on Stellar and on nobody else. The consequence is that the
+share sells into XLM, which is also what Rinde already spends.
+
+**The mechanism.** `pathPaymentStrictReceive`. It takes the amount the recipient
+must receive, finds a route through the order book, and spends however much of
+the sent asset that route costs. One signature, one ledger entry, and nothing
+moves at all if the route cannot be filled. There is no sell, then wait, then
+send, and so no window in which a person has sold the thing they wanted to keep
+and not yet paid anybody.
+
+On Stellar this is a network primitive. On the chains the original plan was
+written against it is a DEX aggregator, a solver and a prayer, which is worth
+recording because it is the strongest single reason this product belongs here.
+
+**The ceiling.** A path payment is given a limit, not a price. At exactly the
+quote it fails the moment anyone trades ahead of it, which on a public ledger is
+most of the time; with no limit a thin book empties the account. So the ceiling
+is the quote plus one per cent (`SLIPPAGE` in `server/src/stocks.ts`), and only
+what the book actually fills is spent, so a person quoted worse than they get
+keeps the difference. The client works the ceiling out with the same function,
+because two places doing the same sum differently is how a screen promises a
+price the server will not honour.
+
+**What this is not, and what scaling it means.** Nothing here is a tokenized
+security, and replacing `RAAPL` with one is not more code from us:
+
+- The `STOCK` table in `server/src/stocks.ts` is keyed by network and is `null`
+  on mainnet on purpose. An asset we minted ourselves has no business standing
+  in for somebody's savings, so that slot stays empty until a real issuer fills
+  it.
+- A real tokenized equity on Stellar mainnet is permissioned. Its issuer decides
+  who may hold it, usually with an authorization flag on the trustline, so
+  `readyToHold` in `stock-trade.ts` grows a step where the issuer is asked and
+  may say no. Plan for the refusal, not for the happy path.
+- Spending it sells it, which is a taxable disposal in most places. The original
+  thesis prefers borrowing against the asset for exactly this reason. Borrowing
+  needs a lending market that accepts the asset as collateral; Blend's testnet
+  pool picks its own reserves and we do not control them. Whoever adds this
+  should check Blend, Templar and XOXNO for a pool that takes the real asset
+  before writing any of it.
+- The price here comes from our own order book. A real instrument needs a real
+  feed, and Reflector, RedStone, Pyth and Chainlink are all on Stellar now. Take
+  a median of several and refuse a stale one. Never a single feed.
+- Equity markets close and the ledger does not. A book that trades through the
+  weekend drifts from the instrument it tracks, so a real version needs the
+  market-hours guardrail the thesis describes: wider buffers and tighter
+  slippage when the exchange is shut.
+
 ## 5. Data model (Postgres — read-cache only, never source of truth for money)
 
 Key tables (not exhaustive — refine during build):
