@@ -6,6 +6,7 @@ import { custodian } from "./custody/index.js"
 import { fund } from "./fund/index.js"
 import { pool } from "./db.js"
 import { env } from "./env.js"
+import { moonpayConfig } from "./offramp/moonpay.js"
 import { checkAvailability } from "./handles.js"
 import { sameOrigin, withSession, type AppEnv } from "./middleware.js"
 import { authRoutes } from "./routes/auth.js"
@@ -82,10 +83,16 @@ export function createApp() {
 	app.get("/v1/health", async (c) => {
 		try {
 			await pool.query("select 1")
+			/* Which integrations are actually switched on, so that is a
+			   thing somebody reads off the deployment rather than infers
+			   from the code. Each is a boolean about configuration, never a
+			   key or any part of one. */
 			return c.json({
 				ok: true,
 				db: "up",
 				google: env.google !== null,
+				email: env.resendApiKey !== null,
+				offramp: moonpayConfig() !== null,
 				network: env.network,
 				custodian: custodian().name,
 				fund: fund().name,

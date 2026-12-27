@@ -27,6 +27,12 @@ describe("GET /v1/health", () => {
 			ok: true,
 			db: "up",
 			google: false,
+			/* Same reasoning for the other two: a deployment should say
+			   which integrations it holds credentials for, and say false
+			   rather than fail at the first call. Booleans only, never a
+			   key or any part of one. */
+			email: false,
+			offramp: false,
 			network: "testnet",
 			custodian: "local-dev",
 			fund: "rinde-fund-testnet",
