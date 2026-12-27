@@ -167,7 +167,15 @@ privacy work.
 **Tier 3, the gaps that cost points.**
 
 - [ ] One CCTP transfer carried end to end, so cross-chain arrival stops being
-      code-only
+      code-only. **Blocked on faucet funds, not on code.** It needs a Rinde
+      account's Base Sepolia door topped up with testnet ETH for gas and
+      testnet USDC from Circle's faucet, both of which want a human behind a
+      captcha. Once an address holds them the rest is already written and the
+      watcher picks it up.
+- [x] The deploy itself, 2026-12-27. `/v1/stocks` answers on the API, the
+      share page is in the live bundle, and Google sign-in redirects to
+      accounts.google.com with the right callback. Checked against the
+      deployment rather than assumed.
 - [x] Owner-only keys: MoonPay sandbox, Resend, Google, all three set on Fly
       on 2026-12-27, so cashing out, sign-in email and Google sign-in are live
       rather than written
@@ -198,6 +206,24 @@ privacy work.
   cannot confirm counts as not done. A workflow would need a Postgres service
   container to run the 382, and a red check two days out is worse than none, so
   this is deliberately left to the owner.
+
+**What is left, in the order it is worth doing, 2026-12-27 23:40 UTC.**
+
+Roughly 44 hours to the deadline.
+
+1. **Submit the BUIDL on DoraHacks.** Owner only, and the single thing that
+   can cost everything: rule 4.1 means an unsubmitted project scores nothing
+   however good it is. Everything below is worth less than this.
+2. **The demo video.** Owner only, optional in the rules, and the cheapest way
+   to make the 30 working-product points confirmable. Two minutes: borrow to
+   spend, then sell the share to pay someone.
+3. **CCTP end to end**, if the faucets cooperate. The last claim in the README
+   that is code rather than a hash.
+4. **A final README pass** against the tree, the morning of the deadline.
+
+Deliberately not attempted, and each says why in its own section: the
+confidential-token proving client, a real tokenized security, mainnet, the
+card, and passkeys.
 
 **Tier 4, let the judges confirm it.**
 
