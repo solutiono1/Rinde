@@ -181,6 +181,7 @@ build refuses to start on anything else.
 | `FUND_VENUE is "rinde-fund"` on boot | The stand-in is not a venue in production. Set `FUND_VENUE=blend`. |
 | Health returns 200 but no security headers | The old build. Pull, then deploy with `--no-cache`. |
 | Vercel build fails on PUBLIC_API_URL | The variable is not set for Production. |
+| Vercel build fails on `Cannot find module '@rolldown/binding-linux-x64-gnu'` | Vercel restored a stale `node_modules` from its build cache and `npm install` mutated it in place, hitting npm's optional dependency bug. The install command clears `node_modules` first for this reason. Do not simplify it back to a bare `npm install`. |
 
 Rolling back the API is one command:
 
