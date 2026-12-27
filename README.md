@@ -221,6 +221,18 @@ here is the example one, whose secret is the number 1, so anyone can decrypt its
 ciphertexts. That is fine for a testnet demonstration and would be a hole in
 anything else.
 
+### Check all of that yourself
+
+Every address on this page is read out of this file and asked about on
+testnet by one script, so none of it has to be taken on trust:
+
+```bash
+node server/scripts/verify-claims.mjs
+```
+
+It prints a line per address and exits non-zero if any of them is not there.
+Last run: 13 contracts and 1 account, all live.
+
 ## What is real and what is not
 
 The screenshots above are the running app on testnet, not mockups. This section is what a
