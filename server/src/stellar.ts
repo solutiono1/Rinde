@@ -94,8 +94,16 @@ export class FundingFailed extends Error {}
  * real account is somebody sending it money, which is the arrival router in
  * step 6, not this.
  *
- * Friendbot answers 400 when the account already exists. That is a success as
- * far as we are concerned, because the thing we wanted is true.
+ * Friendbot pours more than once. It funded an address holding 7,906 XLM and
+ * the balance went to 17,906, so an account that already exists is not the
+ * end of it. What it will not do is pour twice in quick succession: the
+ * immediate repeat answered 400 and the balance did not move. So a 400 is a
+ * cooldown, not a permanent no, and the difference matters to anyone asking
+ * for more.
+ *
+ * For the first fill that distinction does not matter, because an account
+ * that exists is all this needs to be true. `topUpOnTestnet` is the one that
+ * cares.
  */
 export async function fundOnTestnet(publicKey: string) {
 	const response = await get(`${FRIENDBOT}?addr=${encodeURIComponent(publicKey)}`)
@@ -108,6 +116,38 @@ export async function fundOnTestnet(publicKey: string) {
 	if (existing?.exists) return
 
 	throw new FundingFailed(`Friendbot answered ${response.status}.`)
+}
+
+/** Friendbot has poured recently and will not pour again just yet. */
+export class FaucetCoolingDown extends Error {
+	constructor() {
+		super("The testnet faucet has just poured. Give it a minute and ask again.")
+	}
+}
+
+/**
+ * Asks friendbot for more, on an address that already exists.
+ *
+ * Separate from `fundOnTestnet` because the two want opposite things from a
+ * 400. The first fill wants an account to exist and is happy either way; this
+ * one is asking for money and has to say plainly when none arrived, rather
+ * than return quietly and leave somebody staring at an unchanged balance.
+ *
+ * Returns the hash friendbot reports, which is a real transaction on the
+ * ledger and the honest thing to show.
+ */
+export async function topUpOnTestnet(publicKey: string): Promise<string> {
+	const response = await get(`${FRIENDBOT}?addr=${encodeURIComponent(publicKey)}`)
+	const body = await response.text().catch(() => "")
+
+	if (!response.ok) {
+		if (response.status === 400) throw new FaucetCoolingDown()
+		throw new FundingFailed(`Friendbot answered ${response.status}.`)
+	}
+
+	const said = JSON.parse(body) as { hash?: string; successful?: boolean }
+	if (!said.hash) throw new FundingFailed("Friendbot did not name a transaction.")
+	return said.hash
 }
 
 /* --------------------------------------------------------------- trustlines */

@@ -21,6 +21,7 @@ import {
 	type Action,
 } from "../grants.js"
 import { take } from "../lib/rate-limit.js"
+import { FaucetCoolingDown, topUpOnTestnet } from "../stellar.js"
 import { meta, requireSession, type AppEnv } from "../middleware.js"
 import {
 	MAX_PIN_LENGTH,
@@ -117,6 +118,64 @@ export function custodyRoutes() {
 			chainReadable: onChain !== null,
 			exists: onChain?.exists ?? null,
 			balances: onChain?.balances ?? [],
+		})
+	})
+
+	/* Friendbot pours about 10,000 XLM and will do it more than once, but not
+	   twice in quick succession. Six an hour is well past anything a person
+	   testing the app needs and keeps one account from leaning on a service
+	   everybody else on testnet shares. */
+	const TOP_UPS = { limit: 6, windowSeconds: 3600 }
+
+	/**
+	 * More testnet XLM, on request.
+	 *
+	 * The first fill happens by itself when the address is made. This is for
+	 * afterwards, when somebody has spent what they had and would otherwise
+	 * have to leave Rinde, find the Stellar laboratory and paste an address
+	 * into it to carry on looking around.
+	 *
+	 * No PIN. A PIN guards money leaving; nothing leaves here.
+	 */
+	app.post("/top-up", async (c) => {
+		const session = c.get("session")!
+
+		if (env.network !== "testnet") {
+			return c.json(
+				{ error: "There is no faucet on mainnet. Real money has to come from somebody." },
+				409,
+			)
+		}
+
+		const account = await findChainAccount(session.accountId, "stellar", env.network)
+		if (!account) return c.json({ error: "Your Rinde address is not set up yet." }, 409)
+
+		const allowed = await take(`top-up:${session.accountId}`, TOP_UPS.limit, TOP_UPS.windowSeconds)
+		if (!allowed.ok) {
+			return c.json(
+				{ error: "That is a lot of testnet money. Try again in a little while." },
+				429,
+				{ "retry-after": String(allowed.retryAfterSeconds) },
+			)
+		}
+
+		let hash: string
+		try {
+			hash = await topUpOnTestnet(account.publicKey)
+		} catch (error) {
+			if (error instanceof FaucetCoolingDown) return c.json({ error: error.message }, 429)
+			return c.json({ error: "The faucet could not be reached. Nothing arrived." }, 503)
+		}
+
+		/* Read the balance back rather than report the pour as a number we
+		   did not measure. Horizon being slow is not a failure of the pour,
+		   so a read that fails still returns the hash. */
+		const onChain = await lookupAccount(account.publicKey, account.network).catch(() => null)
+
+		return c.json({
+			hash,
+			balances: onChain?.balances ?? [],
+			chainReadable: onChain !== null,
 		})
 	})
 

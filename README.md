@@ -170,7 +170,7 @@ judge should know before reading them.
 | Custody | A development arrangement. Keys are made on our server and stored encrypted there. Not a regulated custodian, not split across machines, and not the account contract. |
 | Borrowing to pay | Real, against Blend's testnet pool. Hashes above. |
 | Sending to a handle | Real. The hash above is on the testnet ledger. |
-| Balances on screen | Real testnet balances, written in the asset they are held in. A new account gets 10,000 test XLM from Stellar's friendbot. |
+| Balances on screen | Real testnet balances, written in the asset they are held in. A new account gets 10,000 test XLM from Stellar's friendbot, and Add money has a button that asks it for more when you run dry. |
 | Earn rate | Read live from Blend's testnet pool. |
 | Cashing out to a bank | MoonPay integration written and tested against its documented API. It needs sandbox keys to run and has none here. |
 | Bank transfer in, and cards | Not built. |

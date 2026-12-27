@@ -6,6 +6,7 @@ import {
 	Check,
 	Copy,
 	Inbox,
+	Droplet,
 	QrCode,
 	RefreshCw,
 	Wallet,
@@ -49,6 +50,28 @@ export default function Arrive() {
 	)
 	const [copied, setCopied] = useState(false)
 	const [showQr, setShowQr] = useState(false)
+
+	/* The testnet faucet. Friendbot pours about 10,000 XLM and will do it
+	   again later, but not twice in a row, so a refusal here is a wait
+	   rather than a no. */
+	const [pouring, setPouring] = useState(false)
+	const [pourSaid, setPourSaid] = useState("")
+	const [pourHash, setPourHash] = useState("")
+
+	async function topUp() {
+		setPouring(true)
+		setPourSaid("")
+		setPourHash("")
+		try {
+			const said = await api.topUp()
+			setPourHash(said.hash)
+			await refresh()
+		} catch (error) {
+			setPourSaid(messageFor(error))
+		} finally {
+			setPouring(false)
+		}
+	}
 
 	/* Doors and arrivals come off the server. */
 	const [doors, setDoors] = useState<DoorsFromServer | null>(null)
@@ -384,6 +407,51 @@ export default function Arrive() {
 									</a>
 								) : null}
 							</div>
+						</section>
+					) : null}
+
+					{/* ------------------------------------------------ faucet */}
+					{door?.chain === "stellar" ? (
+						<section className={s.card}>
+							<div className={s.cardHead}>
+								<h2 className={s.cardTitle}>Testnet money</h2>
+							</div>
+							<p className={s.cardNote}>
+								Rinde runs on testnet, where money is free and worth nothing. The
+								faucet pours about 10,000 XLM. It will pour again later, but not
+								twice in a row.
+							</p>
+							<div className={s.actions}>
+								<button
+									type="button"
+									className="btn-secondary"
+									onClick={() => void topUp()}
+									disabled={pouring}
+								>
+									<Droplet size={14} strokeWidth={2} aria-hidden="true" />
+									{pouring ? "Pouring" : "Get testnet XLM"}
+								</button>
+								{pourHash ? (
+									<a
+										className="btn-link"
+										href={`${TX}/${pourHash}`}
+										target="_blank"
+										rel="noreferrer noopener"
+									>
+										See it on Stellar
+									</a>
+								) : null}
+							</div>
+							{pourHash ? (
+								<p className={s.cardNote} role="status">
+									It arrived. Your balance above is already counting it.
+								</p>
+							) : null}
+							{pourSaid ? (
+								<p className={s.error} role="alert">
+									{pourSaid}
+								</p>
+							) : null}
 						</section>
 					) : null}
 

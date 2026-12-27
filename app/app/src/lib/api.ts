@@ -522,6 +522,18 @@ export const api = {
 
 	stellarAccount: () => call<StellarAccountFromServer>("/v1/custody/account"),
 
+	/**
+	 * Asks the testnet faucet for more XLM.
+	 *
+	 * No PIN, because nothing leaves. The hash is a real transaction on the
+	 * ledger, so it is worth showing.
+	 */
+	topUp: () =>
+		call<{ hash: string; balances: { asset: string; amount: string }[]; chainReadable: boolean }>(
+			"/v1/custody/top-up",
+			{ body: {} },
+		),
+
 	pay: (
 		grant: string,
 		destination: string,
