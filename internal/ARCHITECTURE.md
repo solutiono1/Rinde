@@ -678,6 +678,67 @@ security, and replacing `RAAPL` with one is not more code from us:
   market-hours guardrail the thesis describes: wider buffers and tighter
   slippage when the exchange is shut.
 
+## 4.8 Private balances, 2026-12-27
+
+Privacy was the fifth layer of the original thesis and the one most likely to be
+hand-waved, so it is worth being exact about what is standing and what is not.
+
+**What is deployed.** OpenZeppelin's `stellar-confidential` v0.8 example suite,
+built from source in this container and deployed to testnet, wrapped around
+`RAAPL` rather than the guide's throwaway asset, so the thing being protected is
+the holding the rest of the product is about.
+
+| Piece | Address |
+|---|---|
+| Confidential token, over `RAAPL` | `CCFMDDFKX2OO23MF6BUK27JPCLWG2O7BOVZBLRYRFO3WIDCCOHYG7UNA` |
+| Allowlist policy | `CBUDKVU7NGV2IWZZANXJIGAKELQ6RQBJI5UA4G5VMSTA4ZHWL4V2D6JU` |
+| Verifier | `CCYMGWE26ET4TPVKTBRSYBFL6L27HRFIKNXZGYRFVHEJIX6MUYBQA3HP` |
+| Auditor registry | `CB3JLNUNZ7XDPR73MZRZ6CE753YAMYTSCZGSSDS5WLQ4HTNPU2F3TWYD` |
+| Factory | `CDS5QMMIDLXJFMO675ULCXL6V6L2NIUXS3TCT2SK555J4TKRXVTOTQI6` |
+| `RAAPL` SAC | `CBJIUM4K5655JCDBCXM3B5XGXW6KXXXT3CPRQNJFS62AB6R25FQXE54N` |
+
+All seven verification keys are registered on the verifier, circuit types 0, 1,
+2, 3, 4, 100 and 101. The token reports its policy and `sac_passthrough: true`.
+Both were read back off chain, not assumed from the deploy output.
+
+**How it works, in one paragraph.** Balances live as Pedersen commitments on the
+Grumpkin curve, which the contract updates homomorphically without ever learning
+the amounts behind them. Every operation that spends private state carries an
+UltraHonk proof, verified on chain against a pinned key, and recipients and
+auditors recover the amounts that concern them by decrypting ciphertexts the
+contract emits as events.
+
+**Where it stops.** The client. `register`, `deposit` and
+`confidential_transfer` each need a witness built and a proof generated off
+chain, with a keccak transcript because the on-chain verifier uses keccak256
+Fiat-Shamir. The SDK that does this exists and is TypeScript, but it brings
+`bb.js`, Grumpkin and Poseidon2 into the browser, and proving is seconds of work
+on the holder's machine. Nothing in Rinde builds a proof today, so no balance has
+been made private and the app does not link to these contracts.
+
+**Why this was still worth deploying.** The contracts are the part that has to be
+right and is hardest to change later, and they are verifiable by anyone with the
+addresses above. Writing a client against a deployment that exists is ordinary
+work; claiming privacy with nothing on chain would have been a lie.
+
+**Two things to carry forward.**
+
+- The design gives *confidentiality, not anonymity*. Amounts and balances are
+  hidden; sender and recipient addresses stay visible. Any copy written about
+  this feature has to say so, because "private payments" will be read as the
+  stronger claim.
+- The auditor key registered here is the example generator `G`, whose secret key
+  is `1`. Anyone can decrypt every auditor ciphertext under it. Before this is
+  anything but a demonstration, generate a real auditor keypair and register its
+  public key instead.
+
+**A correction.** An earlier draft of the roadmap proposed muxed addresses as the
+privacy step, on the reasoning that a fresh address per payment would stop a
+sender linking a person's payments. That is wrong and should not be revived: an
+M-address encodes the underlying G-address, and any SDK will decode it, so a
+sender holding the M string already has the base account. Muxed addresses are a
+deposit-accounting tool, not a privacy one.
+
 ## 5. Data model (Postgres — read-cache only, never source of truth for money)
 
 Key tables (not exhaustive — refine during build):

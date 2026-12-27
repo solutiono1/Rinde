@@ -140,19 +140,29 @@ risk. Each slice lands on its own branch, with tests, and merges only when green
 - [x] `/shares`, with the disclosure carried from the API
 - [x] Nine tests on the ceiling arithmetic; 382 passing overall
 
-**Tier 2, privacy.** Next. Two honest options, and the first is the one to take
-inside the window:
+**Tier 2, privacy.** Contracts in, client not. `ARCHITECTURE.md` §4.8.
 
-- [ ] Muxed addresses, so each payment to a handle lands on a distinct address
-      and a sender cannot trivially link a person's payments. Protocol 30, and
-      the "one contract, a million deposit addresses" idea from the organisers'
-      own list. The limit to state plainly: this is address unlinkability, not
-      balance secrecy, because an observer can still resolve the base account.
-      Do not let the README imply otherwise.
-- [ ] OpenZeppelin Confidential Tokens is the real answer to hidden balances and
-      is audited. It is a multi-day integration. If it is started and not
-      finished, say so in the README and leave the contract and its tests in the
-      tree rather than reverting them.
+- [x] OpenZeppelin's audited confidential token suite built from source and
+      deployed to testnet, wrapped around `RAAPL` so the thing protected is the
+      holding the product is about: verifier with all seven verification keys
+      registered, auditor registry, factory, allowlist policy, token. Config read
+      back off chain rather than taken from the deploy output.
+- [ ] A proving client. `register`, `deposit` and `confidential_transfer` each
+      need an UltraHonk witness and proof built off chain with a keccak
+      transcript. The SDK is TypeScript and exists, and it brings `bb.js`,
+      Grumpkin and Poseidon2 into the browser with seconds of proving on the
+      holder's machine. Until that lands no balance has been made private, and
+      the README says exactly that.
+- [ ] Before this is more than a demonstration: replace the example auditor key.
+      Its secret is the number `1`, so anyone can decrypt every auditor
+      ciphertext under it.
+
+**Corrected, 2026-12-27.** An earlier version of this plan had muxed addresses as
+the privacy step, reasoning that a fresh address per payment would stop a sender
+linking a person's payments. That is wrong. An M-address encodes the underlying
+G-address and any SDK will decode it, so the sender already holds the base
+account. Muxed addresses are for deposit accounting. Do not revive that idea as
+privacy work.
 
 **Tier 3, the gaps that cost points.**
 

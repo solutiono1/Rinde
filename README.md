@@ -181,6 +181,46 @@ An account holding 100 `RAAPL` and no spare cash paid another account exactly
 50.0000000 XLM, gave up 5.0505050 `RAAPL`, and its own XLM moved only by the
 fee. One `pathPaymentStrictReceive`, one signature, one ledger entry.
 
+### Private balances
+
+The share can also be held confidentially. OpenZeppelin's Confidential Token
+suite is deployed on testnet and wrapped around `RAAPL`, so a holding can be
+moved into a form where the amount is a Pedersen commitment on the Grumpkin
+curve rather than a number anybody can read, and every operation that spends
+private state carries a zero-knowledge proof the contract checks on chain.
+
+| Contract | Address |
+|---|---|
+| Confidential token, over `RAAPL` | [`CCFMDDFK…7UNA`](https://stellar.expert/explorer/testnet/contract/CCFMDDFKX2OO23MF6BUK27JPCLWG2O7BOVZBLRYRFO3WIDCCOHYG7UNA) |
+| Allowlist policy | [`CBUDKVU7…D6JU`](https://stellar.expert/explorer/testnet/contract/CBUDKVU7NGV2IWZZANXJIGAKELQ6RQBJI5UA4G5VMSTA4ZHWL4V2D6JU) |
+| Verifier, 7 circuits registered | [`CCYMGWE2…A3HP`](https://stellar.expert/explorer/testnet/contract/CCYMGWE26ET4TPVKTBRSYBFL6L27HRFIKNXZGYRFVHEJIX6MUYBQA3HP) |
+| Auditor registry | [`CB3JLNUN…TWYD`](https://stellar.expert/explorer/testnet/contract/CB3JLNUNZ7XDPR73MZRZ6CE753YAMYTSCZGSSDS5WLQ4HTNPU2F3TWYD) |
+| Factory | [`CDS5QMMI…TQI6`](https://stellar.expert/explorer/testnet/contract/CDS5QMMIDLXJFMO675ULCXL6V6L2NIUXS3TCT2SK555J4TKRXVTOTQI6) |
+| `RAAPL` asset contract | [`CBJIUM4K…E54N`](https://stellar.expert/explorer/testnet/contract/CBJIUM4K5655JCDBCXM3B5XGXW6KXXXT3CPRQNJFS62AB6R25FQXE54N) |
+
+**These contracts are OpenZeppelin's, not ours.** They are the audited
+`stellar-confidential` v0.8 example suite, built from source and deployed by us
+with the seven pinned verification keys registered and the token bound to our own
+asset. What is ours is the choice of what to protect and the wiring.
+
+**What works and what does not.** The suite is deployed, configured and readable
+on chain: the token reports its policy and `sac_passthrough`, and the verifier
+returns a key for every circuit. What is not done is the client. Registering an
+account, depositing into it and transferring confidentially each need an
+UltraHonk proof built off chain, and the Rinde app does not build one yet. So no
+balance has been made private through this deployment, and the app does not link
+to it. The contracts are real and verifiable; the feature on top of them is not
+finished.
+
+**Two limits worth stating plainly.** OpenZeppelin says the on-chain contracts
+and circuits are audited and that the SDK and demo app are not, being "in active
+development, intended for testnet, and not production-ready". And the design
+gives confidentiality, not anonymity: amounts and balances are hidden, while
+sender and recipient addresses stay visible on chain. The auditor key registered
+here is the example one, whose secret is the number 1, so anyone can decrypt its
+ciphertexts. That is fine for a testnet demonstration and would be a hole in
+anything else.
+
 ## What is real and what is not
 
 The screenshots above are the running app on testnet, not mockups. This section is what a
@@ -194,6 +234,7 @@ judge should know before reading them.
 | Borrowing to pay | Real, against Blend's testnet pool. Hashes above. |
 | Holding a share | Real, and ours. `RAAPL` is a token Rinde issued on testnet, with a locked issuer and a real order book. It is not a security and nothing backs it. |
 | Spending the share | Real. One path payment delivers an exact amount of XLM and spends whatever the book charges. Hash above. |
+| Private balances | Contracts deployed and verifiable, listed above. No balance made private yet: that needs a proving client the app does not have. |
 | Sending to a handle | Real. The hash above is on the testnet ledger. |
 | Balances on screen | Real testnet balances, written in the asset they are held in. A new account gets 10,000 test XLM from Stellar's friendbot, and Add money has a button that asks it for more when you run dry. |
 | Earn rate | Read live from Blend's testnet pool. |
@@ -213,8 +254,12 @@ judge should know before reading them.
   would need a lending market that accepts it as collateral, and Blend's
   testnet pool picks its own reserves, which we do not control. So today the
   share sells and XLM borrows, and both paths are real.
-- **Private payments and a card.** Both are part of the idea. Neither is built
-  yet. Privacy is the next thing being built, not a thing being skipped.
+- **Private payments, in use.** The confidential token suite is deployed over
+  the share and the addresses are above, but nothing has been made private
+  through it. Each of register, deposit and transfer needs an UltraHonk proof
+  generated off chain, and the app builds none. Finishing it is a client
+  problem, not a contract one.
+- **A card.** Part of the idea. Not built.
 - **Solana out.** The Solana address is watched, and nothing can be moved off
   it.
 - **Robinhood Chain.** It is second in our own rollout order because it

@@ -190,6 +190,42 @@ not go in the repository or into Fly: the server only ever reads the asset code
 and the issuer's public key. Keep it only if you intend to top the book up by
 hand later, and keep it outside the tree.
 
+## Redeploying the confidential token suite
+
+The privacy contracts are OpenZeppelin's, built from source rather than vendored,
+so nothing in this repository rebuilds them. The addresses in the README are a
+deployment that already exists and does not need repeating. To stand up a fresh
+one, for another asset or another network:
+
+```bash
+rustup target add wasm32v1-none
+git clone --depth 1 https://github.com/OpenZeppelin/stellar-contracts.git
+cd stellar-contracts
+
+for example in verifier auditor allowlist-policy compliant-token factory; do
+    stellar contract build --package confidential-$example-example
+done
+```
+
+Then follow `examples/confidential/README.md` in that repository, which is the
+authoritative order: deploy the verifier, register the seven verification keys
+from `packages/confidential/circuits/vks` as `.vk.bin` (not `.vk.json`), deploy
+the auditor and register a key, upload both wasms and deploy the factory, then
+`deploy_allowlist_and_token`.
+
+Two deviations we made, both deliberate:
+
+- The underlying asset is `RAAPL`, through its Stellar Asset Contract, rather
+  than the guide's throwaway `CONF` token. `sac_passthrough` needs a SAC, and
+  deploying one for an asset is permissionless, so a locked issuer is no
+  obstacle.
+- Every identity is prefixed `conf` to keep it clear of the keys the rest of the
+  project uses.
+
+The example auditor key has `1` as its secret, so anyone can decrypt the auditor
+ciphertexts. Acceptable for a testnet demonstration and nowhere else: generate a
+real auditor keypair and register its public key before going further.
+
 ## What changed on chain
 
 Two contracts were rebuilt and redeployed to testnet. Both ids are already
