@@ -13,7 +13,7 @@ import { NULL_ACCOUNT } from "@stellar/stellar-sdk/contract"
 import { Api, Server, assembleTransaction } from "@stellar/stellar-sdk/rpc"
 import type { ChainAccount } from "./chain-accounts.js"
 import { logSigning } from "./chain-accounts.js"
-import { custodian } from "./custody/index.js"
+import { custodianFor } from "./custody/index.js"
 import { NETWORK_PASSPHRASE } from "./custody/local.js"
 import type { Network } from "./custody/types.js"
 import { fateOf } from "./stellar.js"
@@ -324,7 +324,7 @@ export async function invoke(
 	args: Arg[],
 	note: { action: string; ip?: string | null; userAgent?: string | null },
 ): Promise<string> {
-	const keeper = custodian()
+	const keeper = custodianFor(account.custodian)
 	const server = new Server(RPC_URL[account.network])
 
 	const fail = async (outcome: "refused" | "failed", detail: string) => {

@@ -230,7 +230,7 @@ judge should know before reading them.
 |---|---|
 | Soroban contracts | Real. Deployed to testnet, addresses above. |
 | Cross-chain arrival | Code written against Circle's testnet contracts. No real transfer carried end to end yet. |
-| Custody | A development arrangement. Keys are made on our server and stored encrypted there. Not a regulated custodian, not split across machines, and not the account contract. |
+| Custody | Two backends, and which one holds a key is recorded on the key. Turnkey is implemented against their SDK and takes over once its credentials are set; without them, keys are made on our server and stored encrypted there, which is a development arrangement and not a regulated custodian. The Turnkey path has not yet been run against their API, because we hold no Turnkey account. |
 | Borrowing to pay | Real, against Blend's testnet pool. Hashes above. |
 | Holding a share | Real, and ours. `RAAPL` is a token Rinde issued on testnet, with a locked issuer and a real order book. It is not a security and nothing backs it. |
 | Spending the share | Real. One path payment delivers an exact amount of XLM and spends whatever the book charges. Hash above. |
@@ -269,6 +269,11 @@ judge should know before reading them.
 - **Post-quantum keys for real accounts.** The contract verifies ML-DSA-65,
   but custody still issues classic Stellar accounts, so no account a person
   holds carries a post-quantum key yet.
+- **Turnkey, proven.** The integration is written against their own SDK and
+  switches on the moment three credentials exist, and the routing that decides
+  who signs for an existing key is tested. What has not happened is a single
+  real call to Turnkey, because we hold no account with them. So it is real
+  code on an unproven wire, and that is the whole claim.
 - **An audit.** None of these contracts has had one.
 - **Live fiat.** Needs a partner's approval first.
 
@@ -347,7 +352,7 @@ cd app && cargo test --workspace
 | API | Hono on Node, Postgres, Zod |
 | Chain access | `@stellar/stellar-sdk`, `viem` for EVM, `bs58` for Solana |
 | Web | React, Vite, React Router, TanStack Query, Motion |
-| Custody | Keys encrypted on our own server. Testnet only |
+| Custody | Turnkey when configured, else keys encrypted on our own server. Testnet only |
 | Lending | Blend v2 |
 | Arrival | Circle CCTP v2 |
 

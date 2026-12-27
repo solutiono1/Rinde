@@ -59,6 +59,7 @@ export async function fuelDoor(input: {
 		chain: input.chain,
 		network: input.network,
 		keyRef: house.keyRef,
+			custodian: house.custodian,
 		address: house.publicKey,
 		to: input.door,
 		data: "0x" as const,

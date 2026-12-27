@@ -5,7 +5,7 @@ import {
 	Operation,
 	TransactionBuilder,
 } from "@stellar/stellar-sdk"
-import { custodian } from "./custody/index.js"
+import { custodianFor } from "./custody/index.js"
 import { NETWORK_PASSPHRASE } from "./custody/local.js"
 import { STABLE } from "./assets.js"
 import type { Network } from "./custody/types.js"
@@ -196,6 +196,8 @@ export class TrustlineFailed extends Error {}
 export async function openTrustline(input: {
 	publicKey: string
 	keyRef: string
+	/** The custodian that holds this key, so the right one is asked. */
+	custodian: string
 	code: string
 	issuer: string
 	network: Network
@@ -217,7 +219,7 @@ export async function openTrustline(input: {
 		.setTimeout(60)
 		.build()
 
-	const signed = await custodian().sign({
+	const signed = await custodianFor(input.custodian).sign({
 		keyRef: input.keyRef,
 		publicKey: input.publicKey,
 		xdr: tx.toXDR(),

@@ -9,7 +9,7 @@ import {
 } from "@stellar/stellar-sdk"
 import { isAssetCode, STABLE, type AssetCode } from "./assets.js"
 import { chainAccountAt, logSigning, type ChainAccount } from "./chain-accounts.js"
-import { custodian } from "./custody/index.js"
+import { custodianFor } from "./custody/index.js"
 import { NETWORK_PASSPHRASE } from "./custody/local.js"
 import { HORIZON, fateOf, hasTrustline, lookupAccount, openTrustline } from "./stellar.js"
 
@@ -193,6 +193,7 @@ export async function readyPayment(
 			await openTrustline({
 				publicKey: theirRinde.publicKey,
 				keyRef: theirRinde.keyRef,
+				custodian: theirRinde.custodian,
 				code: stable.code,
 				issuer: stable.issuer,
 				network: account.network,
@@ -221,7 +222,7 @@ export async function sendPayment(
 	note: { action: string; ip?: string | null; userAgent?: string | null },
 ): Promise<PaymentResult> {
 	const details = paymentDetails(intent)
-	const keeper = custodian()
+	const keeper = custodianFor(account.custodian)
 
 	const log = (outcome: "signed" | "refused" | "failed", detail: string) =>
 		logSigning({

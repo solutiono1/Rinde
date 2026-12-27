@@ -49,6 +49,54 @@ window.
 6. Testnet and mainnet use separate Turnkey organizations — hard
    separation so a testnet bug can't touch real custody.
 
+### 2.1a What was actually built, 2026-12-27
+
+The plan above is now code in `server/src/custody/turnkey.ts`, against
+Turnkey's own `@turnkey/http` and `@turnkey/api-key-stamper`.
+
+**Why their SDK and not our own client.** Every Turnkey call is authenticated
+by an `X-Stamp` header: a signature over the exact request body, base64url
+JSON of `{publicKey, scheme, signature}`. Their published documentation gives
+the field names and the `SIGNATURE_SCHEME_TK_API_P256` scheme but states
+neither the hash nor the signature encoding, and the stamper source we went
+looking for returned 404. Writing that by hand would have been guessing at
+cryptography and would have produced exactly what the old stub warned about:
+code that looks finished and fails on the first call. Their package does it.
+
+**The mapping, which is ours.**
+
+- A key reference is `subOrganizationId:address`. Signing needs both, because
+  `signWith` names the address and the request is made against the
+  sub-organization that owns it. A reference without a colon came from the
+  local custodian and is refused by shape.
+- Provisioning creates one sub-organization per account per chain, with a
+  single-user root quorum, which is the honest description of a custodial
+  product: the server alone can authorize.
+- Stellar signs ed25519 over the 32 byte transaction hash, so the payload is
+  that hash with `HASH_FUNCTION_NOT_APPLICABLE`. Their API rejects anything
+  else for ed25519, because RFC 8032 hashes internally.
+- EVM signs secp256k1 over the keccak of the serialized transaction, so the
+  payload is the serialization and Turnkey applies `HASH_FUNCTION_KECCAK256`.
+- Stellar's derivation path is Turnkey's documented `m/44'/148'/0'/0'/0`, not
+  the `m/44'/148'/0'` that SEP-5 made familiar. A different path is a
+  different key and therefore a different address.
+
+**The bug this found, which was the real risk.** `custodian()` chose one
+backend globally, so the moment Turnkey credentials existed, every account
+was rerouted onto it, including accounts whose keys the local custodian had
+generated and which Turnkey has never heard of. Every signature in the
+product would have failed: no payments, no borrowing, no stock spending. The
+`custodian` column has been on `chain_accounts` and `house_keys` since the
+schema was written and nothing read it back. Now `custodianFor(name)` routes
+by that column, so a key is signed for by whoever made it, and configuring
+Turnkey changes what happens to the next key rather than to every key.
+`test/turnkey.test.ts` holds that as a regression test.
+
+**What is not proven.** No call has been made to Turnkey's API, because there
+is no Turnkey account yet. The request shapes come from their SDK's own
+generated types, so they are right by construction rather than by memory, but
+the wire is unproven and the README says so.
+
 ### 2.2 Fallback path: KMS envelope encryption
 
 Kept documented, not primary: if the Turnkey integration hits a wall

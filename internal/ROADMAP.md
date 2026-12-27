@@ -168,8 +168,13 @@ privacy work.
 
 - [ ] One CCTP transfer carried end to end, so cross-chain arrival stops being
       code-only
-- [ ] Owner-only keys: MoonPay sandbox, Resend, Google. Each turns a written
-      integration into one a judge can run
+- [x] Owner-only keys: MoonPay sandbox, Resend, Google, all three set on Fly
+      on 2026-12-27, so cashing out, sign-in email and Google sign-in are live
+      rather than written
+- [x] Turnkey built for real against their SDK, and the custody routing bug
+      fixed with it. See SECURITY.md 2.1a. Unproven on the wire: no Turnkey
+      account exists yet
+- [x] CI, so the test counts are a thing a judge reads rather than believes
 
 **Checked on 2026-12-27, and two earlier notes in this file were wrong.**
 

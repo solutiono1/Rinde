@@ -566,6 +566,7 @@ export class BlendFund implements Fund, Borrowable {
 			await openTrustline({
 				publicKey: account.publicKey,
 				keyRef: account.keyRef,
+				custodian: account.custodian,
 				code: asset.code,
 				issuer: asset.issuer,
 				network: account.network,

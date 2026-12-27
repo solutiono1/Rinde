@@ -1,5 +1,5 @@
 import { chainInfo } from "../chains.js"
-import { custodian } from "../custody/index.js"
+import { custodianFor } from "../custody/index.js"
 import type { Chain, EvmSignRequest, Network } from "../custody/types.js"
 
 /**
@@ -104,6 +104,8 @@ export type EvmSend = {
 	chain: Chain
 	network: Network
 	keyRef: string
+	/** The custodian that holds this key, so the right one is asked. */
+	custodian: string
 	address: string
 	to: string
 	data: `0x${string}`
@@ -196,7 +198,7 @@ export async function sendTransaction(send: EvmSend, plan: EvmPlan) {
 		maxFeePerGas: plan.maxFeePerGas,
 		maxPriorityFeePerGas: plan.maxPriorityFeePerGas,
 	}
-	const raw = await custodian().signEvm(request)
+	const raw = await custodianFor(send.custodian).signEvm(request)
 	return rpc<string>(
 		endpointFor(send.chain, send.network),
 		"eth_sendRawTransaction",

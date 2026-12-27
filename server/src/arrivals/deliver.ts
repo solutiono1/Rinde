@@ -49,6 +49,7 @@ export async function readyToReceive(account: ChainAccount): Promise<boolean> {
 		return await openTrustline({
 			publicKey: account.publicKey,
 			keyRef: account.keyRef,
+			custodian: account.custodian,
 			code: "USDC",
 			issuer: usdc.issuer,
 			network: account.network,

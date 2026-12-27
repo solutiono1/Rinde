@@ -161,6 +161,7 @@ export async function burnToStellar(input: {
 			chain: door.chain,
 			network: door.network,
 			keyRef: door.keyRef,
+			custodian: door.custodian,
 			address: door.publicKey,
 			to: token,
 			data: encodeFunctionData({
@@ -197,6 +198,7 @@ export async function burnToStellar(input: {
 			chain: door.chain,
 			network: door.network,
 			keyRef: door.keyRef,
+			custodian: door.custodian,
 			address: door.publicKey,
 			to: contracts.tokenMessenger,
 			data,

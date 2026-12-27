@@ -22,7 +22,7 @@ import {
 	TransactionBuilder,
 } from "@stellar/stellar-sdk"
 import { logSigning, type ChainAccount } from "./chain-accounts.js"
-import { custodian } from "./custody/index.js"
+import { custodianFor } from "./custody/index.js"
 import { NETWORK_PASSPHRASE } from "./custody/local.js"
 import { HORIZON, hasTrustline, lookupAccount, openTrustline } from "./stellar.js"
 import { quoteStock, stockAsset, stockFor, stockToSpend } from "./stocks.js"
@@ -62,6 +62,7 @@ async function readyToHold(account: ChainAccount): Promise<void> {
 		await openTrustline({
 			publicKey: account.publicKey,
 			keyRef: account.keyRef,
+			custodian: account.custodian,
 			code: stock.code,
 			issuer: stock.issuer,
 			network: account.network,
@@ -92,7 +93,7 @@ async function signAndSubmit(
 	if (memo) builder.addMemo(Memo.text(memo))
 	const built = builder.setTimeout(60).build()
 
-	const keeper = custodian()
+	const keeper = custodianFor(account.custodian)
 	const signed = TransactionBuilder.fromXDR(
 		await keeper.sign({
 			keyRef: account.keyRef,
