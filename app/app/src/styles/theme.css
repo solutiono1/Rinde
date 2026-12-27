@@ -121,6 +121,19 @@
 	}
 }
 
+/* The reset. It used to arrive from the scaffold's stylesheet, which also
+   pulled Inter off Google Fonts on every page load. Ours are self hosted, so
+   the sheet went and the two rules we actually relied on moved here. */
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+body {
+	margin: 0;
+}
+
 html {
 	-webkit-font-smoothing: antialiased;
 	-moz-osx-font-smoothing: grayscale;
