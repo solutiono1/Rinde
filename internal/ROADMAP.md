@@ -171,6 +171,29 @@ privacy work.
 - [ ] Owner-only keys: MoonPay sandbox, Resend, Google. Each turns a written
       integration into one a judge can run
 
+**Checked on 2026-12-27, and two earlier notes in this file were wrong.**
+
+- The run instructions did not work. `npx vitest run` died on ECONNREFUSED
+  because vitest does not read `.env`, and making it read `.env` is worse: the
+  deployed origins in that file fail 51 request tests with 403s. There was also
+  no step creating the database the migrations run against, and the health check
+  named `/health` when the route is `/v1/health`. All four now say what was
+  actually run: `34ae70a`.
+- `app/scaffold.yml` is **not** stale. An earlier note here claimed its
+  `clients-dir` pointed at a removed directory. It does not: `app-lib/clients`
+  exists, is gitignored exactly as the file says, and holds only scaffold's own
+  example bindings, which are therefore not in the repository at all.
+- The four workflows under `app/.github/workflows/` **are** tracked, which an
+  earlier note denied. They never run: GitHub only executes workflows in the
+  repository root `.github/workflows`, which does not exist here, and the repo
+  has had zero workflow runs. They are inert residue, not broken CI, so no judge
+  sees a failing check.
+- One consequence worth a decision rather than a silent fix: with no CI, nothing
+  on the repository page shows the tests passing, and the rules say what judges
+  cannot confirm counts as not done. A workflow would need a Postgres service
+  container to run the 382, and a red check two days out is worse than none, so
+  this is deliberately left to the owner.
+
 **Tier 4, let the judges confirm it.**
 
 - [ ] Demo video of the borrow-to-spend moment and the share sale. Optional in
