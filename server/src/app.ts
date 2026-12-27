@@ -13,6 +13,7 @@ import { custodyRoutes } from "./routes/custody.js"
 import { arrivalRoutes } from "./routes/arrivals.js"
 import { moonpayWebhookRoutes, offrampRoutes } from "./routes/offramp.js"
 import { fundRoutes } from "./routes/fund.js"
+import { stockRoutes } from "./routes/stocks.js"
 import { leashRoutes } from "./routes/leash.js"
 import { pledgeRoutes } from "./routes/pledge.js"
 import { splitRoutes } from "./routes/split.js"
@@ -110,6 +111,7 @@ export function createApp() {
 	app.route("/v1/me", meRoutes())
 	app.route("/v1/custody", custodyRoutes())
 	app.route("/v1/fund", fundRoutes())
+	app.route("/v1/stocks", stockRoutes())
 	app.route("/v1/arrivals", arrivalRoutes())
 	app.route("/v1/offramp", offrampRoutes())
 	app.route("/v1/people", peopleRoutes())

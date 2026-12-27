@@ -36,6 +36,8 @@ export const ACTIONS = [
 	"fund.borrow",
 	"fund.repay",
 	"moonpay.deposit",
+	"stock.buy",
+	"stock.spend",
 	"account.delete",
 ] as const
 
