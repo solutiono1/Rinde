@@ -92,6 +92,16 @@ by that column, so a key is signed for by whoever made it, and configuring
 Turnkey changes what happens to the next key rather than to every key.
 `test/turnkey.test.ts` holds that as a regression test.
 
+**Two things the audit pass caught afterwards.** The signing log in
+`arrivals/bridge.ts` recorded whichever custodian was active rather than the
+one holding that door's key, so after a switch the audit trail would have
+named the wrong signer for every bridge signature, which is worse than not
+logging. And the EVM recovery id was read straight through as a parity bit:
+Turnkey documents `v` as "00" or "01", but ECDSA recovery ids are written 27
+and 28 in plenty of places, and a 27 used as parity serializes cleanly and
+then recovers to the wrong address. Both spellings are now read and anything
+else is refused.
+
 **What is not proven.** No call has been made to Turnkey's API, because there
 is no Turnkey account yet. The request shapes come from their SDK's own
 generated types, so they are right by construction rather than by memory, but

@@ -9,6 +9,7 @@ import {
 	type Chain,
 	type Custodian,
 	type EvmSignRequest,
+	type Network,
 	type ProvisionedKey,
 	type SignRequest,
 } from "./types.js"
@@ -120,6 +121,23 @@ export function signatureBytes(r: string, s: string) {
 	return Buffer.from(`${clean(r)}${clean(s)}`, "hex")
 }
 
+/**
+ * The recovery id, as 0 or 1.
+ *
+ * Turnkey documents `v` as "00" otherwise, so 0 or 1 is what should arrive.
+ * ECDSA recovery ids are also written 27 and 28 in plenty of places, and a
+ * 27 passed through as a parity bit produces a transaction that serializes
+ * and then recovers to the wrong address, which is a miserable thing to
+ * debug. So both spellings are read and anything else is refused rather than
+ * truncated into looking valid.
+ */
+export function recoveryId(v: string): 0 | 1 {
+	const value = Number.parseInt(v.replace(/^0x/, ""), 16)
+	if (value === 0 || value === 1) return value
+	if (value === 27 || value === 28) return (value - 27) as 0 | 1
+	throw new CustodianUnavailable(`Turnkey returned a recovery id of ${v}, which is not one we can use.`)
+}
+
 export class TurnkeyCustodian implements Custodian {
 	readonly name = "turnkey"
 	private client: TurnkeyClient | null = null
@@ -157,7 +175,7 @@ export class TurnkeyCustodian implements Custodian {
 	 * quorum on each is this server alone, which is the honest description of
 	 * a custodial product.
 	 */
-	async provision(accountId: string, chain: Chain, network: string): Promise<ProvisionedKey> {
+	async provision(accountId: string, chain: Chain, network: Network): Promise<ProvisionedKey> {
 		const kind = chainInfo(chain).kind
 		const shape = DERIVATION[kind === "evm" ? "evm" : kind]
 		if (!shape) {
@@ -300,7 +318,7 @@ export class TurnkeyCustodian implements Custodian {
 		return serializeTransaction(unsigned, {
 			r: `0x${signed.r.replace(/^0x/, "").padStart(64, "0")}`,
 			s: `0x${signed.s.replace(/^0x/, "").padStart(64, "0")}`,
-			yParity: Number.parseInt(signed.v, 16) as 0 | 1,
+			yParity: recoveryId(signed.v),
 		})
 	}
 }

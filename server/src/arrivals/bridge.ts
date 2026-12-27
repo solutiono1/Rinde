@@ -2,7 +2,6 @@ import { encodeFunctionData, parseAbi } from "viem"
 import { chainInfo, toUnits } from "../chains.js"
 import type { ChainAccount } from "../chain-accounts.js"
 import { logSigning } from "../chain-accounts.js"
-import { custodian } from "../custody/index.js"
 import type { Chain, Network } from "../custody/types.js"
 import {
 	CCTP_DOMAINS,
@@ -137,7 +136,10 @@ export async function burnToStellar(input: {
 		)
 	}
 
-	const note = { chain: door.chain, network: door.network, custodian: custodian().name }
+	/* The custodian that holds this door's key, not whichever backend is
+	   active now. The signing log is the audit trail, so naming the wrong
+	   signer in it would be worse than not logging at all. */
+	const note = { chain: door.chain, network: door.network, custodian: door.custodian }
 	const log = (action: string, outcome: "signed" | "refused" | "failed", detail: string) =>
 		logSigning({ accountId: door.accountId, action, outcome, detail: detail.slice(0, 500), ...note })
 

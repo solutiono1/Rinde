@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it } from "vitest"
 import { custodian, custodianFor, resetCustodian } from "../src/custody/index.js"
-import { readKeyRef, signatureBytes, turnkeyConfigured } from "../src/custody/turnkey.js"
+import {
+	readKeyRef,
+	recoveryId,
+	signatureBytes,
+	turnkeyConfigured,
+} from "../src/custody/turnkey.js"
 
 /**
  * Custody, and who is allowed to sign for what.
@@ -65,6 +70,25 @@ describe("turnkey signatures", () => {
 		const withPrefix = signatureBytes(`0x${"11".repeat(32)}`, `0x${"22".repeat(32)}`)
 		const without = signatureBytes("11".repeat(32), "22".repeat(32))
 		expect(withPrefix.toString("hex")).toBe(without.toString("hex"))
+	})
+})
+
+describe("the recovery id", () => {
+	it("reads the 00 and 01 Turnkey documents", () => {
+		expect(recoveryId("00")).toBe(0)
+		expect(recoveryId("01")).toBe(1)
+	})
+
+	it("reads 27 and 28, which is the other way ECDSA writes it", () => {
+		/* A 27 passed straight through as a parity bit serializes fine and
+		   then recovers to the wrong address. */
+		expect(recoveryId("1b")).toBe(0)
+		expect(recoveryId("1c")).toBe(1)
+	})
+
+	it("refuses anything else rather than truncating it into looking valid", () => {
+		expect(() => recoveryId("ff")).toThrow()
+		expect(() => recoveryId("")).toThrow()
 	})
 })
 
