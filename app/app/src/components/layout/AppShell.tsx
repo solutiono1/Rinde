@@ -7,6 +7,7 @@ import {
 	LifeBuoy,
 	PieChart,
 	Settings,
+	LineChart,
 	PiggyBank,
 	Rocket,
 	Split,
@@ -31,6 +32,7 @@ const NAV_MAIN: Entry[] = [
 	{ to: "/home", label: "Home", icon: House },
 	{ to: "/wallet", label: "Wallet", icon: Wallet },
 	{ to: "/earn", label: "Earn", icon: PiggyBank },
+	{ to: "/shares", label: "Shares", icon: LineChart },
 	{ to: "/send", label: "Send", icon: ArrowUpRight },
 	{ to: "/split", label: "Split", icon: Split },
 ]

@@ -230,6 +230,23 @@ export type SigningLogEntry = {
  * earns. Showing only the last one would be honest; showing only the first
  * would not, and hiding the middle one is how every other app does it.
  */
+/**
+ * A share, and what the book will pay for it.
+ *
+ * `disclosure` is not decoration. The asset is one Rinde minted on the testnet
+ * with nothing behind it, and the server sends that sentence with every read so
+ * no screen can show the number without it.
+ */
+export type StockFromServer = {
+	configured: boolean
+	note?: string
+	asset?: { code: string; issuer: string; label: string }
+	held?: string
+	quote?: { bid: string | null; ask: string | null }
+	worth?: string | null
+	disclosure?: string
+}
+
 export type FundPositionFromServer = {
 	shares: string
 	pending: string
@@ -577,6 +594,26 @@ export const api = {
 	resetFundSettings: () =>
 		call<{ settings: FundSettingsFromServer }>("/v1/fund/settings", {
 			method: "DELETE",
+		}),
+
+	stock: () => call<StockFromServer>("/v1/stocks"),
+
+	/** Buys the share with XLM already in the account. */
+	stockBuy: (grant: string, amount: string) =>
+		call<{ spent: string; hash: string }>("/v1/stocks/buy", {
+			body: { grant, amount },
+		}),
+
+	/**
+	 * Pays someone an exact amount of XLM out of the share.
+	 *
+	 * `amount` is what the other person receives, never what the share costs.
+	 * What it cost comes back as `sold`, read off the ledger after the fact,
+	 * because only the fill is the truth.
+	 */
+	stockSpend: (grant: string, destination: string, amount: string, memo: string) =>
+		call<{ paid: string; sold: string; hash: string }>("/v1/stocks/spend", {
+			body: { grant, destination, amount, ...(memo ? { memo } : {}) },
 		}),
 
 	fundDeposit: (grant: string, amount: string) =>
