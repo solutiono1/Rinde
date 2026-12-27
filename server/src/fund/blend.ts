@@ -3,7 +3,7 @@ import type { Network } from "../custody/types.js"
 import { fromStroops, invoke, read, toStroops, type Arg } from "../soroban.js"
 import { setting } from "../lib/setting.js"
 import { STABLE } from "../assets.js"
-import { openTrustline } from "../stellar.js"
+import { lookupAccount, openTrustline } from "../stellar.js"
 import {
 	FundRefused,
 	FundUnavailable,
@@ -472,6 +472,18 @@ export class BlendFund implements Fund, Borrowable {
 	 * its number, so a second opinion on screen would only tell somebody they
 	 * were safe while the pool disagreed.
 	 */
+	/**
+	 * What the account holds of the asset a loan is written in.
+	 *
+	 * Read off the chain rather than off a cached figure, because the only
+	 * question it answers is whether a transfer will go through.
+	 */
+	private async held(account: ChainAccount): Promise<number> {
+		const onChain = await lookupAccount(account.publicKey, account.network).catch(() => null)
+		if (!onChain) return 0
+		return Number(onChain.balances.find((b) => b.asset === this.asset)?.amount ?? 0)
+	}
+
 	async loan(account: ChainAccount): Promise<FundLoan> {
 		const network = account.network
 		const pool = this.pool(network)
@@ -585,7 +597,13 @@ export class BlendFund implements Fund, Borrowable {
 		if (!(Number(state.debt) > 0)) throw new FundRefused("You do not owe anything.")
 
 		if (amount === "all") {
-			const clearing = clearingAmount(state.debt)
+			const held = await this.held(account)
+			const clearing = clearingAmount(state.debt, held)
+			if (clearing === null) {
+				throw new FundRefused(
+					`You hold ${held.toFixed(2)} ${state.asset} and owe ${state.debt}. Clearing it takes at least what is owed.`,
+				)
+			}
 			return this.submit(
 				account,
 				[this.one(REPAY, clearing, this.borrowId(account.network))],
@@ -607,15 +625,27 @@ export class BlendFund implements Fund, Borrowable {
 export const CLEARING_MARGIN = 0.001
 
 /**
- * What to send to clear a debt, given what it was a moment ago.
+ * What to send to clear a debt, given the debt and what the person holds.
  *
  * A tenth of a percent covers well over an hour of interest even at the rates
  * a nearly fully lent testnet pool quotes, and the pool hands back whatever
- * the burn did not need, so the margin costs nothing but a moment in the
- * pool. Paying the quoted figure exactly is what leaves the loan open.
+ * the burn did not need. Paying the quoted figure exactly is what leaves the
+ * loan open at a few stroops for ever.
+ *
+ * The margin has to be money that exists. Borrow 25 USDC and you hold 25
+ * USDC, so asking the pool for 25.025 is a transfer the account cannot make
+ * and Blend refuses the lot with its code 10. Found by running it against
+ * the live pool, not by reading it. So the margin is taken where there is
+ * room for it and dropped where there is not, and below the debt there is
+ * nothing to clear with, which the caller is told rather than discovering
+ * from the pool.
  */
-export function clearingAmount(debt: string) {
-	return (Number(debt) * (1 + CLEARING_MARGIN)).toFixed(7)
+export function clearingAmount(debt: string, balance: number) {
+	const owed = Number(debt)
+	const wanted = owed * (1 + CLEARING_MARGIN)
+	if (balance >= wanted) return wanted.toFixed(7)
+	if (balance >= owed) return balance.toFixed(7)
+	return null
 }
 
 /**

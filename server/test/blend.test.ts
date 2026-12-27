@@ -311,19 +311,26 @@ describe("clearing a loan rather than shrinking it", () => {
 		   was read. Paying the quoted number exactly is what leaves a loan
 		   open at a few stroops for ever. */
 		const quoted = "250.0000000"
-		expect(Number(clearingAmount(quoted))).toBeGreaterThan(Number(quoted))
+		expect(Number(clearingAmount(quoted, 1_000))).toBeGreaterThan(Number(quoted))
 	})
 
 	it("keeps the margin small enough to be a rounding error on the screen", () => {
-		const over = Number(clearingAmount("250.0000000")) - 250
+		const over = Number(clearingAmount("250.0000000", 1_000)) - 250
 		expect(over).toBeLessThan(0.3)
 	})
 
 	it("quotes seven decimal places, which is all a Stellar amount carries", () => {
-		expect(clearingAmount("1.2345678")).toBe("1.2358024")
+		expect(clearingAmount("1.2345678", 1_000)).toBe("1.2358024")
 	})
 
-	it("asks for nothing when nothing is owed", () => {
-		expect(clearingAmount("0")).toBe("0.0000000")
+	it("spends what is there when the margin is not, rather than being refused", () => {
+		/* Borrow 25 and you hold 25, so asking for 25.025 is a transfer the
+		   account cannot make and Blend refuses the whole thing with its
+		   code 10. Found against the live pool. */
+		expect(clearingAmount("25.0000000", 25)).toBe("25.0000000")
+	})
+
+	it("says no when there is less than the debt, instead of a pool error", () => {
+		expect(clearingAmount("25.0000000", 24.5)).toBeNull()
 	})
 })
