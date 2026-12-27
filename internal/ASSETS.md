@@ -215,6 +215,31 @@ What was changed, and why:
 CC0 waives all copyright, so modification and redistribution are permitted and
 attribution is not legally required. It is recorded here regardless.
 
+## Typefaces
+
+Served from Rinde, not from Google. They used to load from
+fonts.googleapis.com, which handed Google the IP address of everyone who
+opened the app and put a third party in front of the first paint. All three
+are SIL Open Font License 1.1, read at source in the google/fonts repository
+rather than assumed, and the OFL text sits beside the files in
+`app/app/public/fonts/`, which is what the licence asks for.
+
+Latin and latin-ext only. Google also serves Cyrillic, Greek and Vietnamese
+cuts, which no Rinde market reads today. The unicode-range lines in
+`app/app/src/styles/fonts.css` are Google's own, so a browser still fetches
+only the subset a page needs. Twelve files, 236 KB in total, of which a first
+view of the landing page pulls five.
+
+| File | Family | Weight | Source | Licence | Used for |
+| --- | --- | --- | --- | --- | --- |
+| `englebert-400-latin.woff2`, `-latin-ext` | Englebert | 400 | google/fonts `ofl/englebert` | OFL 1.1 | Display type, every heading |
+| `manrope-400-latin.woff2`, `-latin-ext` | Manrope | 400 | google/fonts `ofl/manrope` | OFL 1.1 | Body text |
+| `manrope-500-latin.woff2`, `-latin-ext` | Manrope | 500 | google/fonts `ofl/manrope` | OFL 1.1 | Body text, emphasis |
+| `manrope-600-latin.woff2`, `-latin-ext` | Manrope | 600 | google/fonts `ofl/manrope` | OFL 1.1 | Buttons, labels, the common weight |
+| `manrope-700-latin.woff2`, `-latin-ext` | Manrope | 700 | google/fonts `ofl/manrope` | OFL 1.1 | Strong emphasis |
+| `inconsolata-500-latin.woff2`, `-latin-ext` | Inconsolata | 500 | google/fonts `ofl/inconsolata` | OFL 1.1 | Addresses and receipts |
+
+
 ## Rules
 
 1. No AI generated imagery anywhere in the product.
