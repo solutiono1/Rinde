@@ -274,43 +274,70 @@ judge should know before reading them.
 
 ## How to run
 
-Three parts: Postgres, the API, the web app.
+Three parts: Postgres, the API, the web app. Every command below was run from a
+clean clone before being written here.
+
+**Prerequisites.** Node 22 (the build is pinned to it), Postgres 16, and, for the
+contract tests, Rust with the `wasm32v1-none` target.
+
+### 1. The database
+
+The API reads `DATABASE_URL` and runs its migrations on boot, but it will not
+create the database itself. With a local Postgres:
+
+```bash
+sudo -u postgres psql -c "create role rinde login password 'rinde'"
+sudo -u postgres psql -c "create database rinde_dev owner rinde"
+```
+
+Those credentials are what `server/.env.example` already points at. Any other
+Postgres works: put its URL in `DATABASE_URL` instead.
+
+### 2. The API
 
 ```bash
 git clone https://github.com/solutiono1/Rinde.git && cd Rinde
+cd server && cp .env.example .env && npm install && npm start
 ```
 
-The API needs a database and its own environment file.
+It listens on `localhost:8787`. Migrations run at boot, so the first start
+creates the schema. Check it:
 
 ```bash
-cd server && cp .env.example .env && npm install
+curl localhost:8787/v1/health
 ```
 
-Point `DATABASE_URL` at a Postgres you can reach, then start it. Migrations
-run on boot.
+Nothing else is required. Every external integration is optional and the API
+says which ones are switched off rather than failing: cashing out needs MoonPay
+sandbox keys, sign-in emails need a Resend key, and "Continue with Google" needs
+an OAuth client. Without them the rest of the app works, on testnet money.
 
-```bash
-npm start
-```
-
-The web app is a separate workspace.
+### 3. The web app
 
 ```bash
 cd app && npm install && cd app && npx vite
 ```
 
-It looks for the API on `localhost:8787`. A production build refuses to run
+It looks for the API on `localhost:8787`. A production build refuses to start
 until `PUBLIC_API_URL` says where the API is.
 
-Tests:
+### Tests
+
+The server's tests need the database and nothing else. They do not read `.env`,
+because that file carries deployed origins which make the request tests fail, so
+pass the URL on the command line:
 
 ```bash
-cd server && npx vitest run
+cd server && DATABASE_URL=postgres://rinde:rinde@127.0.0.1:5432/rinde_dev npm test
 ```
+
+382 tests, 29 files.
 
 ```bash
 cd app && cargo test --workspace
 ```
+
+83 tests across the five contracts.
 
 ## How it is built
 
