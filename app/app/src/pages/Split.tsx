@@ -6,7 +6,8 @@ import PinGate from "../components/app/PinGate"
 import Empty from "../components/app/Empty"
 import Unreachable from "../components/app/Unreachable"
 import { api, type SplitRow } from "../lib/api"
-import { short, units } from "../lib/money"
+import { short, units, fiat } from "../lib/money"
+import { useRates } from "../providers/RatesProvider"
 import s from "../styles/app-page.module.css"
 
 /* UX.md §5. Share a cost by handle, and each person settles their own share.
@@ -30,6 +31,17 @@ export function shareOut(total: number, people: number): string[] {
 }
 
 export default function Split() {
+	const { currency, fiatOf } = useRates()
+
+	/* What the amount is worth in money, or nothing when no price can be
+	   read. Never a guess: the XLM figure beside it is always the truth. */
+	function hint(value: number) {
+		const priced = fiatOf(value, "XLM")
+		return priced === null ? null : (
+			<span className={`numeric ${s.hint}`}>about {fiat(priced, currency)}</span>
+		)
+	}
+
 	const [wrote, setWrote] = useState<SplitRow[]>([])
 	const [owe, setOwe] = useState<SplitRow[]>([])
 	const [ready, setReady] = useState(false)
@@ -147,12 +159,16 @@ export default function Split() {
 									<span className={s.rowLabel}>Total</span>
 									<span className={`numeric ${s.amount}`}>
 										{units(value)} XLM
+										{hint(value) ? <> {hint(value)}</> : null}
 									</span>
 								</li>
 								<li className={s.listRow}>
 									<span className={s.rowLabel}>Each</span>
 									<span className={`numeric ${s.amount}`}>
 										{units(value / handles.length)} XLM
+										{hint(value / handles.length) ? (
+											<> {hint(value / handles.length)}</>
+										) : null}
 									</span>
 								</li>
 							</ul>

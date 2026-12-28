@@ -3,9 +3,10 @@ import { Link } from "react-router-dom"
 import { ArrowUpRight, Banknote, Check, Coins, Copy, ExternalLink, Eye, EyeOff, Plus, Split as SplitIcon, type LucideIcon } from "lucide-react"
 import { useAccount } from "../providers/AccountProvider"
 import { api, type DoorFromServer } from "../lib/api"
-import { ACCOUNT, MASK, amount } from "../lib/money"
+import { ACCOUNT, MASK, amount, fiat, round } from "../lib/money"
 import s from "../styles/app-page.module.css"
 import w from "./Wallet.module.css"
+import { useRates } from "../providers/RatesProvider"
 import ActivityList from "../components/app/ActivityList"
 import Empty from "../components/app/Empty"
 import Unreachable from "../components/app/Unreachable"
@@ -67,14 +68,27 @@ export default function Wallet() {
 		)
 	}
 
+	const { currency, fiatOf } = useRates()
+	const worth = fiatOf(balance, "XLM")
+
+	/* Money where there is a price, the asset where there is not, and a
+	   debt keeps its minus sign either way. */
+	function rowMoney(qty: number, asset: "XLM" | "USDC", owe: boolean) {
+		const priced = fiatOf(qty, asset)
+		const text = priced === null ? amount(qty, asset) : fiat(priced, currency)
+		return owe ? `-${text}` : text
+	}
+
 	const owed = loan?.available ? Number(loan.debt) : 0
 	const venue = fundInfo?.venues.find((entry) => entry.active)?.label ?? "Earning"
-	const held = [
-		{ key: "earning", logo: "xlm", symbol: "XLM", name: `Earning in ${venue}`, value: amount(earning, "XLM"), on: earning > 0 },
-		{ key: "cash", logo: "xlm", symbol: "XLM", name: "Cash, for fees and small payments", value: amount(cash, "XLM"), on: cash > 0 },
-		{ key: "usdc", logo: "usdc", symbol: "USDC", name: "Test dollars", value: amount(usdc, "USDC"), on: usdc > 0 },
-		{ key: "owed", logo: "usdc", symbol: "USDC", name: "You owe", value: `-${amount(owed, "USDC")}`, on: owed > 0 },
-	].filter((entry) => entry.on)
+	/* The quantity travels, not a finished string, because each row is
+	   written twice now: once as money and once as the asset. */
+	const held = ([
+		{ key: "earning", logo: "xlm", symbol: "XLM", name: `Earning in ${venue}`, qty: earning, asset: "XLM", owe: false, on: earning > 0 },
+		{ key: "cash", logo: "xlm", symbol: "XLM", name: "Cash, for fees and small payments", qty: cash, asset: "XLM", owe: false, on: cash > 0 },
+		{ key: "usdc", logo: "usdc", symbol: "USDC", name: "Test dollars", qty: usdc, asset: "USDC", owe: false, on: usdc > 0 },
+		{ key: "owed", logo: "usdc", symbol: "USDC", name: "You owe", qty: owed, asset: "USDC", owe: true, on: owed > 0 },
+	] as const).filter((entry) => entry.on)
 
 	return (
 		<div className={s.page}>
@@ -98,8 +112,18 @@ export default function Wallet() {
 				</div>
 
 				<div className={`numeric ${w.totalAmount} ${hideAmounts ? w.masked : ""}`}>
-					{money === "ready" ? (hideAmounts ? MASK : amount(balance, "XLM")) : "Reading"}
+					{money !== "ready"
+						? "Reading"
+						: hideAmounts
+							? MASK
+							: worth !== null
+								? fiat(worth, currency)
+								: amount(balance, "XLM")}
 				</div>
+
+				{money === "ready" && !hideAmounts && worth !== null ? (
+					<p className={`numeric ${w.totalUnder}`}>{round(balance)} XLM</p>
+				) : null}
 
 				<p className={w.totalMeta}>
 					{money === "ready" && usdc > 0 && !hideAmounts
@@ -160,8 +184,13 @@ export default function Wallet() {
 									</span>
 									<span className={w.assetRight}>
 										<span className={`numeric ${w.assetUnits}`}>
-											{hideAmounts ? MASK : a.value}
+											{hideAmounts ? MASK : rowMoney(a.qty, a.asset, a.owe)}
 										</span>
+										{!hideAmounts && fiatOf(a.qty, a.asset) !== null ? (
+											<span className={`numeric ${w.assetUnder}`}>
+												{amount(a.qty, a.asset)}
+											</span>
+										) : null}
 									</span>
 								</li>
 							))}

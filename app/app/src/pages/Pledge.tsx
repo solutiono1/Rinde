@@ -6,7 +6,8 @@ import PinGate from "../components/app/PinGate"
 import Empty from "../components/app/Empty"
 import Unreachable from "../components/app/Unreachable"
 import { api, type PledgeRow } from "../lib/api"
-import { short, units } from "../lib/money"
+import { short, units, fiat } from "../lib/money"
+import { useRates } from "../providers/RatesProvider"
 import s from "../styles/app-page.module.css"
 
 /* UX.md §7. Lock money against a goal, name a witness, set a deadline.
@@ -32,6 +33,17 @@ function day(unix: number) {
 }
 
 export default function Pledge() {
+	const { currency, fiatOf } = useRates()
+
+	/* What the amount is worth in money, or nothing when no price can be
+	   read. Never a guess: the XLM figure beside it is always the truth. */
+	function hint(value: number) {
+		const priced = fiatOf(value, "XLM")
+		return priced === null ? null : (
+			<span className={`numeric ${s.hint}`}>about {fiat(priced, currency)}</span>
+		)
+	}
+
 	const [rows, setRows] = useState<PledgeRow[]>([])
 	const [witnessing, setWitnessing] = useState<PledgeRow[]>([])
 	const [ready, setReady] = useState(false)
@@ -169,6 +181,7 @@ export default function Pledge() {
 									<span className={s.rowLabel}>Locked</span>
 									<span className={`numeric ${s.amount}`}>
 										{units(value)} XLM
+										{hint(value) ? <> {hint(value)}</> : null}
 									</span>
 								</li>
 								<li className={s.listRow}>
