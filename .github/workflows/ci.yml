@@ -16,7 +16,7 @@ on:
 
 jobs:
   server:
-    name: API, 397 tests
+    name: API tests
     runs-on: ubuntu-latest
 
     # The same credentials server/.env.example points at, so the command in the
@@ -60,7 +60,7 @@ jobs:
         run: npm test
 
   contracts:
-    name: Contracts, 83 tests
+    name: Contract tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
