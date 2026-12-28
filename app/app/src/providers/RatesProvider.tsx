@@ -8,6 +8,7 @@ import {
 	type ReactNode,
 } from "react"
 import { call } from "../lib/api"
+import { useAccount } from "./AccountProvider"
 
 /**
  * The market price of what an account holds, and the currency to show it in.
@@ -63,6 +64,15 @@ function stored(): string {
 export function RatesProvider({ children }: { children: ReactNode }) {
 	const [quote, setQuote] = useState<Quote | null>(null)
 	const [currency, setChosen] = useState(stored)
+	/* The account is the real home of this choice, so it follows a person to
+	   a new phone. Local storage is still written, because it is what the
+	   first paint can read before the account has loaded, and what a signed
+	   out visitor has. */
+	const { savedCurrency } = useAccount()
+
+	useEffect(() => {
+		if (savedCurrency) setChosen(savedCurrency)
+	}, [savedCurrency])
 
 	useEffect(() => {
 		let alive = true
@@ -97,6 +107,15 @@ export function RatesProvider({ children }: { children: ReactNode }) {
 			/* It still applies for this visit, which is the part that matters
 			   right now. */
 		}
+
+		/* The screen has already changed. Saving it to the account is what
+		   makes it true on the next device, and a failure here is not worth
+		   undoing a choice in front of somebody: the local copy still holds,
+		   and the next change tries again. */
+		void call("/v1/me/currency", {
+			method: "PATCH",
+			body: { currency: next },
+		}).catch(() => {})
 	}, [])
 
 	const fiatOf = useCallback(

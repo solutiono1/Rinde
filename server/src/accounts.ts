@@ -18,6 +18,8 @@ export type Account = {
 	emailVerifiedAt: Date | null
 	hasPassword: boolean
 	createdAt: Date
+	/** The currency balances are read in. Null means never chosen. */
+	displayCurrency: string | null
 }
 
 type Row = {
@@ -26,6 +28,7 @@ type Row = {
 	name: string
 	email_verified_at: Date | null
 	password_hash: string | null
+	display_currency: string | null
 	created_at: Date
 }
 
@@ -37,11 +40,26 @@ function toAccount(row: Row): Account {
 		emailVerifiedAt: row.email_verified_at,
 		hasPassword: row.password_hash !== null,
 		createdAt: row.created_at,
+		displayCurrency: row.display_currency,
 	}
 }
 
 const COLUMNS =
-	"id, email, name, email_verified_at, password_hash, created_at"
+	"id, email, name, email_verified_at, password_hash, created_at, display_currency"
+
+/**
+ * Remembers the currency somebody reads their balance in.
+ *
+ * The column is checked for three lowercase letters, and the caller has
+ * already checked it against the list the price source carries, so a
+ * currency that cannot be priced never reaches here.
+ */
+export async function setDisplayCurrency(id: string, currency: string) {
+	await one(
+		"update accounts set display_currency = $2, updated_at = now() where id = $1 returning id",
+		[id, currency],
+	)
+}
 
 export class EmailTaken extends Error {
 	constructor() {

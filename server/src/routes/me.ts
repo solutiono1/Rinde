@@ -1,6 +1,7 @@
 import { Hono } from "hono"
 import { z } from "zod"
-import { findById, setName } from "../accounts.js"
+import { CURRENCIES } from "../prices/index.js"
+import { findById, setName, setDisplayCurrency } from "../accounts.js"
 import { findChainAccount } from "../chain-accounts.js"
 import { consentFor, noteDeletion, setNews, TERMS_VERSION, wantsNews } from "../consent.js"
 import { sql } from "../db.js"
@@ -104,6 +105,26 @@ export function meRoutes() {
 		const session = c.get("session")!
 		await setNews(session.accountId, body.data.news)
 		return c.json({ news: body.data.news })
+	})
+
+	/**
+	 * The currency balances are read in.
+	 *
+	 * Checked against the list the price source actually carries, so the
+	 * account can never hold a currency the app would then fail to price.
+	 * It is a display choice and moves no money, so it asks for no PIN.
+	 */
+	app.patch("/currency", async (c) => {
+		const body = z
+			.object({ currency: z.enum(CURRENCIES) })
+			.safeParse(await c.req.json().catch(() => null))
+		if (!body.success) {
+			return c.json({ error: "That is not a currency Rinde can price." }, 400)
+		}
+
+		const session = c.get("session")!
+		await setDisplayCurrency(session.accountId, body.data.currency)
+		return c.json({ currency: body.data.currency })
 	})
 
 	app.patch("/", async (c) => {

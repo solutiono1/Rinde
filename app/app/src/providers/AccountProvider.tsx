@@ -56,6 +56,8 @@ interface AccountState {
 	retry: () => void
 
 	authMethod: AuthMethod | null
+	/** The currency chosen on the account, or null if never chosen. */
+	savedCurrency: string | null
 	email: string
 	handle: string
 	/** What to call them. Falls back to the handle. */
@@ -176,6 +178,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 	const [googleReady, setGoogleReady] = useState(false)
 
 	const [authMethod, setAuthMethod] = useState<AuthMethod | null>(null)
+	const [savedCurrency, setSavedCurrency] = useState<string | null>(null)
 	const [email, setEmail] = useState("")
 	const [handle, setHandle] = useState("")
 	const [name, setName] = useState("")
@@ -199,6 +202,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 		   one would send somebody who has an account back into signing up. */
 		const pin = await api.pinStatus()
 		setAuthMethod(me.account.hasPassword ? "email" : "google")
+		setSavedCurrency(me.account.displayCurrency)
 		setEmail(me.account.email)
 		setName(me.account.name)
 		setHandle(me.handle ?? "")
@@ -210,6 +214,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 		who.current += 1
 		setStep("anonymous")
 		setAuthMethod(null)
+		setSavedCurrency(null)
 		setEmail("")
 		setHandle("")
 		setName("")
@@ -447,6 +452,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 			unreachable,
 			retry: () => setAttempt((n) => n + 1),
 			authMethod,
+			savedCurrency,
 			email,
 			handle,
 			name: name || (handle ? handle.charAt(0).toUpperCase() + handle.slice(1) : ""),
@@ -572,6 +578,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 			hydrated,
 			unreachable,
 			authMethod,
+			savedCurrency,
 			email,
 			handle,
 			name,

@@ -170,6 +170,8 @@ export type ApiAccount = {
 	emailVerifiedAt: string | null
 	hasPassword: boolean
 	createdAt: string
+	/** The currency balances are read in. Null means never chosen. */
+	displayCurrency: string | null
 }
 
 export type Me = {
