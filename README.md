@@ -248,9 +248,10 @@ judge should know before reading them.
 | Spending the share | Real. One path payment delivers an exact amount of XLM and spends whatever the book charges. Hash above. |
 | Private balances | Contracts deployed and verifiable, listed above. No balance made private yet: that needs a proving client the app does not have. |
 | Sending to a handle | Real. The hash above is on the testnet ledger. |
-| Balances on screen | Real testnet balances, written in the asset they are held in. A new account gets 10,000 test XLM from Stellar's friendbot, and Add money has a button that asks it for more when you run dry. |
+| Balances on screen | Real testnet balances. A new account gets 10,000 test XLM from Stellar's friendbot, and Add money has a button that asks it for more when you run dry. |
+| Money figures | The quantity is testnet. The rate is the real market rate for the real asset, read server side from CoinGecko and cached, in any of 23 currencies. Testnet XLM has no market of its own, so the alternative was a made up number. Where nothing can price an asset, no money figure is shown at all: the test share carries none. |
 | Earn rate | Read live from Blend's testnet pool. |
-| Cashing out to a bank | MoonPay integration written and tested against its documented API. It needs sandbox keys to run and has none here. |
+| Cashing out to a bank | MoonPay integration written and tested against its documented API. Sandbox keys are set on the deployment, and `/v1/health` reports whether a given deployment holds them. No cash out has been carried end to end. |
 | Bank transfer in, and cards | Not built. |
 | Connect your own wallet | Not built, by design. |
 | Mainnet | Nothing. Every mainnet address in the code is null on purpose. |

@@ -207,9 +207,27 @@ privacy work.
   container to run the 382, and a red check two days out is worse than none, so
   this is deliberately left to the owner.
 
-**What is left, in the order it is worth doing, 2026-12-27 23:40 UTC.**
+**Money reads as money, 2026-12-28.**
 
-Roughly 44 hours to the deadline.
+Balances lead with a currency figure and carry the asset underneath. The
+currency is a column on `accounts`, so the choice follows a person to a new
+device rather than living in one browser. 23 currencies, weighted to the
+markets this is built for: naira, cedi, Kenyan and Ugandan shilling, rand,
+peso, rupee, taka.
+
+Reflector was the first choice, being on chain and SEP-40, and it was
+dropped on evidence: its testnet contract ids are not published anywhere
+readable, and an address guessed at is an address that cannot be accounted
+for. CoinGecko is read server side, cached once for every caller, and named
+in the settings line. No price means no figure, never a zero and never a
+guess.
+
+The mobile navigation was rebuilt in the same pass. Nine destinations in a
+sideways scrolling bar became four and a More sheet.
+
+**What is left, in the order it is worth doing, 2026-12-28 06:00 UTC.**
+
+Roughly 38 hours to the deadline.
 
 1. **Submit the BUIDL on DoraHacks.** Owner only, and the single thing that
    can cost everything: rule 4.1 means an unsubmitted project scores nothing
@@ -217,9 +235,18 @@ Roughly 44 hours to the deadline.
 2. **The demo video.** Owner only, optional in the rules, and the cheapest way
    to make the 30 working-product points confirmable. Two minutes: borrow to
    spend, then sell the share to pay someone.
-3. **CCTP end to end**, if the faucets cooperate. The last claim in the README
+3. **Make the Fly deploy actually carry the new code.** Checked at 05:50 UTC
+   on 2026-12-28, after a deploy was reported done: `/v1/prices` answers 404
+   and `/v1/health` is still missing the `email` and `offramp` fields added
+   in `54984d6`, which is several commits old. The most likely cause is that
+   `fly deploy` ships the working copy on the machine it runs on, and that
+   clone is behind `main`. A `git pull` in the deploy clone first, then
+   deploy from `server/`, where the only `fly.toml` lives. Until this lands
+   the live app shows balances in XLM with the currency picker disabled,
+   because the route behind both is not there.
+4. **CCTP end to end**, if the faucets cooperate. The last claim in the README
    that is code rather than a hash.
-4. **A final README pass** against the tree, the morning of the deadline.
+5. **A final README pass** against the tree, the morning of the deadline.
 
 Deliberately not attempted, and each says why in its own section: the
 confidential-token proving client, a real tokenized security, mainnet, the
