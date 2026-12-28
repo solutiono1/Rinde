@@ -148,6 +148,17 @@
 
 /* ------------------------------------------------------------------- 860 */
 
+/* ------------------------------------------------- the phone's own bar */
+
+/* Hidden by default, turned on inside the query below. This has to sit
+   above that query: same specificity, so whichever comes last wins, and
+   underneath it this rule would hide the bar on the phone as well. */
+.tabBar,
+.sheet,
+.sheetScrim {
+	display: none;
+}
+
 @media (max-width: 859px) {
 	.layout {
 		grid-template-columns: minmax(0, 1fr);
@@ -157,35 +168,81 @@
 		display: none;
 	}
 
-	/* The rail becomes a bottom bar on a phone, which is where a money app's
-	   navigation belongs anyway. */
+	/* The rail does not become the bottom bar. It carries nine
+	   destinations, and nine across a phone is a row that scrolls sideways
+	   with the labels truncated into initials, which is what it was doing.
+	   The tab bar below replaces it with four and a More. */
 	.rail {
-		position: fixed;
-		bottom: 0;
-		top: auto;
-		left: 0;
-		right: 0;
-		height: auto;
-		z-index: 30;
-		flex-direction: row;
-		align-items: center;
-		gap: var(--s-2);
-		padding: var(--s-2) var(--s-3);
-		overflow-x: auto;
-		border-top: 1px solid var(--hairline);
-	}
-
-	.logo,
-	.rule,
-	.navFoot {
 		display: none;
 	}
 
-	.nav {
-		flex-direction: row;
-		gap: var(--s-1);
-		width: 100%;
-		justify-content: space-between;
+	.tabBar {
+		position: fixed;
+		bottom: 0;
+		left: 0;
+		right: 0;
+		z-index: 30;
+		display: grid;
+		grid-template-columns: repeat(5, 1fr);
+		align-items: stretch;
+		gap: 0;
+		padding: var(--s-2) var(--s-1);
+		/* Clear of the home indicator on a phone that has one. */
+		padding-bottom: calc(var(--s-2) + env(safe-area-inset-bottom, 0px));
+		background: var(--canvas);
+		border-top: 1px solid var(--hairline);
+	}
+
+	/* The More button is a button, not a link, so it needs the navLink
+	   shape spelled out rather than inherited. */
+	.tabMore {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 4px;
+		padding: var(--s-2) 2px;
+		border: 0;
+		background: none;
+		color: inherit;
+		font: inherit;
+		font-size: 11px;
+		cursor: pointer;
+	}
+
+	.sheetScrim {
+		display: block;
+		position: fixed;
+		inset: 0;
+		z-index: 31;
+		border: 0;
+		padding: 0;
+		background: rgb(0 0 0 / 0.4);
+	}
+
+	.sheet {
+		position: fixed;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		z-index: 32;
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: var(--s-2);
+		padding: var(--s-4);
+		padding-bottom: calc(var(--s-6) + env(safe-area-inset-bottom, 0px));
+		background: var(--canvas);
+		border-top-left-radius: var(--radius-card);
+		border-top-right-radius: var(--radius-card);
+	}
+
+	.sheetGrip {
+		grid-column: 1 / -1;
+		justify-self: center;
+		width: 36px;
+		height: 4px;
+		border-radius: 999px;
+		background: var(--hairline);
 	}
 
 	.navLink,
@@ -205,3 +262,4 @@
 		padding: var(--s-6) var(--s-4) 96px;
 	}
 }
+
