@@ -123,6 +123,16 @@
 	margin: var(--s-4) 0 0;
 }
 
+/* The held amount, under the money figure. Quiet, because the figure
+   above it is the one being read, but not so quiet it reads as a
+   footnote: it is the balance. */
+.bandUnder {
+	margin: var(--s-2) 0 0;
+	font-size: 17px;
+	font-weight: 500;
+	opacity: 0.72;
+}
+
 .bandUnit {
 	font-size: 0.4em;
 	letter-spacing: 0;

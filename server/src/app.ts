@@ -21,6 +21,7 @@ import { splitRoutes } from "./routes/split.js"
 import { meRoutes } from "./routes/me.js"
 import { emailRoutes } from "./routes/email.js"
 import { peopleRoutes } from "./routes/people.js"
+import { priceRoutes } from "./routes/prices.js"
 
 /**
  * The HTTP surface.
@@ -122,6 +123,7 @@ export function createApp() {
 	app.route("/v1/arrivals", arrivalRoutes())
 	app.route("/v1/offramp", offrampRoutes())
 	app.route("/v1/people", peopleRoutes())
+	app.route("/v1/prices", priceRoutes())
 	app.route("/v1/leash", leashRoutes())
 	app.route("/v1/pledge", pledgeRoutes())
 	app.route("/v1/split", splitRoutes())

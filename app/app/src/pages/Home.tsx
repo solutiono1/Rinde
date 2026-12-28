@@ -19,7 +19,8 @@ import { useAccount } from "../providers/AccountProvider"
 import ActivityList from "../components/app/ActivityList"
 import Unreachable from "../components/app/Unreachable"
 import Icon3D from "../components/ui/Icon3D"
-import { MASK, amount, round } from "../lib/money"
+import { MASK, amount, fiat, round } from "../lib/money"
+import { useRates } from "../providers/RatesProvider"
 import s from "../styles/app-page.module.css"
 import styles from "./Home.module.css"
 
@@ -86,7 +87,11 @@ export default function Home() {
 		toggleHideAmounts,
 		rate,
 	} = useAccount()
+	const { currency, fiatOf } = useRates()
 	const show = !hideAmounts
+	/* null when no price could be read. The headline falls back to XLM
+	   rather than showing a zero that looks like an empty account. */
+	const worth = fiatOf(balance, "XLM")
 	const working = balance > 0 ? (earning / balance) * 100 : 0
 	const owed = loan?.available ? Number(loan.debt) : 0
 	const room = loan?.available ? Number(loan.borrowable) : 0
@@ -152,15 +157,26 @@ export default function Home() {
 						</button>
 					</div>
 
+					{/* Money first, because that is the figure a person is
+					    deciding with. The XLM underneath is what they
+					    actually hold, and it is the line that stays true if
+					    the market moves or the price cannot be read at
+					    all. */}
 					<p className={`numeric ${styles.bandAmount} ${show ? "" : styles.masked}`}>
-						{show ? (
+						{!show ? (
+							MASK
+						) : worth === null ? (
 							<>
 								{round(balance)} <span className={styles.bandUnit}>XLM</span>
 							</>
 						) : (
-							MASK
+							fiat(worth, currency)
 						)}
 					</p>
+
+					{show && worth !== null ? (
+						<p className={`numeric ${styles.bandUnder}`}>{round(balance)} XLM</p>
+					) : null}
 
 					<div className={styles.bandSplit}>
 						<span className={styles.bandFigure}>

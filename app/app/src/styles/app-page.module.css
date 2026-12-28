@@ -567,3 +567,16 @@
 	background: var(--canvas-alt);
 	color: var(--ink);
 }
+
+/* ------------------------------------------------------------------- 560 */
+
+@media (max-width: 559px) {
+	/* Side by side, a label and its control leave the explanation a column
+	   two words wide. On a phone the control goes under the text it belongs
+	   to and gets the full width. */
+	.listRow {
+		grid-template-columns: minmax(0, 1fr);
+		align-items: start;
+		gap: var(--s-2);
+	}
+}

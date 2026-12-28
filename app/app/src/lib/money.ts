@@ -3,8 +3,9 @@
 /**
  * An amount in the asset it is held in.
  *
- * There is no dollar sign anywhere in Rinde. Nothing here knows a price, and
- * an XLM balance with a dollar sign in front of it is a different amount.
+ * Rinde leads with money now, and this is the line underneath it: the
+ * quantity actually held, which is the part that is true whatever the market
+ * did this minute.
  */
 export function amount(value: number, asset: "XLM" | "USDC") {
 	return `${units(value)} ${asset}`
@@ -37,4 +38,24 @@ export function round(value: number) {
 		minimumFractionDigits: 2,
 		maximumFractionDigits: 2,
 	})
+}
+
+/**
+ * The same amount in money a person thinks in.
+ *
+ * Intl is given the currency and left to place the symbol, because where a
+ * symbol goes and how the digits group is a property of the currency, not
+ * something to hardcode once in dollars and get wrong everywhere else.
+ *
+ * Currencies whose smallest unit is large are shown whole: a price to the
+ * hundredth of a Vietnamese dong is noise, not precision.
+ */
+export function fiat(value: number, currency: string) {
+	const big = value >= 1000
+	return new Intl.NumberFormat("en-US", {
+		style: "currency",
+		currency: currency.toUpperCase(),
+		minimumFractionDigits: big ? 0 : 2,
+		maximumFractionDigits: big ? 0 : 2,
+	}).format(value)
 }

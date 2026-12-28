@@ -8,12 +8,48 @@ import { api } from "../lib/api"
 import PinGate from "../components/app/PinGate"
 import s from "../styles/app-page.module.css"
 import t from "./Settings.module.css"
+import { useRates } from "../providers/RatesProvider"
 
 /* UX.md §10. Two locks, kept visibly apart: signing in opens the app, the
    PIN moves money. The custody explainer is on the page, not buried in a
    legal document. */
 
+
+/**
+ * What each currency is called, for the people who use it.
+ *
+ * Only the ones the price source actually carries are listed here, and the
+ * picker shows the intersection of this and what the server offers, so a
+ * currency can never appear with no rate behind it.
+ */
+const CURRENCY_NAMES: Record<string, string> = {
+	usd: "US dollar",
+	eur: "Euro",
+	gbp: "British pound",
+	ngn: "Nigerian naira",
+	kes: "Kenyan shilling",
+	ghs: "Ghanaian cedi",
+	zar: "South African rand",
+	ars: "Argentine peso",
+	brl: "Brazilian real",
+	inr: "Indian rupee",
+	php: "Philippine peso",
+	idr: "Indonesian rupiah",
+	pkr: "Pakistani rupee",
+	bdt: "Bangladeshi taka",
+	mxn: "Mexican peso",
+	try: "Turkish lira",
+	vnd: "Vietnamese dong",
+	egp: "Egyptian pound",
+	ugx: "Ugandan shilling",
+	aed: "UAE dirham",
+	cad: "Canadian dollar",
+	aud: "Australian dollar",
+	jpy: "Japanese yen",
+}
+
 export default function Settings() {
+	const { currency, setCurrency, currencies, source } = useRates()
 	const {
 		handle,
 		name,
@@ -203,6 +239,40 @@ export default function Settings() {
 				</section>
 
 				{/* ------------------------------------------------------ account */}
+				<section className={s.card}>
+					<div className={s.cardHead}>
+						<h2 className={s.cardTitle}>Money</h2>
+					</div>
+					<ul className={s.list}>
+						<li className={s.listRow}>
+							<div>
+								<label className={s.rowLabel} htmlFor="currency">
+									Show amounts in
+								</label>
+								<div className={s.rowMeta}>
+									Balances read in this currency, with what you hold
+									underneath. Testnet holdings, real market rate
+									{source ? ` from ${source === "coingecko" ? "CoinGecko" : source}` : ""}.
+								</div>
+							</div>
+							<select
+								id="currency"
+								className={t.select}
+								value={currency}
+								onChange={(e) => setCurrency(e.target.value)}
+								disabled={currencies.length === 0}
+							>
+								{(currencies.length > 0 ? currencies : [currency]).map((code) => (
+									<option key={code} value={code}>
+										{code.toUpperCase()}
+										{CURRENCY_NAMES[code] ? ` ${CURRENCY_NAMES[code]}` : ""}
+									</option>
+								))}
+							</select>
+						</li>
+					</ul>
+				</section>
+
 				<section className={s.card}>
 					<div className={s.cardHead}>
 						<h2 className={s.cardTitle}>Account</h2>
